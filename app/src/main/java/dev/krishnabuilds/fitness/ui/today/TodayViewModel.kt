@@ -1,0 +1,123 @@
+package dev.krishnabuilds.fitness.ui.today
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.db.Profile
+import dev.krishnabuilds.fitness.data.repo.JournalRepository
+import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.data.repo.WaterRepository
+import dev.krishnabuilds.fitness.domain.nutrition.Targets
+import dev.krishnabuilds.fitness.domain.today.NextUp
+import dev.krishnabuilds.fitness.domain.today.NextUpRules
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+import javax.inject.Inject
+
+sealed interface TodayUiState {
+    data object Loading : TodayUiState
+    data object NoProfile : TodayUiState
+    data class Ready(
+        val profile: Profile,
+        val profiles: List<Profile>,
+        val now: LocalDateTime,
+        val targets: Targets,
+        val waterMl: Int,
+        val nextUp: NextUp,
+        val streakDays: Int,
+        val todayEntries: List<JournalEntry>,
+    ) : TodayUiState
+}
+
+sealed interface TodayEvent {
+    data class WaterAdded(val logId: Long, val amountMl: Int) : TodayEvent
+    data object JournalSaved : TodayEvent
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class TodayViewModel @Inject constructor(
+    private val profiles: ProfileRepository,
+    private val water: WaterRepository,
+    private val journal: JournalRepository,
+    private val clock: Clock,
+) : ViewModel() {
+
+    /** Ticks every minute so "next up" and the day roll over while the screen is open. */
+    private val nowFlow: Flow<LocalDateTime> = flow {
+        while (true) {
+            emit(LocalDateTime.now(clock).withSecond(0).withNano(0))
+            delay(30_000)
+        }
+    }.distinctUntilChanged()
+
+    private val _events = MutableSharedFlow<TodayEvent>(extraBufferCapacity = 4)
+    val events: SharedFlow<TodayEvent> = _events
+
+    val state: StateFlow<TodayUiState> = combine(profiles.activeProfile, profiles.profiles, nowFlow.map { it.toLocalDate() }.distinctUntilChanged()) { p, all, day ->
+        Triple(p, all, day)
+    }.flatMapLatest { (profile, all, day) ->
+        if (profile == null) return@flatMapLatest flowOf(TodayUiState.NoProfile)
+        combine(
+            water.totalFor(profile.id, day),
+            journal.entriesFor(profile.id, day),
+            journal.streak(profile.id, day),
+            nowFlow,
+        ) { waterMl, entries, streak, now ->
+            val targets = profile.targets(day)
+            TodayUiState.Ready(
+                profile = profile,
+                profiles = all,
+                now = now,
+                targets = targets,
+                waterMl = waterMl,
+                nextUp = NextUpRules.compute(now.toLocalTime(), waterMl, targets.waterMl, entries.isNotEmpty(), profile.diet.mealsPerDay),
+                streakDays = streak,
+                todayEntries = entries,
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState.Loading)
+
+    fun addWater(amountMl: Int = GLASS_ML) = withProfile { p ->
+        val id = water.add(p.id, amountMl)
+        _events.emit(TodayEvent.WaterAdded(id, amountMl))
+    }
+
+    fun undoWater(logId: Long) = viewModelScope.launch { water.undo(logId) }
+
+    fun saveQuickJournal(mood: Int?, energy: Int?, note: String) = withProfile { p ->
+        if (mood == null && energy == null && note.isBlank()) return@withProfile
+        journal.add(
+            JournalEntry(profileId = p.id, day = LocalDate.now(clock), loggedAt = clock.instant(), mood = mood, energy = energy, note = note.trim()),
+        )
+        _events.emit(TodayEvent.JournalSaved)
+    }
+
+    fun switchProfile(id: Long) = viewModelScope.launch { profiles.setActive(id) }
+
+    private fun withProfile(block: suspend (Profile) -> Unit) = viewModelScope.launch {
+        profiles.activeProfile.first()?.let { block(it) }
+    }
+
+    companion object {
+        const val GLASS_ML = 250
+    }
+}

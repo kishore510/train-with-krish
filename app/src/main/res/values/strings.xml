@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's display name. This is the ONLY place it is written: launcher label,
+         splash and notification titles all read it. Rename here and nowhere else. -->
+    <string name="app_name">Train with Krish</string>
+    <string name="app_tagline">Meals, workouts and habits for the two of you</string>
+</resources>

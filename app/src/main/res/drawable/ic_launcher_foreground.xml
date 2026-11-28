@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A 3/4 "progress ring" in volt green with a lightning bolt: energy and progress. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48"
+        android:strokeWidth="7"
+        android:strokeColor="#33B8F035"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,30A24,24 0,1 1,30 54"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="54" android:startY="30"
+                android:endX="30" android:endY="54"
+                android:startColor="#D7F98A"
+                android:endColor="#2EE6A6" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M57,40L45,57L53,57L50,68L63,50L55,50Z"
+        android:fillColor="#B8F035" />
+</vector>

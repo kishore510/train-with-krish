@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workout_plan.v1.json",
+  "title": "Weekly workout plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "weekStart", "sessions"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "weekStart": { "type": "string", "format": "date" },
+    "sessions": { "type": "array", "items": { "$ref": "#/$defs/session" } }
+  },
+  "$defs": {
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "title", "estimatedMinutes", "warmup", "main", "cooldown"],
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "title": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "warmup": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "main": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "cooldown": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exerciseId", "sets"],
+      "properties": {
+        "exerciseId": { "type": "string" },
+        "sets": { "type": "integer" },
+        "reps": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "restSec": { "type": "integer" },
+        "targetRpe": { "type": "integer" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}
