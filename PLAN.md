@@ -357,7 +357,10 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    survives a plan re-copy; a dish stays only while its items are unchanged.
 3. **Workouts** *(done)*: a bundled library of 123 moves (`assets/exercises.json`:
    22 warm-up, 80 main, 21 cool-down; each with equipment, difficulty, a form cue and
-   the body areas it loads). A week is planned on fixed, spread-out days
+   the body areas it loads, plus one of 44 motions). Every move has an animated
+   stick figure drawn in code (`domain/exercise/Motion.kt`, `ui/workout/ExerciseFigure.kt`):
+   two key poses with fixed bone lengths, planted feet, and the moving limbs in the
+   profile's accent; no images under anyone else's licence. A week is planned on fixed, spread-out days
    (`TrainingDays`), by Claude, from the moves this profile's equipment and protected
    areas allow; the proxy also limits `exerciseId` to the library's ids. Each
    session is validated in code and retried alone if it fails. The last 28 days of
