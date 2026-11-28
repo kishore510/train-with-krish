@@ -1,0 +1,334 @@
+# Plan
+
+A personal, offline-first Android fitness app for two people. It builds meal plans
+and workout plans from structured per-profile rules, and keeps you on track with
+reminders and a journal. It is sideloaded as an APK built by GitHub Actions.
+
+The display name lives in exactly one place: the `app_name` string resource. Code,
+packages and identifiers never contain it, so a rename is a one-line change.
+
+---
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Package / applicationId | `dev.krishnabuilds.fitness` (debug builds add `.debug`, so both can be installed side by side) |
+| minSdk / targetSdk / compileSdk | 31 (Android 12) / 36 / 37 |
+| UI | Kotlin, Jetpack Compose, Material 3, single activity, Navigation Compose with type-safe `@Serializable` routes |
+| DI | Hilt (`hilt-android`, `hilt-navigation-compose`, `hilt-work`) |
+| Local data | Room (exported schemas, real `Migration`s, **never** `fallbackToDestructiveMigration`) and DataStore Preferences for settings |
+| Background | WorkManager for periodic and deferred work; `AlarmManager.setExactAndAllowWhileIdle` for reminders that must fire on time |
+| JSON | kotlinx.serialization |
+| LLM | Claude (`claude-opus-5-5`) behind a Cloudflare Worker proxy. The APK holds only a per-user token. |
+| Patterns reused from Plotwise | Theme *structure* (`Color.kt` is the only file with colour values, plus an app colour holder and a swappable accent), the type-scale structure, a pill-shaped bottom nav with a hairline, Room exported schemas with migration tests, and the CI release-and-prune flow. Plotwise's colours and serif are **not** reused (see §6). |
+| Git flow | Feature branch, then a PR to `main` that you merge. Every push to `main` produces a downloadable Release. |
+
+## 2. Architecture
+
+```
+app/src/main/java/dev/krishnabuilds/fitness/
+  App.kt                 @HiltAndroidApp, notification channels
+  MainActivity.kt        splash screen, edge-to-edge, theme, AppNavHost
+  di/                    Hilt modules (database, DataStore, dispatchers, network)
+  data/
+    db/                  AppDatabase, Converters, Migrations, DAOs, entities
+    prefs/               SettingsStore (DataStore): active profile, theme, reminder settings
+    repo/                ProfileRepository, WaterRepository, JournalRepository, …
+  domain/
+    diet/                DietRules, ExclusionCatalog (synonyms), ExclusionChecker
+    plan/                MealPlan / Workout models, PlanValidator (schema and rule checks)
+    exercise/            Bundled exercise library (assets/exercises.json) and its loader
+    nutrition/           BMR/TDEE and macro targets (Mifflin–St Jeor)
+  ai/                    PlanClient (Worker API), prompt builders, generate→validate→retry loop
+  notify/                Channels, AlarmScheduler, ReminderReceiver, action receiver, BootReceiver
+  ui/
+    theme/               Colours, typography, shapes (Plotwise pattern)
+    nav/                 Routes, AppNavHost, bottom bar
+    components/          ProgressRing, BigButton, ProfileSwitcher, Sheet, …
+    today/ meals/ workout/ journal/ profiles/ settings/
+worker/                  Cloudflare Worker (TypeScript): LLM proxy, auth, rate limits
+```
+
+Layers: UI (Compose and a ViewModel exposing `StateFlow<UiState>`), then repositories,
+then Room, DataStore or PlanClient. The domain code is pure Kotlin with no Android
+imports, so the exclusion checker, validators and nutrition maths run as plain JVM
+unit tests.
+
+**Offline-first:** everything reads from Room. Only *generating* a plan (or one item)
+needs the network. A generated plan is validated, then written to Room, then shown.
+Without a network the app still works on the current plan, and offers "Regenerate"
+once you are online again.
+
+## 3. Data model (Room)
+
+Phase 1 creates the `v1` schema. Later phases add tables with real migrations.
+
+**profiles** (v1)
+| column | type | notes |
+|---|---|---|
+| id | Long PK | |
+| name, avatarEmoji, colorIndex | String / String / Int | for the switcher |
+| birthYear | Int | age is derived, so it never goes stale |
+| sex | enum MALE/FEMALE | for BMR |
+| heightCm, weightKg | Double | weightKg is the latest; history lives in the journal |
+| goal | enum LOSE_FAT / BUILD_MUSCLE / MAINTAIN | |
+| activityLevel | enum SEDENTARY…VERY_ACTIVE | |
+| equipment | Set<Equipment> (JSON) | NONE, DUMBBELLS, BANDS, KETTLEBELL, BARBELL, PULLUP_BAR, BENCH, GYM |
+| workoutDaysPerWeek, workoutMinutes | Int | |
+| limitations | Set<BodyArea> (JSON) | areas to protect: KNEE, LOWER_BACK, SHOULDER, … Exercises loading them are rejected in code |
+| healthNotes | String | conditions in the person's own words. Any limitation or note makes plans conservative and shows a "check with a professional" note |
+| diet | DietRules (JSON, embedded) | see below |
+| waterTargetMlOverride | Int | 0 = default of 35 ml/kg, in whole 250 ml glasses |
+| createdAt | Instant | |
+
+**DietRules** (structured, never free text):
+```kotlin
+DietRules(
+  dietType: DietType,            // VEGETARIAN, EGGETARIAN, VEGAN, JAIN, PESCATARIAN, NON_VEGETARIAN
+  exclusions: Set<ExclusionKey>, // EGG, MUSHROOM, ONION_GARLIC, … (catalogue with synonyms)
+  customExclusions: List<String>,// free words, matched as whole words
+  allergies: Set<Allergen>,      // PEANUT, TREE_NUT, DAIRY, GLUTEN, SOY, SESAME, MUSTARD, SHELLFISH, FISH
+  cuisines: Set<Cuisine>,        // INDIAN_NORTH, INDIAN_SOUTH, INDIAN_GUJARATI, …, CONTINENTAL
+  maxCookMinutes: Int,
+  proteinTargetG: Int?,          // null means derived from weight and goal
+  mealsPerDay: Int,              // 3–6 (breakfast, lunch, dinner, plus snacks)
+)
+```
+The diet type expands into implied exclusions. For example, VEGETARIAN implies
+MEAT, FISH, SEAFOOD and GELATIN, and VEGAN adds DAIRY, EGG and HONEY. The profile's
+effective exclusion list is `implied ∪ exclusions ∪ allergies ∪ custom`.
+
+**water_logs** (v1): id, profileId (FK, cascade), amountMl, loggedAt (Instant), day (LocalDate, indexed).
+
+**journal_entries** (v1): id, profileId, day, loggedAt, mood (1–5)?, energy (1–5)?,
+sleepHours?, weightKg?, note. Several entries per day are allowed. Trends aggregate them.
+
+Later phases:
+- **meal_plans** (id, profileId, weekStart, createdAt, source=LLM, targetsJson)
+- **meals** (id, planId, day, slot BREAKFAST/LUNCH/DINNER/SNACK, name, kcal, protein, carbs, fat, fibre, cookMinutes, ingredientsJson (each item with grams, kcal and P/C/F), stepsJson, eatenAt?, note)
+- **grocery_items** (derived from the plan's ingredients; checked state is stored)
+- **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
+- **reminders** (profileId, type WATER/MEAL/WORKOUT/JOURNAL, schedule, enabled)
+- **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
+- **progress_photos** (id, profileId, day, pose FRONT/SIDE/BACK, file in app-private storage, weightKg?). Never uploaded, and excluded from backup.
+
+The exercise library is bundled as `assets/exercises.json`, read-only and loaded at
+startup. It is not a Room table, so it can be updated without a migration. Plans
+reference exercises by stable string id.
+
+## 4. AI design
+
+### Proxy (Cloudflare Worker, phase 2)
+- `POST /v1/plan/meals`, `/v1/plan/meal-item`, `/v1/plan/workout`, `/v1/plan/workout-item`, `/v1/checkin`.
+- Auth: `Authorization: Bearer <user token>`. Tokens are random 32-byte values. Only
+  their SHA-256 hashes are stored, as the Worker secret `USER_TOKEN_HASHES`, one per
+  person. You type your token into the app once (Settings → AI). It is stored
+  encrypted on the device and is never in the repo or the APK.
+- Rate limits: a per-token fixed window in Workers KV (for example 30 requests/hour
+  and 150/day), returning 429 with `Retry-After`.
+- The Anthropic key is the Worker secret `ANTHROPIC_API_KEY`. The Worker calls the
+  Messages API with structured outputs (`output_config.format` with a JSON schema),
+  so responses are schema-shaped. The app still validates everything itself.
+- The Worker is stateless apart from its rate-limit counters. No user data is stored.
+- It deploys from GitHub Actions with `wrangler` and a `CLOUDFLARE_API_TOKEN` secret.
+
+### Generate → validate → retry (in the app)
+1. Build the prompt: profile targets (kcal, protein), **hard constraints** (the
+   effective exclusion list including synonyms, allergies, max cook time,
+   equipment, injuries), and the schema.
+2. Call the proxy, then parse with strict kotlinx.serialization.
+3. `PlanValidator` checks the schema (required fields, enums, ranges, counts) and the
+   rules (no excluded ingredient via `ExclusionChecker`, macros roughly add up to
+   kcal, cook time within the limit, exercise ids in the library, equipment
+   available).
+4. If it fails, retry up to 2 more times. The retry sends back the exact list of
+   violations ("lunch Tue contains 'mayonnaise' (EGG)"). Valid days are kept, and
+   only invalid items are regenerated where possible.
+5. Single-item actions ("swap this lunch", "higher protein", "no equipment today")
+   call the `-item` endpoints with the surrounding context and replace one row.
+
+### Exclusion checker
+- A catalogue maps each `ExclusionKey` and `Allergen` to terms: English, Hindi/Indian
+  names and dish names. For example, EGG covers egg, eggs, omelette, omelet,
+  frittata, mayonnaise, mayo, meringue, aioli, hollandaise, anda, bhurji (egg), egg
+  curry, quiche, custard and albumen. DAIRY covers milk, paneer, curd, dahi, ghee,
+  butter, cream, khoya, malai, lassi, raita, chaas, cheese, yogurt and so on.
+- Matching works on normalised text (lowercase, diacritics stripped), on whole words
+  with optional plurals, across the dish name, every ingredient and the recipe
+  steps.
+- Safe phrases are removed first so they don't cause false positives: "eggless",
+  "egg-free", "eggplant", "vegan mayo", "eggless mayonnaise", "dairy-free",
+  "coconut milk", "almond milk" (still caught by TREE_NUT), "peanut-free" and so on.
+- Ambiguous terms such as "custard" (custard powder is usually egg-free in India,
+  homemade custard isn't) are flagged conservatively. A false reject costs one
+  retry. A false accept would break your rule.
+
+### Schemas (v1; the JSON Schema files live in `app/src/main/assets/schemas/` and the Worker)
+
+**Meal plan**
+```json
+{
+  "schemaVersion": 1,
+  "weekStart": "2026-11-30",
+  "dailyTargets": { "kcal": 2100, "proteinG": 120 },
+  "days": [{
+    "date": "2026-11-30",
+    "meals": [{
+      "slot": "BREAKFAST",
+      "name": "Moong dal chilla with paneer stuffing",
+      "cuisine": "INDIAN_NORTH",
+      "kcal": 420, "proteinG": 28, "carbsG": 45, "fatG": 12, "fiberG": 7,
+      "cookMinutes": 20,
+      "servings": 1,
+      "ingredients": [{ "name": "moong dal (split, soaked)", "quantity": 60, "unit": "g", "aisle": "PULSES" }],
+      "steps": ["Blend soaked dal with ginger and chilli…"],
+      "tags": ["high-protein"]
+    }]
+  }]
+}
+```
+Rules: `slot` ∈ BREAKFAST/LUNCH/DINNER/SNACK. The number of meals per day equals
+`mealsPerDay`. Each slot is at most once per day, except SNACK. kcal is 50–1500.
+`|4p + 4c + 9f − kcal| ≤ 15 %`. `cookMinutes` ≤ the profile limit. Each meal has
+1–25 ingredients, `unit` ∈ g/ml/piece/tbsp/tsp/cup, and `aisle` is an enum so the
+grocery list can group items.
+
+**Workout plan**
+```json
+{
+  "schemaVersion": 1,
+  "weekStart": "2026-11-30",
+  "sessions": [{
+    "date": "2026-11-30",
+    "title": "Lower body + core",
+    "estimatedMinutes": 40,
+    "warmup":   [{ "exerciseId": "wu_leg_swings", "sets": 1, "reps": "10/side", "restSec": 0 }],
+    "main":     [{ "exerciseId": "goblet_squat", "sets": 3, "reps": "10-12", "restSec": 75, "targetRpe": 7, "notes": "" }],
+    "cooldown": [{ "exerciseId": "cd_hamstring_stretch", "sets": 1, "durationSec": 40 }]
+  }]
+}
+```
+Rules: every `exerciseId` exists in the library and its equipment is available to
+the profile. The warm-up has ≥ 2 items and the cool-down ≥ 2. Each item has either
+`reps` (pattern `^\d+(-\d+)?(/side)?$`) or `durationSec`. Sets are 1–6 and restSec
+0–300. The number of sessions equals `workoutDaysPerWeek`, and
+`estimatedMinutes` ≤ `workoutMinutes + 10`. With injuries listed, exercises tagged
+with a conflicting joint stress are rejected and `targetRpe` is capped at 7.
+
+### Exercise library (~100, phase 3)
+Fields: `id, name, kind (WARMUP|MAIN|COOLDOWN), muscleGroups, equipment, difficulty
+(1–3), cue (≤ 120 chars), stresses (KNEE, LOWER_BACK, SHOULDER, WRIST…)`. Roughly
+20 warm-up, 60 main and 20 cool-down/stretch moves.
+
+### Weekly check-in (phase 6)
+Inputs: 7–14 day weight trend (EMA), meal and workout adherence %, and mood, energy
+and sleep averages and notes. The deterministic rules run first: for example, for
+fat loss, if the trend is flat for 2 weeks and adherence is above 80 %, cut
+100–150 kcal. The LLM only writes the explanation and suggestions, and its numbers
+are clamped to safe bounds (never below BMR × 1.1, and no more than −0.75 % of body
+weight per week).
+
+## 5. Reminders (phase 4)
+- Exact alarms via `setExactAndAllowWhileIdle` (`SCHEDULE_EXACT_ALARM` on Android
+  12–13, `USE_EXACT_ALARM` is not appropriate here). If exact alarms are not
+  allowed, the app falls back to inexact alarms and shows a banner.
+- Notification actions go to a `BroadcastReceiver` that writes to Room directly:
+  Done, Snooze 15 min and +250 ml. They work without opening the app.
+- Smart skipping: a water nudge is skipped if water was logged within 45 min or the
+  daily target is met. A meal reminder is skipped if the meal is already marked
+  eaten. Quiet hours apply.
+- `BOOT_COMPLETED`, `TIME_SET`/`TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED`
+  receivers reschedule everything. A daily WorkManager job also re-arms alarms as a
+  safety net.
+- Battery guidance screen: detects `isIgnoringBatteryOptimizations` and deep-links
+  to the system setting, with short tips for Samsung, Xiaomi and OnePlus.
+
+## 6. UX principles
+- Today answers "what now?": a hero card shows the next thing to do (meal or
+  workout) with one primary action. Under it are the water ring (tap +250 ml, long
+  press for a custom amount), a streak chip and quick journal chips (mood and energy
+  in one tap).
+- Thumb zone: primary actions sit in the bottom half. Tap targets are ≥ 56 dp, and
+  the bottom nav has 5 tabs (Today, Meals, Workout, Journal, Profiles). Tapping
+  avatar + name + ⌄ at the top of Today switches profile in one tap.
+- Profile switch: each profile has its own accent and gradient, so it is obvious
+  whose day you are looking at.
+- Haptics on log actions, animated rings, dark mode (System/Light/Dark), no
+  spinners where cached data exists.
+- Innovative touches (spread across phases): "I have 20 minutes" compresses
+  today's workout, "what's in my fridge" swaps a meal, rest timer as an ongoing
+  notification with +15 s, grocery list grouped by Indian kirana/aisle, and
+  "shared kitchen" mode that merges both profiles' dinners into one recipe with
+  per-person portions.
+
+### Visual language: "Energy"
+- Bright, healthy and sporty, deliberately unlike Plotwise's earthy palette. Crisp
+  cool-white (light) or deep green-black "carbon" (dark) neutrals make the accents
+  pop.
+- Five profile accents, each with a signature gradient for hero cards: **Volt**
+  (lime), **Coral**, **Aqua**, **Violet** and **Sunrise**.
+- Fixed semantic colours: water = blue, protein = coral red, carbs = green, fat =
+  amber, streak = orange.
+- Inter only: heavy, tightly tracked display weights for numbers and headings
+  (scoreboard feel), regular for body.
+- Launcher icon: a volt progress ring with a lightning bolt on dark green.
+
+### Screen ideas taken from references (FITTR screenshots, Gemini mock-ups)
+- **Today:** a calorie ring (multi-colour sweep) beside protein, carbs and fat mini
+  rings; a "Next meal" card with Eaten and Swap; a water card with +250 ml; a
+  "Today's workout" card with Start; daily journal chips for mood, sleep and energy.
+- **Meals:** a day-chip strip, then a kcal bar with P/C/F bars, then meal cards
+  (dish, kcal and P/C/F, Mark eaten, Swap), and a floating **Grocery list** button.
+  Tapping a meal shows a *food view* (each item with grams, kcal and P/C/F) and a
+  *nutri view* (macros as % of calories, fibre, and the micronutrients that matter
+  on an Indian vegetarian diet: iron, calcium, B12, zinc, with "% of RDA" bars,
+  LLM-estimated and labelled as estimates). Each meal also has a notes field.
+- **Meal visuals:** no stock food photos. Each dish shows a generated illustration
+  or icon by type (dal, roti, rice, paneer, salad…), so nothing is bundled under
+  someone else's licence.
+- **Workout:** a day-pill selector, a "Workouts included: warm-up, chest,
+  shoulders…" summary, then exercise cards with a muscle tag and "3 sets", then the
+  session player.
+- **Journal & progress:** a weight-trend chart (EMA line, "−1.8 kg this month") with
+  *Log weight*; stat tiles for water, sleep and calorie adherence; a weekly
+  adherence grid (workout ✓, meals ✓, mood emoji per day); recent notes.
+- **Progress photos:** front, side and back on a schedule (every 2 weeks), with a
+  ghost overlay of the last photo to line up the pose, and a side-by-side or slider
+  comparison between any two dates. Stored only in app-private storage.
+
+## 7. Build and delivery
+- `.github/workflows/build.yml`: runs on push to `main`, on PRs (test and build only)
+  and on manual dispatch. Sets up JDK 21, the Android SDK and Gradle (cached; the
+  cache is written only from `main`), then runs `testDebugUnitTest`.
+  - **Signing secrets present:** `assembleRelease` signed with the fixed keystore
+    from secrets. On `main` and dispatch it publishes Release `build-<run>` with the
+    APK, then deletes every `build-*` release and tag except the newest 2. It also
+    uploads the APK as an artifact (3 days).
+  - **Secrets missing:** `assembleDebug` is uploaded as an artifact only (3 days),
+    with a warning. No Release is made.
+- `versionCode` = `GITHUB_RUN_NUMBER`, and `versionName` = `0.<phase>.<run>`.
+- `.github/workflows/create-signing-key.yml` (run once, by hand): generates the
+  keystore and a random password on the runner, then writes the four secrets with
+  a short-lived token. It refuses to overwrite an existing key. Steps are in
+  `docs/INSTALLING.md`.
+- The keystore exists only as the base64 secret. `*.jks`, `*.keystore`,
+  `keystore.properties` and `local.properties` are git-ignored.
+
+## 8. Phases
+1. **Foundation** *(this PR)*: Gradle and Hilt setup, "Energy" theme, 5-tab nav,
+   CI with signing and retention, Room v1 (profiles, water, journal), structured
+   profile editor and switcher, exclusion catalogue and checker, plan schemas and
+   strict validator (with unit tests), Today shell: calorie and macro rings
+   (targets), next-up hero, working water ring, workout card, quick journal.
+2. **Meal plans**: Worker proxy, PlanClient, weekly plan generation, swap, mark
+   eaten, recipe view, grocery list.
+3. **Workouts**: exercise library (~100), plan generation, session player
+   (warm-up → main → cool-down), rest timer, set and weight logging.
+4. **Reminders**: water, meals, workout and journal, notification actions, smart
+   skipping, reboot handling, battery guidance.
+5. **Journal & progress**: full entry, trend charts (weight EMA, mood, energy,
+   sleep), adherence grid, streaks, progress photos with comparison.
+6. **Check-in and polish**: weekly check-in, animations, haptics, empty states,
+   R8 minification (APK is about 50 MB until then, mostly the icon set),
+   backup/export.
