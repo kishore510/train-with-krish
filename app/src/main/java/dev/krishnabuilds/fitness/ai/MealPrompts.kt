@@ -16,7 +16,16 @@ data class MealPlanInput(
     val carbsG: Int,
     val fatG: Int,
     val healthNotes: String = "",
-)
+    /** The person's own instructions for the plan, in their words, oldest first. */
+    val instructions: List<String> = emptyList(),
+) {
+    /** The same input with [list] as the person's instructions; any instruction
+     *  relaxes the meal count (see [MealRules.userInstructed]). */
+    fun withInstructions(list: List<String>): MealPlanInput {
+        val clean = list.map { it.trim() }.filter { it.isNotEmpty() }
+        return copy(instructions = clean, rules = rules.copy(userInstructed = clean.isNotEmpty()))
+    }
+}
 
 /** Ways to steer a single-meal swap. */
 enum class SwapHint(val label: String, val instruction: String) {
@@ -37,7 +46,9 @@ object MealPrompts {
         Answer with JSON that matches the schema and nothing else.
     """.trimIndent()
 
-    fun weekPrompt(input: MealPlanInput, dates: List<LocalDate>): String = buildString {
+    /** [current] is the plan already saved for some of [dates]; when given, the model
+     *  amends it (keeping what the instructions don't touch) rather than starting over. */
+    fun weekPrompt(input: MealPlanInput, dates: List<LocalDate>, current: Map<LocalDate, List<Meal>> = emptyMap()): String = buildString {
         val r = input.rules
         appendLine("Plan meals for ${dates.size} day${if (dates.size == 1) "" else "s"}: ${dates.joinToString()}.")
         appendLine("Set schemaVersion to ${MealPlanValidator.SCHEMA_VERSION}, weekStart to ${dates.first()}, and list the days in exactly that order with exactly those dates.")
@@ -45,11 +56,21 @@ object MealPrompts {
         appendLine()
         appendTargets(input)
         appendLine()
-        appendLine("Each day has exactly ${r.mealsPerDay} meals: one BREAKFAST, one LUNCH, one DINNER" + snackText(r.mealsPerDay) + ".")
-        appendLine("List them in eating order (breakfast first, dinner last).")
+        appendLine("Each day has ${r.mealsPerDay} meals: one BREAKFAST, one LUNCH, one DINNER" + snackText(r.mealsPerDay) + ".")
+        if (r.userInstructed) {
+            appendLine("If the person's instructions below ask for it, a day may have more or fewer SNACKs (at most ${r.allowedMealCount.last} meals), but always exactly one BREAKFAST, one LUNCH and one DINNER.")
+        }
+        appendLine("List them in eating order (breakfast first, dinner last; an evening snack may come after dinner).")
         appendHardRules(input)
         appendLine()
         appendLine("Variety: no dish more than twice in the plan; rotate grains, dals and vegetables; leftovers can reappear as the next day's lunch.")
+        appendInstructions(input, overridesVariety = true)
+        val shown = dates.filter { !current[it].isNullOrEmpty() }
+        if (shown.isNotEmpty()) {
+            appendLine()
+            appendLine("This is the plan saved now. Change it to follow the person's instructions; keep dishes the instructions don't affect where the day's targets still allow:")
+            shown.forEach { d -> appendLine("- $d: " + current.getValue(d).joinToString("; ") { "${it.slot.name.lowercase()}: ${it.name}" }) }
+        }
     }
 
     fun swapPrompt(input: MealPlanInput, day: LocalDate, current: Meal, others: List<Meal>, hint: SwapHint?, fridge: String): String = buildString {
@@ -62,7 +83,25 @@ object MealPrompts {
         hint?.let { appendLine(it.instruction) }
         if (fridge.isNotBlank()) appendLine("Use mainly what's already in the kitchen: ${fridge.trim()}. Staples like spices, oil and atta are fine to add.")
         appendHardRules(input)
+        appendInstructions(input, overridesVariety = false)
     }
+
+    private fun StringBuilder.appendInstructions(input: MealPlanInput, overridesVariety: Boolean) {
+        if (input.instructions.isEmpty()) return
+        appendLine()
+        appendLine("THE PERSON'S OWN INSTRUCTIONS (they typed these themselves; follow them exactly).")
+        if (!overridesVariety) appendLine("This swap is itself their request for this one meal, so where an instruction fixes this exact meal, the swap wins; follow the rest.")
+        if (overridesVariety) appendLine("They override the variety rule and the usual number of meals. If they ask for the same meal every day, use the identical dish, amounts and macros each day, and plan the other meals around it.")
+        appendLine("They do not override the HARD RULES (forbidden foods, allergies, diet, cooking time) or the daily calorie and protein ranges: fit the other meals around them so each day still lands on target.")
+        appendLine("Where they name a dish with amounts, work out its macros from those amounts.")
+        input.instructions.take(MAX_INSTRUCTIONS).forEachIndexed { i, text ->
+            appendLine("${i + 1}. \"${text.take(MAX_INSTRUCTION_CHARS).replace('"', '\'')}\"")
+        }
+    }
+
+    /** Caps so a long list can't crowd out the rules in the prompt. */
+    const val MAX_INSTRUCTIONS = 12
+    const val MAX_INSTRUCTION_CHARS = 400
 
     data class SlotTarget(val kcal: Int, val proteinG: Int)
 

@@ -26,12 +26,13 @@ class MealPlanGenerator(private val client: PlanClient) {
     suspend fun generateDays(
         input: MealPlanInput,
         dates: List<LocalDate>,
+        current: Map<LocalDate, List<Meal>> = emptyMap(),
         onProgress: (done: Int, total: Int, attempt: Int) -> Unit = { _, _, _ -> },
     ): WeekResult {
         require(dates.isNotEmpty())
         val kept = linkedMapOf<LocalDate, MealDay>()
         var failed: Map<LocalDate, List<Violation>> = emptyMap()
-        val conversation = mutableListOf(ChatMessage.user(MealPrompts.weekPrompt(input, dates)))
+        val conversation = mutableListOf(ChatMessage.user(MealPrompts.weekPrompt(input, dates, current)))
 
         for (attempt in 1..MAX_ATTEMPTS) {
             val wanted = dates.filterNot { it in kept }

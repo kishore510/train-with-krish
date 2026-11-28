@@ -44,12 +44,14 @@ object NextUpRules {
     private val lunch = MealSlot.LUNCH to LocalTime.of(13, 0)
     private val eveningSnack = MealSlot.SNACK to LocalTime.of(16, 30)
     private val dinner = MealSlot.DINNER to LocalTime.of(20, 0)
+    private val lateSnack = MealSlot.SNACK to LocalTime.of(21, 30)
 
     /** Default meal times for a number of meals; reminders (phase 4) make these editable. */
     fun mealTimes(mealsPerDay: Int): List<Pair<MealSlot, LocalTime>> = when {
         mealsPerDay <= 3 -> listOf(breakfast, lunch, dinner)
         mealsPerDay == 4 -> listOf(breakfast, lunch, eveningSnack, dinner)
-        else -> listOf(breakfast, morningSnack, lunch, eveningSnack, dinner)
+        mealsPerDay == 5 -> listOf(breakfast, morningSnack, lunch, eveningSnack, dinner)
+        else -> listOf(breakfast, morningSnack, lunch, eveningSnack, dinner, lateSnack)
     }
 
     /** How much water you'd ideally have had by [now], spread evenly over the waking day. */
@@ -69,7 +71,9 @@ object NextUpRules {
         }
         val bySlot = planned.groupBy { it.slot }
         val seen = mutableMapOf<MealSlot, Int>()
-        return mealTimes(mealsPerDay).map { (slot, at) ->
+        // A plan can hold more meals than the profile's setting when the person asked
+        // for an extra one (e.g. "add a whey shake in the evening").
+        return mealTimes(maxOf(mealsPerDay, planned.size)).map { (slot, at) ->
             val k = seen.merge(slot, 1, Int::plus)!! - 1
             Triple(slot, at, bySlot[slot]?.getOrNull(k))
         }

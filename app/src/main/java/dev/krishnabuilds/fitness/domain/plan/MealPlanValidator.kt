@@ -14,7 +14,14 @@ data class MealRules(
     val dailyKcal: Int,
     val dailyProteinG: Int,
     val days: Int = 7,
-)
+    /** The person gave their own instructions for the plan. Those override the usual
+     *  meal count: a day may drop or add snacks (e.g. "add a whey shake in the
+     *  evening"), but still has one breakfast, lunch and dinner. */
+    val userInstructed: Boolean = false,
+) {
+    val allowedMealCount: IntRange
+        get() = if (userInstructed) 3..maxOf(mealsPerDay, 3) + MealPlanValidator.MAX_EXTRA_MEALS else mealsPerDay..mealsPerDay
+}
 
 /**
  * Re-checks everything the prompt asked for, in code. A plan is only saved if this
@@ -29,6 +36,8 @@ object MealPlanValidator {
     const val MIN_PROTEIN_FRACTION = 0.85
     val INGREDIENT_COUNT = 1..25
     val STEP_COUNT = 1..15
+    /** How many meals beyond the profile's setting the person's instructions may add. */
+    const val MAX_EXTRA_MEALS = 3
 
     fun parseAndValidate(json: String, rules: MealRules): Validated<MealPlan> =
         when (val parsed = PlanJson.parse(MealPlan.serializer(), json)) {
@@ -77,7 +86,11 @@ object MealPlanValidator {
     }
 
     private fun validateDay(day: MealDay, dp: String, rules: MealRules, v: ViolationCollector) {
-        v.check(day.meals.size == rules.mealsPerDay, "$dp.meals") { "must have ${rules.mealsPerDay} meals, has ${day.meals.size}" }
+        val count = rules.allowedMealCount
+        v.check(day.meals.size in count, "$dp.meals") {
+            if (count.first == count.last) "must have ${count.first} meals, has ${day.meals.size}"
+            else "must have ${count.first}–${count.last} meals, has ${day.meals.size}"
+        }
         for (slot in listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER)) {
             val count = day.meals.count { it.slot == slot }
             v.check(count == 1, "$dp.meals") { "must have exactly one $slot, has $count" }

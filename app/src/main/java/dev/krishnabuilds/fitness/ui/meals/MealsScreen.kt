@@ -99,6 +99,8 @@ class MealsActions(
     val openSettings: () -> Unit = {},
     val openNutritionistPlan: () -> Unit = {},
     val choose: (MealEntity, Int, Int) -> Unit = { _, _, _ -> },
+    val applyInstruction: (String, Boolean) -> Unit = { _, _ -> },
+    val removeInstruction: (String) -> Unit = {},
 )
 
 @Composable
@@ -161,6 +163,8 @@ fun MealsScreen(
                     openSettings = onOpenSettings,
                     openNutritionistPlan = onOpenNutritionistPlan,
                     choose = viewModel::choose,
+                    applyInstruction = { text, keep -> withNotifications { viewModel.applyInstruction(text, keep) } },
+                    removeInstruction = viewModel::removeInstruction,
                 ),
             )
         }
@@ -172,6 +176,7 @@ fun MealsScreen(
 @Composable
 internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
     var swapTarget by remember { mutableStateOf<MealEntity?>(null) }
+    var askAi by rememberSaveable { mutableStateOf(false) }
     var dayView by rememberSaveable { mutableStateOf(DayView.FOOD) }
     val running = s.job is PlanJob.Running
 
@@ -202,10 +207,12 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
             if (!s.hasPlan) {
                 if (!running) {
                     item { NoPlan(enabled = s.aiReady, onPlan = actions.planWeek) }
+                    if (s.aiReady) item { AskAiCard(s.instructions, hasPlan = false, enabled = true) { askAi = true } }
                     item { NutritionistPrompt(actions.openNutritionistPlan) }
                 }
             } else {
                 item { DayStrip(s.days, s.selected, s.today, s.emptyDays, actions.select) }
+                if (s.aiReady) item { AskAiCard(s.instructions, hasPlan = true, enabled = !running) { askAi = true } }
                 val day = s.selected
                 if (day != null && day in s.emptyDays) {
                     item { EmptyDayCard(day, enabled = s.aiReady && !running) { actions.generateDay(day) } }
@@ -235,6 +242,18 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
+        }
+    }
+
+    if (askAi) {
+        InstructionsSheet(
+            instructions = s.instructions,
+            hasPlan = s.hasPlan,
+            onDismiss = { askAi = false },
+            onRemove = actions.removeInstruction,
+        ) { text, keep ->
+            actions.applyInstruction(text, keep)
+            askAi = false
         }
     }
 
@@ -338,7 +357,11 @@ private fun NoPlan(enabled: Boolean, onPlan: () -> Unit) {
 @Composable
 private fun ProgressCard(job: PlanJob.Running, onCancel: () -> Unit) {
     SectionCard {
-        val what = if (job.singleDay != null) "Planning ${job.singleDay.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}" else "Planning your week"
+        val what = when {
+            job.singleDay != null -> "Planning ${job.singleDay.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}"
+            job.amending -> "Updating your plan"
+            else -> "Planning your week"
+        }
         Text(what, style = MaterialTheme.typography.titleLarge)
         val detail = when {
             job.total == 0 -> "Waiting for a connection…"

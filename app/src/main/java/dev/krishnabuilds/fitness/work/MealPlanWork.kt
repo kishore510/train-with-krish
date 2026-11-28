@@ -22,6 +22,7 @@ import dagger.assisted.AssistedInject
 import dev.krishnabuilds.fitness.R
 import dev.krishnabuilds.fitness.ai.AiException
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
+import dev.krishnabuilds.fitness.data.prefs.PlanInstructionsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +35,7 @@ import javax.inject.Singleton
 /** Where a plan generation is, for the Meals screen. */
 sealed interface PlanJob {
     data object Idle : PlanJob
-    data class Running(val done: Int, val total: Int, val attempt: Int, val singleDay: LocalDate?) : PlanJob
+    data class Running(val done: Int, val total: Int, val attempt: Int, val singleDay: LocalDate?, val amending: Boolean = false) : PlanJob
     data class Failed(val message: String) : PlanJob
     /** Finished, but [failedDays] never passed the checks; they can be retried one by one. */
     data class Partial(val failedDays: Int) : PlanJob
@@ -47,7 +48,12 @@ sealed interface PlanJob {
 @Singleton
 class MealPlanScheduler @Inject constructor(private val workManager: WorkManager) {
 
-    fun planDays(profileId: Long, start: LocalDate, days: Int, singleDay: Boolean = false) {
+    /**
+     * [amend]: change the plan already saved on these days to follow the person's
+     * instructions, rather than writing a fresh one. [oneOff] is an extra instruction
+     * for this run only (not saved for later plans).
+     */
+    fun planDays(profileId: Long, start: LocalDate, days: Int, singleDay: Boolean = false, amend: Boolean = false, oneOff: String = "") {
         val request = OneTimeWorkRequestBuilder<MealPlanWorker>()
             .setInputData(
                 workDataOf(
@@ -55,6 +61,8 @@ class MealPlanScheduler @Inject constructor(private val workManager: WorkManager
                     MealPlanWorker.KEY_START to start.toEpochDay(),
                     MealPlanWorker.KEY_DAYS to days,
                     MealPlanWorker.KEY_SINGLE_DAY to singleDay,
+                    MealPlanWorker.KEY_AMEND to amend,
+                    MealPlanWorker.KEY_ONE_OFF to oneOff.take(PlanInstructionsStore.MAX_CHARS),
                 ),
             )
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -83,6 +91,7 @@ class MealPlanScheduler @Inject constructor(private val workManager: WorkManager
                     total = p.getInt(MealPlanWorker.KEY_TOTAL, 0),
                     attempt = p.getInt(MealPlanWorker.KEY_ATTEMPT, 1),
                     singleDay = if (p.getBoolean(MealPlanWorker.KEY_SINGLE_DAY, false) && start != Long.MIN_VALUE) LocalDate.ofEpochDay(start) else null,
+                    amending = p.getBoolean(MealPlanWorker.KEY_AMEND, false),
                 )
             }
             WorkInfo.State.FAILED -> PlanJob.Failed(info.outputData.getString(MealPlanWorker.KEY_ERROR) ?: "Plan generation failed.")
@@ -105,6 +114,7 @@ class MealPlanWorker @AssistedInject constructor(
     private val profiles: ProfileRepository,
     private val meals: MealRepository,
     private val generator: MealPlanGenerator,
+    private val instructions: PlanInstructionsStore,
     private val clock: Clock,
 ) : CoroutineWorker(context, params) {
 
@@ -113,15 +123,21 @@ class MealPlanWorker @AssistedInject constructor(
         val start = LocalDate.ofEpochDay(inputData.getLong(KEY_START, LocalDate.now(clock).toEpochDay()))
         val dates = (0 until inputData.getInt(KEY_DAYS, 7)).map { start.plusDays(it.toLong()) }
         val singleDay = inputData.getBoolean(KEY_SINGLE_DAY, false)
+        val amend = inputData.getBoolean(KEY_AMEND, false)
+        val oneOff = inputData.getString(KEY_ONE_OFF).orEmpty()
         // Can be refused if the job starts while the app is in the background; it then
         // runs as normal background work.
         runCatching { setForeground(foregroundInfo(0, dates.size)) }
 
-        val input = profile.mealPlanInput(LocalDate.now(clock))
+        val input = profile.mealPlanInput(LocalDate.now(clock)).withInstructions(instructions.get(profile.id) + oneOff)
+        val current = if (amend) dates.associateWith { d -> meals.dayNow(profile.id, d).filter { !it.fromNutritionist }.map { it.toMeal() } } else emptyMap()
         return try {
-            val result = generator.generateDays(input, dates) { done, total, attempt ->
+            val result = generator.generateDays(input, dates, current) { done, total, attempt ->
                 setProgressAsync(
-                    workDataOf(KEY_DONE to done, KEY_TOTAL to total, KEY_ATTEMPT to attempt, KEY_START to start.toEpochDay(), KEY_SINGLE_DAY to singleDay),
+                    workDataOf(
+                        KEY_DONE to done, KEY_TOTAL to total, KEY_ATTEMPT to attempt, KEY_START to start.toEpochDay(),
+                        KEY_SINGLE_DAY to singleDay, KEY_AMEND to amend,
+                    ),
                 )
             }
             if (result.days.isEmpty()) {
@@ -163,6 +179,8 @@ class MealPlanWorker @AssistedInject constructor(
         const val KEY_START = "start"
         const val KEY_DAYS = "days"
         const val KEY_SINGLE_DAY = "singleDay"
+        const val KEY_AMEND = "amend"
+        const val KEY_ONE_OFF = "oneOff"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
         const val KEY_ATTEMPT = "attempt"
