@@ -219,7 +219,7 @@ the profile. The warm-up has ≥ 2 items and the cool-down ≥ 2. Each item has 
 `estimatedMinutes` ≤ `workoutMinutes + 10`. With injuries listed, exercises tagged
 with a conflicting joint stress are rejected and `targetRpe` is capped at 7.
 
-### Exercise library (~100, phase 3)
+### Exercise library (123 moves, phase 3)
 Fields: `id, name, kind (WARMUP|MAIN|COOLDOWN), muscleGroups, equipment, difficulty
 (1–3), cue (≤ 120 chars), stresses (KNEE, LOWER_BACK, SHOULDER, WRIST…)`. Roughly
 20 warm-up, 60 main and 20 cool-down/stretch moves.
@@ -355,8 +355,24 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    may rise when asked), and dishes that add no calorie-bearing food the items don't
    have. Room v3 adds `meals.dishName` and `meals.aiChange`: a day's one-off change
    survives a plan re-copy; a dish stays only while its items are unchanged.
-3. **Workouts**: exercise library (~100), plan generation, session player
-   (warm-up → main → cool-down), rest timer, set and weight logging.
+3. **Workouts** *(done)*: a bundled library of 123 moves (`assets/exercises.json`:
+   22 warm-up, 80 main, 21 cool-down; each with equipment, difficulty, a form cue and
+   the body areas it loads, plus one of 44 motions). Every move has an animated
+   stick figure drawn in code (`domain/exercise/Motion.kt`, `ui/workout/ExerciseFigure.kt`):
+   two key poses with fixed bone lengths, planted feet, and the moving limbs in the
+   profile's accent; no images under anyone else's licence. A week is planned on fixed, spread-out days
+   (`TrainingDays`), by Claude, from the moves this profile's equipment and protected
+   areas allow; the proxy also limits `exerciseId` to the library's ids. Each
+   session is validated in code and retried alone if it fails. The last 28 days of
+   logged sets go into the prompt so plans progress. Per day: "short on time?"
+   fits it into 15/20/30 min on the phone (no network), or Claude rewrites it
+   ("something different", "no equipment today", "easier today"), with "Back to
+   plan". The session player walks warm-up → main → cool-down set by set: reps,
+   weight (prefilled from last time) and optional RPE for main sets, countdowns for
+   holds, a rest timer with +15 s and a lock-screen countdown notification, and a
+   summary (sets, kg lifted, minutes, a note). Room v4 adds `workout_plans`,
+   `workout_sessions` and `set_logs`; logged sets belong to the profile, so they
+   survive a re-planned week.
 4. **Reminders**: water, meals, workout and journal, notification actions, smart
    skipping, reboot handling, battery guidance.
 5. **Journal & progress**: full entry, trend charts (weight EMA, mood, energy,

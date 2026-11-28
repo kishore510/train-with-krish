@@ -22,6 +22,8 @@ data class Exercise(
     val cue: String,
     /** Body areas this movement loads noticeably. */
     val stresses: Set<BodyArea> = emptySet(),
+    /** How the move looks, for the animated figure. */
+    val motion: Motion = Motion.BREATHE,
 ) {
     fun isAvailableWith(owned: Set<Equipment>): Boolean =
         Equipment.FULL_GYM in owned || owned.containsAll(equipment)

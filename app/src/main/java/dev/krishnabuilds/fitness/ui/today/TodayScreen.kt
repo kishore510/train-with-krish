@@ -62,6 +62,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.krishnabuilds.fitness.data.db.JournalEntry
 import dev.krishnabuilds.fitness.data.db.Profile
+import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
+import dev.krishnabuilds.fitness.domain.workout.SessionTiming
 import dev.krishnabuilds.fitness.domain.today.NextUp
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
@@ -84,6 +86,7 @@ fun TodayScreen(
     onOpenWorkout: () -> Unit,
     onOpenMeals: () -> Unit = {},
     onOpenMeal: (Long) -> Unit = {},
+    onStartSession: (Long) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -122,6 +125,7 @@ fun TodayScreen(
                     openMeals = onOpenMeals,
                     openMeal = onOpenMeal,
                     markEaten = viewModel::markEaten,
+                    startSession = onStartSession,
                 ),
             )
         }
@@ -156,6 +160,7 @@ class TodayActions(
     val openMeals: () -> Unit = {},
     val openMeal: (Long) -> Unit = {},
     val markEaten: (Long) -> Unit = {},
+    val startSession: (Long) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,7 +188,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions) {
             )
         }
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
-        item { WorkoutCard(s.profile, actions.openWorkout) }
+        item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
     }
 
@@ -284,20 +289,41 @@ private fun MacroRow(label: String, eaten: Int, target: Int, color: androidx.com
 }
 
 @Composable
-private fun WorkoutCard(profile: Profile, onOpen: () -> Unit) {
+private fun WorkoutCard(profile: Profile, session: WorkoutSessionEntity?, onOpen: () -> Unit, onStart: (Long) -> Unit) {
     SectionCard {
         Text("TODAY'S WORKOUT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Plans are on the way", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "${profile.workoutDaysPerWeek} days a week · ${profile.workoutMinutes} min · " +
-                (if (profile.equipment.isEmpty()) "Bodyweight" else profile.equipment.joinToString { it.label }),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(onClick = onOpen, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
-            Icon(Icons.Outlined.PlayArrow, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Start workout", style = MaterialTheme.typography.titleMedium)
+        when {
+            session == null -> {
+                Text("Rest day", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "${profile.workoutDaysPerWeek} days a week · ${profile.workoutMinutes} min · " +
+                        (if (profile.equipment.isEmpty()) "Bodyweight" else profile.equipment.joinToString { it.label }),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                    Text("See the week", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            else -> {
+                Text(session.title, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "${SessionTiming.minutes(session.toSession())} min · ${session.main.size} main moves" + (session.adjusted?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (session.done) {
+                    OutlinedButton(onClick = { onStart(session.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Text("Done ✓  See your sets", style = MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    Button(onClick = { onStart(session.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Icon(Icons.Outlined.PlayArrow, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (session.started) "Resume workout" else "Start workout", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
         }
     }
 }

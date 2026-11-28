@@ -8,6 +8,9 @@ import {
   NUTRITIONIST_DISHES_SCHEMA,
   NUTRITIONIST_IMPORT_SCHEMA,
   NUTRITIONIST_SECTIONS_SCHEMA,
+  EXERCISE_IDS,
+  WORKOUT_ITEM_SCHEMA,
+  WORKOUT_PLAN_SCHEMA,
 } from "../src/schemas";
 import { MemoryKV } from "./fakes";
 
@@ -91,6 +94,8 @@ describe("handler", () => {
     ["/v1/plan/nutritionist-sections", NUTRITIONIST_SECTIONS_SCHEMA],
     ["/v1/plan/nutritionist-dishes", NUTRITIONIST_DISHES_SCHEMA],
     ["/v1/plan/nutritionist-import", NUTRITIONIST_IMPORT_SCHEMA],
+    ["/v1/plan/workout", WORKOUT_PLAN_SCHEMA],
+    ["/v1/plan/workout-item", WORKOUT_ITEM_SCHEMA],
   ])("uses its own schema for %s", async (path, schema) => {
     const { factory, calls } = fakeClient(() => new Response(""));
     const res = await handle(req(path, { body }), await env(), { client: factory, now: Date.now });
@@ -151,5 +156,15 @@ describe("schemas", () => {
     expect(MEAL_PLAN_SCHEMA).toHaveProperty("$defs.meal");
     expect(MEAL_ITEM_SCHEMA).toHaveProperty("properties.slot");
     expect(MEAL_ITEM_SCHEMA).toHaveProperty("additionalProperties", false);
+  });
+
+  it("limit workout exercise ids to the bundled library", () => {
+    expect(EXERCISE_IDS.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(EXERCISE_IDS).size).toBe(EXERCISE_IDS.length);
+    expect(WORKOUT_PLAN_SCHEMA).not.toHaveProperty("$schema");
+    expect(WORKOUT_PLAN_SCHEMA).toHaveProperty("$defs.item.properties.exerciseId.enum", EXERCISE_IDS);
+    expect(WORKOUT_ITEM_SCHEMA).toHaveProperty("properties.main");
+    expect(WORKOUT_ITEM_SCHEMA).toHaveProperty("$defs.item.properties.exerciseId.enum", EXERCISE_IDS);
+    expect(WORKOUT_ITEM_SCHEMA).toHaveProperty("additionalProperties", false);
   });
 });

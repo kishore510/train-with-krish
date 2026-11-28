@@ -29,4 +29,18 @@ object Migrations {
             db.execSQL("ALTER TABLE `meals` ADD COLUMN `aiChange` TEXT")
         }
     }
+
+    /** Workouts: weekly plans, their sessions, and logged sets (kept even when a week is re-planned). */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `workout_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, `endDate` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_plans_profileId_endDate` ON `workout_plans` (`profileId`, `endDate`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `workout_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `planId` INTEGER NOT NULL, `profileId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `title` TEXT NOT NULL, `estimatedMinutes` INTEGER NOT NULL, `warmup` TEXT NOT NULL, `main` TEXT NOT NULL, `cooldown` TEXT NOT NULL, `startedAt` INTEGER, `completedAt` INTEGER, `note` TEXT NOT NULL, `adjusted` TEXT, `original` TEXT, FOREIGN KEY(`planId`) REFERENCES `workout_plans`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_sessions_planId` ON `workout_sessions` (`planId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_sessions_profileId_day` ON `workout_sessions` (`profileId`, `day`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `set_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `sessionId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `exerciseId` TEXT NOT NULL, `block` TEXT NOT NULL, `itemIndex` INTEGER NOT NULL, `setIndex` INTEGER NOT NULL, `reps` INTEGER, `durationSec` INTEGER, `weightKg` REAL, `rpe` INTEGER, `doneAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_set_logs_sessionId` ON `set_logs` (`sessionId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_set_logs_profileId_exerciseId` ON `set_logs` (`profileId`, `exerciseId`)")
+        }
+    }
 }

@@ -30,6 +30,8 @@ object WorkoutPlanValidator {
     const val MIN_COOLDOWN = 2
     const val CONSERVATIVE_MAX_RPE = 7
     const val MINUTES_SLACK = 10
+    const val MAX_MAIN = 10
+    const val MAX_WARMUP_COOLDOWN = 8
     private val REPS = Regex("""^\d{1,2}(-\d{1,2})?(/side)?$""")
 
     fun parseAndValidate(json: String, rules: WorkoutRules): Validated<WorkoutPlan> =
@@ -74,7 +76,12 @@ object WorkoutPlanValidator {
         }
         v.check(s.warmup.size >= MIN_WARMUP, "$p.warmup") { "needs at least $MIN_WARMUP warm-up moves" }
         v.check(s.main.isNotEmpty(), "$p.main") { "is empty" }
+        v.check(s.main.size <= MAX_MAIN, "$p.main") { "has ${s.main.size} moves; use at most $MAX_MAIN" }
         v.check(s.cooldown.size >= MIN_COOLDOWN, "$p.cooldown") { "needs at least $MIN_COOLDOWN cool-down moves" }
+        v.check(s.warmup.size <= MAX_WARMUP_COOLDOWN, "$p.warmup") { "has ${s.warmup.size} moves; use at most $MAX_WARMUP_COOLDOWN" }
+        v.check(s.cooldown.size <= MAX_WARMUP_COOLDOWN, "$p.cooldown") { "has ${s.cooldown.size} moves; use at most $MAX_WARMUP_COOLDOWN" }
+        val repeated = s.main.groupingBy { it.exerciseId }.eachCount().filterValues { it > 1 }.keys
+        v.check(repeated.isEmpty(), "$p.main") { "lists ${repeated.joinToString { "\"$it\"" }} more than once; give one entry with more sets" }
         s.warmup.forEachIndexed { i, item -> validateItem(item, "$p.warmup[$i]", ExerciseKind.WARMUP, rules, v) }
         s.main.forEachIndexed { i, item -> validateItem(item, "$p.main[$i]", ExerciseKind.MAIN, rules, v) }
         s.cooldown.forEachIndexed { i, item -> validateItem(item, "$p.cooldown[$i]", ExerciseKind.COOLDOWN, rules, v) }

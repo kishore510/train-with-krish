@@ -15,9 +15,9 @@ name: AI proxy
 on:
   push:
     branches: [main]
-    paths: ["worker/**", "app/src/main/assets/schemas/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "app/src/main/assets/schemas/**", "app/src/main/assets/exercises.json", ".github/workflows/worker.yml"]
   pull_request:
-    paths: ["worker/**", "app/src/main/assets/schemas/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "app/src/main/assets/schemas/**", "app/src/main/assets/exercises.json", ".github/workflows/worker.yml"]
   workflow_dispatch: {}
 
 concurrency:

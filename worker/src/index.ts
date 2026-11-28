@@ -8,6 +8,8 @@ import {
   NUTRITIONIST_DISHES_SCHEMA,
   NUTRITIONIST_IMPORT_SCHEMA,
   NUTRITIONIST_SECTIONS_SCHEMA,
+  WORKOUT_ITEM_SCHEMA,
+  WORKOUT_PLAN_SCHEMA,
 } from "./schemas";
 
 export interface Env {
@@ -25,13 +27,15 @@ interface Route {
   maxTokens: number;
 }
 
-/** Endpoints that reach Claude. Workout and check-in routes arrive in later phases. */
+/** Endpoints that reach Claude. The check-in route arrives in a later phase. */
 export const ROUTES: Record<string, Route> = {
   "/v1/plan/meals": { schema: MEAL_PLAN_SCHEMA, maxTokens: 64_000 },
   "/v1/plan/meal-item": { schema: MEAL_ITEM_SCHEMA, maxTokens: 16_000 },
   "/v1/plan/nutritionist-sections": { schema: NUTRITIONIST_SECTIONS_SCHEMA, maxTokens: 16_000 },
   "/v1/plan/nutritionist-dishes": { schema: NUTRITIONIST_DISHES_SCHEMA, maxTokens: 32_000 },
   "/v1/plan/nutritionist-import": { schema: NUTRITIONIST_IMPORT_SCHEMA, maxTokens: 32_000 },
+  "/v1/plan/workout": { schema: WORKOUT_PLAN_SCHEMA, maxTokens: 32_000 },
+  "/v1/plan/workout-item": { schema: WORKOUT_ITEM_SCHEMA, maxTokens: 16_000 },
 };
 
 /** The parts of the SDK client the handler uses, so tests can swap in a fake. */
