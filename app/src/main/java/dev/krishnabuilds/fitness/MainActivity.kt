@@ -1,13 +1,19 @@
 package dev.krishnabuilds.fitness
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.krishnabuilds.fitness.data.prefs.ThemeMode
@@ -35,10 +41,35 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            // Status-bar icons follow the APP's theme, not the phone's: light app → dark icons.
+            LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            LaunchedEffect(state.fullScreen) { applyFullScreen(state.fullScreen) }
+
             FitnessTheme(darkTheme = dark, accentIndex = state.accentIndex) {
                 AppNavHost()
                 if (coldStart) LaunchBrand()
             }
+        }
+    }
+
+    // Android shows the bars again after dialogs, the keyboard or app switching; re-hide.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyFullScreen(viewModel.state.value.fullScreen)
+    }
+
+    /** Hides only the navigation bar (status bar with the clock stays). A swipe up from
+     *  the bottom edge shows it for a few seconds, over the app, then it hides again. */
+    private fun applyFullScreen(enabled: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (enabled) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.navigationBars())
         }
     }
 }

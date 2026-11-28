@@ -2,6 +2,7 @@ package dev.krishnabuilds.fitness.data.prefs
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +16,8 @@ enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK
 data class Settings(
     val activeProfileId: Long? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Hide Android's navigation bar; swipe up from the bottom edge to show it briefly. */
+    val fullScreen: Boolean = true,
 )
 
 @Singleton
@@ -24,6 +27,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         Settings(
             activeProfileId = p[ACTIVE_PROFILE],
             themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            fullScreen = p[FULL_SCREEN] ?: true,
         )
     }
 
@@ -35,8 +39,13 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         store.edit { it[THEME_MODE] = mode.name }
     }
 
+    suspend fun setFullScreen(enabled: Boolean) {
+        store.edit { it[FULL_SCREEN] = enabled }
+    }
+
     private companion object {
         val ACTIVE_PROFILE = longPreferencesKey("active_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val FULL_SCREEN = booleanPreferencesKey("full_screen")
     }
 }

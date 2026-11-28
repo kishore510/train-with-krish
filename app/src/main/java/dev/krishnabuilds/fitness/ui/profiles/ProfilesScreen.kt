@@ -3,6 +3,7 @@ package dev.krishnabuilds.fitness.ui.profiles
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,10 +25,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
 
     fun setActive(id: Long) = viewModelScope.launch { repo.setActive(id) }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
+    fun setFullScreen(enabled: Boolean) = viewModelScope.launch { settings.setFullScreen(enabled) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +119,17 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, viewModel: ProfilesViewModel = hiltVi
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) { Text(mode.label) }
                         }
+                    }
+                    Row(Modifier.fillMaxWidth().heightIn(min = TapTarget), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Full screen", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Hides Android's navigation buttons. Swipe up from the bottom edge to bring them back.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = state.settings.fullScreen, onCheckedChange = viewModel::setFullScreen)
                     }
                 }
             }
