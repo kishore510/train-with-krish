@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meal_plan.v1.json",
+  "title": "Weekly meal plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "weekStart", "dailyTargets", "days"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "weekStart": { "type": "string", "format": "date" },
+    "dailyTargets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kcal", "proteinG"],
+      "properties": {
+        "kcal": { "type": "integer" },
+        "proteinG": { "type": "integer" }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "meals"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "meals": { "type": "array", "items": { "$ref": "#/$defs/meal" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "meal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "name", "kcal", "proteinG", "carbsG", "fatG", "cookMinutes", "ingredients", "steps"],
+      "properties": {
+        "slot": { "type": "string", "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"] },
+        "name": { "type": "string" },
+        "cuisine": { "type": "string" },
+        "kcal": { "type": "integer" },
+        "proteinG": { "type": "number" },
+        "carbsG": { "type": "number" },
+        "fatG": { "type": "number" },
+        "fiberG": { "type": "number" },
+        "cookMinutes": { "type": "integer" },
+        "servings": { "type": "integer" },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "quantity", "unit", "aisle"],
+            "properties": {
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "unit": { "type": "string", "enum": ["g", "ml", "piece", "tbsp", "tsp", "cup"] },
+              "aisle": {
+                "type": "string",
+                "enum": ["VEGETABLES", "FRUITS", "PULSES", "GRAINS", "DAIRY", "SOY_TOFU", "SPICES", "OILS", "NUTS_SEEDS", "BAKERY", "FROZEN", "OTHER"]
+              }
+            }
+          }
+        },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

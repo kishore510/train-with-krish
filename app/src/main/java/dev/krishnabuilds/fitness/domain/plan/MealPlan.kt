@@ -1,0 +1,76 @@
+package dev.krishnabuilds.fitness.domain.plan
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** What the LLM must return for a weekly meal plan (schema v1). The matching JSON
+ *  Schema is `assets/schemas/meal_plan.v1.json`; field names and enums must stay in
+ *  step with it. */
+@Serializable
+data class MealPlan(
+    val schemaVersion: Int,
+    val weekStart: String,
+    val dailyTargets: DailyTargets,
+    val days: List<MealDay>,
+)
+
+@Serializable
+data class DailyTargets(val kcal: Int, val proteinG: Int)
+
+@Serializable
+data class MealDay(val date: String, val meals: List<Meal>)
+
+@Serializable
+enum class MealSlot(val label: String) { BREAKFAST("Breakfast"), LUNCH("Lunch"), DINNER("Dinner"), SNACK("Snack") }
+
+@Serializable
+data class Meal(
+    val slot: MealSlot,
+    val name: String,
+    val cuisine: String? = null,
+    val kcal: Int,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val fiberG: Double? = null,
+    val cookMinutes: Int,
+    val servings: Int = 1,
+    val ingredients: List<Ingredient>,
+    val steps: List<String>,
+    val tags: List<String> = emptyList(),
+)
+
+@Serializable
+data class Ingredient(
+    val name: String,
+    val quantity: Double,
+    val unit: QuantityUnit,
+    val aisle: Aisle = Aisle.OTHER,
+)
+
+@Serializable
+enum class QuantityUnit {
+    @SerialName("g") G,
+    @SerialName("ml") ML,
+    @SerialName("piece") PIECE,
+    @SerialName("tbsp") TBSP,
+    @SerialName("tsp") TSP,
+    @SerialName("cup") CUP,
+}
+
+/** Grocery list grouping, roughly how an Indian kirana or supermarket is laid out. */
+@Serializable
+enum class Aisle(val label: String) {
+    VEGETABLES("Vegetables"),
+    FRUITS("Fruits"),
+    PULSES("Dals & pulses"),
+    GRAINS("Rice, atta & grains"),
+    DAIRY("Dairy"),
+    SOY_TOFU("Soy & tofu"),
+    SPICES("Spices & masala"),
+    OILS("Oils & ghee"),
+    NUTS_SEEDS("Nuts & seeds"),
+    BAKERY("Bakery"),
+    FROZEN("Frozen"),
+    OTHER("Other"),
+}
