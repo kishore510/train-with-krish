@@ -103,6 +103,31 @@ class MigrationTest {
         }
     }
 
+    @Test fun `3 to 4 keeps meals and adds workout tables`() = runTest {
+        createAt(3) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0)",
+            )
+            execSQL("INSERT INTO meal_plans (id, profileId, startDate, endDate, createdAt, dailyKcal, dailyProteinG, source) VALUES (1, 1, 20000, 20006, 0, 1800, 90, 'AI')")
+            execSQL(
+                "INSERT INTO meals (id, planId, profileId, day, position, slot, name, cuisine, kcal, proteinG, carbsG, fatG, fiberG, cookMinutes, servings, " +
+                    "ingredients, steps, tags, eatenAt, note, section, dishName, aiChange) VALUES (7, 1, 1, 20000, 0, 'LUNCH', 'Dal', NULL, 400, 20.0, 50.0, 10.0, NULL, 20, 1, " +
+                    "'[]', '[]', '[]', NULL, '', NULL, NULL, NULL)",
+            )
+        }
+        val db = openCurrent()
+        try {
+            assertThat(db.mealDao().meal(7)!!.name).isEqualTo("Dal")
+            assertThat(db.workoutDao().day(1, LocalDate.ofEpochDay(20000))).isNull()
+            assertThat(db.workoutDao().setsSince(1, LocalDate.ofEpochDay(0))).isEmpty()
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun `every version step has a migration and an exported schema`() {
         val covered = AppDatabase.MIGRATIONS.map { it.startVersion to it.endVersion }
         assertThat(covered).containsExactlyElementsIn((1 until AppDatabase.VERSION).map { it to it + 1 })

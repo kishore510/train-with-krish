@@ -2,6 +2,7 @@ package dev.krishnabuilds.fitness.data.db
 
 import androidx.room.TypeConverter
 import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.plan.ExerciseItem
 import dev.krishnabuilds.fitness.domain.plan.Ingredient
 import dev.krishnabuilds.fitness.domain.profile.BodyArea
 import dev.krishnabuilds.fitness.domain.profile.Equipment
@@ -35,6 +36,9 @@ class Converters {
 
     @TypeConverter fun stringsToJson(v: List<String>): String = json.encodeToString(v)
     @TypeConverter fun jsonToStrings(v: String): List<String> = json.decodeFromString(v)
+
+    @TypeConverter fun exerciseItemsToJson(v: List<ExerciseItem>): String = json.encodeToString(v)
+    @TypeConverter fun jsonToExerciseItems(v: String): List<ExerciseItem> = json.decodeFromString(v)
 
     @TypeConverter fun nullableInstantToLong(v: Instant?): Long? = v?.toEpochMilli()
     @TypeConverter fun longToNullableInstant(v: Long?): Instant? = v?.let(Instant::ofEpochMilli)

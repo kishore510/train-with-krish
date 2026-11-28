@@ -9,6 +9,8 @@ enum class Endpoint(val path: String) {
     NUTRITIONIST_SECTIONS("/v1/plan/nutritionist-sections"),
     NUTRITIONIST_DISHES("/v1/plan/nutritionist-dishes"),
     NUTRITIONIST_IMPORT("/v1/plan/nutritionist-import"),
+    WORKOUT_PLAN("/v1/plan/workout"),
+    WORKOUT_ITEM("/v1/plan/workout-item"),
 }
 
 @Serializable

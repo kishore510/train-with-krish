@@ -1,9 +1,11 @@
 // The JSON Schemas live once, in the app's assets, and are bundled into the Worker
 // at deploy time. The app validates every answer again in code.
+import exercisesFile from "../../app/src/main/assets/exercises.json";
 import mealPlanFile from "../../app/src/main/assets/schemas/meal_plan.v1.json";
 import nutritionistDishesFile from "../../app/src/main/assets/schemas/nutritionist_dishes.v1.json";
 import nutritionistImportFile from "../../app/src/main/assets/schemas/nutritionist_import.v1.json";
 import nutritionistSectionsFile from "../../app/src/main/assets/schemas/nutritionist_sections.v1.json";
+import workoutPlanFile from "../../app/src/main/assets/schemas/workout_plan.v1.json";
 
 type Schema = Record<string, unknown>;
 
@@ -28,3 +30,22 @@ export const NUTRITIONIST_DISHES_SCHEMA: Schema = forModel(nutritionistDishesFil
 
 /** A pasted nutritionist plan read into sections and items. */
 export const NUTRITIONIST_IMPORT_SCHEMA: Schema = forModel(nutritionistImportFile as unknown as Schema);
+
+// ── Workouts ──
+
+/** Every id in the bundled library. Constraining exerciseId to these means the model
+ *  can't invent a move; the app still checks equipment, kinds and limits itself. */
+export const EXERCISE_IDS: string[] = (exercisesFile as unknown as { id: string }[]).map((e) => e.id);
+
+const workoutPlan = workoutPlanFile as unknown as Schema & { $defs: Record<string, Schema & { properties: Record<string, Schema> }> };
+const item = workoutPlan.$defs.item!;
+const workoutDefs: Record<string, Schema> = {
+  ...workoutPlan.$defs,
+  item: { ...item, properties: { ...item.properties, exerciseId: { type: "string", enum: EXERCISE_IDS } } },
+};
+
+/** A week of workouts. */
+export const WORKOUT_PLAN_SCHEMA: Schema = { ...forModel(workoutPlan), $defs: workoutDefs };
+
+/** One session, for "swap this session": the session definition as the root, with its item definition. */
+export const WORKOUT_ITEM_SCHEMA: Schema = { ...workoutDefs.session!, $defs: { item: workoutDefs.item! } };

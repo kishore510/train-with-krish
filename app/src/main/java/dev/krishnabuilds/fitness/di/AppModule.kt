@@ -17,12 +17,14 @@ import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
 import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
+import dev.krishnabuilds.fitness.ai.WorkoutPlanGenerator
 import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
 import dev.krishnabuilds.fitness.data.db.MealDao
 import dev.krishnabuilds.fitness.data.db.ProfileDao
 import dev.krishnabuilds.fitness.data.db.WaterDao
+import dev.krishnabuilds.fitness.data.db.WorkoutDao
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.prefs.KeystoreTokenCipher
 import dev.krishnabuilds.fitness.data.prefs.TokenCipher
@@ -45,6 +47,7 @@ object AppModule {
     @Provides fun journalDao(db: AppDatabase): JournalDao = db.journalDao()
     @Provides fun mealDao(db: AppDatabase): MealDao = db.mealDao()
     @Provides fun dietTemplateDao(db: AppDatabase): DietTemplateDao = db.dietTemplateDao()
+    @Provides fun workoutDao(db: AppDatabase): WorkoutDao = db.workoutDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
@@ -52,6 +55,8 @@ object AppModule {
     @Provides fun mealPlanGenerator(client: PlanClient): MealPlanGenerator = MealPlanGenerator(client)
 
     @Provides fun nutritionistAi(client: PlanClient): NutritionistAi = NutritionistAi(client)
+
+    @Provides fun workoutPlanGenerator(client: PlanClient): WorkoutPlanGenerator = WorkoutPlanGenerator(client)
 
     @Provides fun workManager(@ApplicationContext context: Context): WorkManager = WorkManager.getInstance(context)
 

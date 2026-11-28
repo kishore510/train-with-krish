@@ -205,3 +205,75 @@ interface DietTemplateDao {
     @Insert
     suspend fun insertCustomFood(food: CustomFood): Long
 }
+
+@Dao
+interface WorkoutDao {
+    /** Plans still running on or after [day], oldest first. */
+    @Query("SELECT * FROM workout_plans WHERE profileId = :profileId AND endDate >= :day ORDER BY startDate")
+    fun observePlansFrom(profileId: Long, day: LocalDate): Flow<List<WorkoutPlanEntity>>
+
+    @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day BETWEEN :from AND :to ORDER BY day, id")
+    fun observeRange(profileId: Long, from: LocalDate, to: LocalDate): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day = :day ORDER BY id LIMIT 1")
+    fun observeDay(profileId: Long, day: LocalDate): Flow<WorkoutSessionEntity?>
+
+    @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day = :day ORDER BY id LIMIT 1")
+    suspend fun day(profileId: Long, day: LocalDate): WorkoutSessionEntity?
+
+    @Query("SELECT * FROM workout_sessions WHERE id = :id")
+    fun observeSession(id: Long): Flow<WorkoutSessionEntity?>
+
+    @Query("SELECT * FROM workout_sessions WHERE id = :id")
+    suspend fun session(id: Long): WorkoutSessionEntity?
+
+    @Update
+    suspend fun update(session: WorkoutSessionEntity)
+
+    @Query("UPDATE workout_sessions SET startedAt = :at WHERE id = :id AND startedAt IS NULL")
+    suspend fun markStarted(id: Long, at: Instant)
+
+    @Query("UPDATE workout_sessions SET completedAt = :at, note = :note WHERE id = :id")
+    suspend fun markCompleted(id: Long, at: Instant?, note: String)
+
+    @Insert
+    suspend fun insertPlan(plan: WorkoutPlanEntity): Long
+
+    @Insert
+    suspend fun insertSessions(sessions: List<WorkoutSessionEntity>)
+
+    @Query("DELETE FROM workout_sessions WHERE profileId = :profileId AND day BETWEEN :from AND :to")
+    suspend fun deleteSessions(profileId: Long, from: LocalDate, to: LocalDate)
+
+    @Query("DELETE FROM workout_plans WHERE profileId = :profileId AND startDate >= :from AND endDate <= :to")
+    suspend fun deletePlansWithin(profileId: Long, from: LocalDate, to: LocalDate)
+
+    @Query("UPDATE workout_plans SET endDate = :newEnd WHERE profileId = :profileId AND startDate < :from AND endDate >= :from")
+    suspend fun trimPlansBefore(profileId: Long, from: LocalDate, newEnd: LocalDate)
+
+    /** Saves a new week over [plan]'s dates; older sessions on those dates go. Logged sets stay. */
+    @Transaction
+    suspend fun replaceWithPlan(plan: WorkoutPlanEntity, sessions: List<WorkoutSessionEntity>): Long {
+        deleteSessions(plan.profileId, plan.startDate, plan.endDate)
+        deletePlansWithin(plan.profileId, plan.startDate, plan.endDate)
+        trimPlansBefore(plan.profileId, plan.startDate, plan.startDate.minusDays(1))
+        val id = insertPlan(plan)
+        insertSessions(sessions.map { it.copy(planId = id) })
+        return id
+    }
+
+    @Insert
+    suspend fun insertSet(log: SetLog): Long
+
+    @Query("DELETE FROM set_logs WHERE id = :id")
+    suspend fun deleteSet(id: Long)
+
+    @Query("SELECT * FROM set_logs WHERE sessionId = :sessionId ORDER BY doneAt")
+    fun observeSets(sessionId: Long): Flow<List<SetLog>>
+
+    @Query("SELECT * FROM set_logs WHERE profileId = :profileId AND day >= :from ORDER BY doneAt")
+    suspend fun setsSince(profileId: Long, from: LocalDate): List<SetLog>
+
+    @Query("SELECT * FROM set_logs WHERE profileId = :profileId AND exerciseId IN (:ids) ORDER BY doneAt DESC LIMIT 500")
+    suspend fun recentSetsFor(profileId: Long, ids: List<String>): List<SetLog>
+}
