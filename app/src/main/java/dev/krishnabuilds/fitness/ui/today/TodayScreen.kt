@@ -335,7 +335,7 @@ private fun NextUpCard(
             val time = next.at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
             val p = next.planned
             when {
-                p != null -> Triple("${next.slot.label} · $time", p.name, "${p.kcal} kcal · ${p.proteinG} g protein")
+                p != null -> Triple("${p.title ?: next.slot.label} · $time", p.name, "${p.kcal} kcal · ${p.proteinG} g protein")
                 hasPlanToday -> Triple("Next up · $time", next.slot.label, "Nothing planned for this slot today. Swap or add a meal from the Meals tab.")
                 else -> Triple("Next up · $time", next.slot.label, "Plan your week and the dish shows up here, ready to tick off.")
             }
@@ -375,7 +375,7 @@ private fun NextUpCard(
                                 modifier = Modifier.heightIn(min = TapTarget),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-                            ) { Text("Recipe", style = MaterialTheme.typography.titleMedium) }
+                            ) { Text(if (p.title != null) "Details" else "Recipe", style = MaterialTheme.typography.titleMedium) }
                         }
                     } else {
                         Button(onClick = onOpenMeals, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {

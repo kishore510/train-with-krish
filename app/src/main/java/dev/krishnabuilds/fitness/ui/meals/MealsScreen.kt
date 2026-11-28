@@ -97,6 +97,8 @@ class MealsActions(
     val openMeal: (Long) -> Unit = {},
     val openGroceries: () -> Unit = {},
     val openSettings: () -> Unit = {},
+    val openNutritionistPlan: () -> Unit = {},
+    val choose: (MealEntity, Int, Int) -> Unit = { _, _, _ -> },
 )
 
 @Composable
@@ -104,6 +106,7 @@ fun MealsScreen(
     onOpenMeal: (Long) -> Unit,
     onOpenGroceries: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNutritionistPlan: () -> Unit,
     viewModel: MealsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,6 +159,8 @@ fun MealsScreen(
                     openMeal = onOpenMeal,
                     openGroceries = onOpenGroceries,
                     openSettings = onOpenSettings,
+                    openNutritionistPlan = onOpenNutritionistPlan,
+                    choose = viewModel::choose,
                 ),
             )
         }
@@ -167,6 +172,7 @@ fun MealsScreen(
 @Composable
 internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
     var swapTarget by remember { mutableStateOf<MealEntity?>(null) }
+    var dayView by rememberSaveable { mutableStateOf(DayView.FOOD) }
     val running = s.job is PlanJob.Running
 
     Box(Modifier.fillMaxSize()) {
@@ -176,6 +182,10 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { Header(s) }
+            if (s.followsNutritionist) {
+                nutritionistDay(s, actions, view = dayView, onView = { dayView = it })
+                return@LazyColumn
+            }
             if (!s.aiReady) item { SetupCard(actions.openSettings) }
             when (val job = s.job) {
                 is PlanJob.Running -> item { ProgressCard(job, actions.cancel) }
@@ -190,7 +200,10 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                 PlanJob.Idle -> Unit
             }
             if (!s.hasPlan) {
-                if (!running) item { NoPlan(enabled = s.aiReady, onPlan = actions.planWeek) }
+                if (!running) {
+                    item { NoPlan(enabled = s.aiReady, onPlan = actions.planWeek) }
+                    item { NutritionistPrompt(actions.openNutritionistPlan) }
+                }
             } else {
                 item { DayStrip(s.days, s.selected, s.today, s.emptyDays, actions.select) }
                 val day = s.selected
@@ -211,6 +224,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                     }
                 }
                 item { PlanMoreCard(s, enabled = s.aiReady && !running, onNext = actions.planNextWeek, onRedo = actions.planWeek) }
+                item { NutritionistPrompt(actions.openNutritionistPlan) }
             }
         }
         AnimatedVisibility(s.hasPlan, Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
@@ -232,13 +246,52 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
     }
 }
 
+/** A profile following a nutritionist's plan: the day exactly as written, no AI controls. */
+private fun androidx.compose.foundation.lazy.LazyListScope.nutritionistDay(
+    s: MealsUiState.Ready,
+    actions: MealsActions,
+    view: DayView,
+    onView: (DayView) -> Unit,
+) {
+    if (s.hasPlan) item { DayStrip(s.days, s.selected, s.today, emptySet(), actions.select) }
+    item { DayViewToggle(view, onView) }
+    item { PlanSummaryCard(s.planned, s.eaten, s.targets) }
+    if (s.dayMeals.isEmpty()) {
+        item {
+            EmptyState("📝", "Your plan has no items yet", "Add what your nutritionist wrote for each meal, with the amounts.") {
+                Button(onClick = actions.openNutritionistPlan, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                    Text("Edit nutritionist plan", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+        return
+    }
+    when (view) {
+        DayView.FOOD -> items(s.dayMeals, key = { it.id }) { meal ->
+            SectionMealCard(
+                meal = meal,
+                time = s.mealTimes[meal.id]?.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())),
+                onToggleEaten = { actions.toggleEaten(meal) },
+                onChoose = { item, option -> actions.choose(meal, item, option) },
+                onOpen = { actions.openMeal(meal.id) },
+            )
+        }
+        DayView.NUTRI -> item { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { PlanNutriCard(s.dayMeals, s.planned, s.targets) } }
+    }
+    item {
+        OutlinedButton(onClick = actions.openNutritionistPlan, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+            Text("Edit nutritionist plan", style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
 @Composable
 private fun Header(s: MealsUiState.Ready) {
     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Meals", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "${s.targets.kcal} kcal · ${s.targets.proteinG} g protein a day · ${s.profile.diet.dietType.label}",
+                (if (s.followsNutritionist) "Nutritionist plan · " else "") + "${s.targets.kcal} kcal · ${s.targets.proteinG} g protein a day",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

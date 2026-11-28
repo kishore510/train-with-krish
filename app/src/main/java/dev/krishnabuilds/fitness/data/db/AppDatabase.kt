@@ -11,7 +11,10 @@ import androidx.room.migration.Migration
  * fallback: it would wipe journals and logs on an update.
  */
 @Database(
-    entities = [Profile::class, WaterLog::class, JournalEntry::class, MealPlanEntity::class, MealEntity::class, GroceryCheck::class],
+    entities = [
+        Profile::class, WaterLog::class, JournalEntry::class, MealPlanEntity::class, MealEntity::class, GroceryCheck::class,
+        DietTemplate::class, TemplateItem::class, CustomFood::class,
+    ],
     version = AppDatabase.VERSION,
     exportSchema = true,
 )
@@ -21,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun waterDao(): WaterDao
     abstract fun journalDao(): JournalDao
     abstract fun mealDao(): MealDao
+    abstract fun dietTemplateDao(): DietTemplateDao
 
     companion object {
         const val VERSION = 2

@@ -4,16 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.ai.SwapHint
+import dev.krishnabuilds.fitness.data.db.DietTemplate
 import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.MealSwapper
+import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
-import dev.krishnabuilds.fitness.domain.today.PlannedMeal
+import dev.krishnabuilds.fitness.ui.today.toPlanned
 import dev.krishnabuilds.fitness.work.MealPlanScheduler
 import dev.krishnabuilds.fitness.work.PlanJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,13 +66,16 @@ sealed interface MealsUiState {
         val emptyDays: Set<LocalDate>,
         val swapping: Set<Long>,
         val mealTimes: Map<Long, LocalTime>,
+        /** Set when this profile follows a nutritionist's plan. */
+        val nutritionist: DietTemplate? = null,
     ) : MealsUiState {
+        val followsNutritionist: Boolean get() = nutritionist?.active == true
         val hasPlan: Boolean get() = days.isNotEmpty()
         val planned: Totals get() = Totals.of(dayMeals)
         val eaten: Totals get() = Totals.of(dayMeals.filter { it.eaten })
         val lastDay: LocalDate? get() = days.lastOrNull()
         /** Offer the next week once the current plan is nearly used up. */
-        val offerNextWeek: Boolean get() = lastDay?.let { !it.isAfter(today.plusDays(2)) } ?: false
+        val offerNextWeek: Boolean get() = !followsNutritionist && lastDay?.let { !it.isAfter(today.plusDays(2)) } ?: false
     }
 }
 
@@ -82,6 +87,7 @@ class MealsViewModel @Inject constructor(
     private val aiSettings: AiSettingsStore,
     private val scheduler: MealPlanScheduler,
     private val swapper: MealSwapper,
+    private val nutritionist: NutritionistPlanRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -92,17 +98,27 @@ class MealsViewModel @Inject constructor(
     val state: StateFlow<MealsUiState> = profiles.activeProfile.flatMapLatest { profile ->
         if (profile == null) return@flatMapLatest flowOf(MealsUiState.NoProfile)
         val today = LocalDate.now(clock)
+        viewModelScope.launch { nutritionist.ensureWindow(profile) }
         combine(
-            meals.plansFrom(profile.id, today),
+            combine(meals.plansFrom(profile.id, today), nutritionist.template(profile.id)) { p, t -> p to t },
             aiSettings.config,
             scheduler.observe(profile.id),
             selected,
             swapper.inProgress,
-        ) { plans, ai, job, sel, swapping -> Inputs(plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping) }
+        ) { (plans, template), ai, job, sel, swapping ->
+            Inputs(plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping, template)
+        }
             .flatMapLatest { i -> withMeals(profile, today, i) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealsUiState.Loading)
 
-    private data class Inputs(val days: List<LocalDate>, val aiReady: Boolean, val job: PlanJob, val selected: LocalDate?, val swapping: Set<Long>)
+    private data class Inputs(
+        val days: List<LocalDate>,
+        val aiReady: Boolean,
+        val job: PlanJob,
+        val selected: LocalDate?,
+        val swapping: Set<Long>,
+        val template: DietTemplate?,
+    )
 
     private fun withMeals(profile: Profile, today: LocalDate, i: Inputs): Flow<MealsUiState> {
         val range: Flow<List<MealEntity>> = if (i.days.isEmpty()) flowOf(emptyList()) else meals.mealsBetween(profile.id, i.days.first(), i.days.last())
@@ -110,11 +126,11 @@ class MealsViewModel @Inject constructor(
         return range.map { all ->
             val day = inputs.selected?.takeIf { it in inputs.days } ?: inputs.days.firstOrNull { it == today } ?: inputs.days.firstOrNull()
             val dayMeals = all.filter { it.day == day }
-            val times = NextUpRules.schedule(profile.diet.mealsPerDay, dayMeals.map { PlannedMeal(it.id, it.slot, it.name, it.kcal, 0, it.eaten) })
+            val times = NextUpRules.schedule(profile.diet.mealsPerDay, dayMeals.map { it.toPlanned() })
                 .mapNotNull { (_, at, m) -> m?.let { it.id to at } }.toMap()
             MealsUiState.Ready(
                 profile = profile,
-                targets = profile.targets(today),
+                targets = inputs.template?.takeIf { it.active }?.applyGoals(profile.targets(today)) ?: profile.targets(today),
                 today = today,
                 aiReady = inputs.aiReady,
                 job = inputs.job,
@@ -124,6 +140,7 @@ class MealsViewModel @Inject constructor(
                 emptyDays = inputs.days.toSet() - all.map { it.day }.toSet(),
                 swapping = inputs.swapping,
                 mealTimes = times,
+                nutritionist = inputs.template?.takeIf { it.active },
             )
         }
     }
@@ -148,6 +165,8 @@ class MealsViewModel @Inject constructor(
     fun dismissJob() = scheduler.dismiss()
 
     fun toggleEaten(meal: MealEntity) = viewModelScope.launch { meals.setEaten(meal.id, !meal.eaten) }
+
+    fun choose(meal: MealEntity, itemIndex: Int, optionIndex: Int) = viewModelScope.launch { nutritionist.choose(meal.id, itemIndex, optionIndex) }
 
     fun swap(meal: MealEntity, hint: SwapHint?, fridge: String) = swapper.swap(meal.id, hint, fridge)
 

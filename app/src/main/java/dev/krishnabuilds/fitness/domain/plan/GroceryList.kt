@@ -35,13 +35,13 @@ object GroceryList {
         data class Acc(val name: String, val aisle: Aisle, val amounts: MutableMap<QuantityUnit, Double>, var meals: Int)
         val byKey = linkedMapOf<String, Acc>()
         for (meal in meals) {
-            for (key in meal.ingredients.map { keyFor(it.name) }.toSet()) {
+            for (key in meal.ingredients.map { keyFor(it.displayName) }.toSet()) {
                 byKey[key]?.let { it.meals++ }
             }
             for (ing in meal.ingredients) {
-                val key = keyFor(ing.name)
+                val key = keyFor(ing.displayName)
                 if (key.isEmpty() || key in IGNORED) continue
-                val acc = byKey.getOrPut(key) { Acc(displayName(ing.name), ing.aisle, sortedMapOf(), 1) }
+                val acc = byKey.getOrPut(key) { Acc(displayName(ing.displayName), ing.aisle, sortedMapOf(), 1) }
                 acc.amounts.merge(ing.unit, ing.quantity, Double::plus)
             }
         }

@@ -29,4 +29,14 @@ class NextUpPlanTest {
         val next = NextUpRules.compute(LocalTime.of(12, 30), 3000, 2500, false, 5)
         assertThat(next).isEqualTo(NextUp.Meal(MealSlot.LUNCH, LocalTime.of(13, 0), null))
     }
+
+    @Test fun `a nutritionist plan's sections bring their own times`() {
+        val sections = listOf(
+            PlannedMeal(10, MealSlot.SNACK, "Protein shake", 172, 33, eaten = false, at = LocalTime.of(16, 30), title = "Evening snacks"),
+            PlannedMeal(11, MealSlot.BREAKFAST, "Milk, fruit", 439, 15, eaten = true, at = LocalTime.of(8, 0), title = "Breakfast"),
+            PlannedMeal(12, MealSlot.LUNCH, "Rice, dal", 695, 27, eaten = false, at = LocalTime.of(13, 0), title = "Lunch"),
+        )
+        val next = NextUpRules.compute(LocalTime.of(13, 50), 3000, 2500, false, mealsPerDay = 3, planned = sections)
+        assertThat(next).isEqualTo(NextUp.Meal(MealSlot.SNACK, LocalTime.of(16, 30), sections[0]))
+    }
 }

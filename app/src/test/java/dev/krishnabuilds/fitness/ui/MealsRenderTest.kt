@@ -8,7 +8,13 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import dev.krishnabuilds.fitness.data.db.DietTemplate
 import dev.krishnabuilds.fitness.data.db.MealEntity
+import dev.krishnabuilds.fitness.data.db.TemplateItem
+import dev.krishnabuilds.fitness.data.repo.NutritionistPlan
+import dev.krishnabuilds.fitness.domain.nutritionist.PlanSection
+import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanContent
+import dev.krishnabuilds.fitness.ui.meals.PlanEditorState
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.plan.Aisle
@@ -96,6 +102,47 @@ class MealsRenderTest {
             val dir = File("build/screenshots").apply { mkdirs() }
             File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+
+    // ── A nutritionist's plan ──
+    private fun pi(name: String, q: Double, kcal: Double, p: Double, c: Double, f: Double, options: List<String> = emptyList(), unit: QuantityUnit = QuantityUnit.G) =
+        Ingredient(name, q, unit, Aisle.OTHER, kcal, p, c, f, options)
+
+    private fun section(id: Long, section: PlanSection, items: List<Ingredient>, eaten: Boolean = false, note: String = "") = MealEntity(
+        id = id, planId = 2, profileId = 1, day = today, position = section.ordinal, slot = section.slot, name = "", cuisine = null,
+        kcal = 0, proteinG = 0.0, carbsG = 0.0, fatG = 0.0, fiberG = null, cookMinutes = 0, servings = 1, ingredients = emptyList(),
+        steps = emptyList(), tags = emptyList(), eatenAt = if (eaten) Instant.EPOCH else null, note = note, section = section,
+    ).withItems(items)
+
+    private val sections = listOf(
+        section(11, PlanSection.BREAKFAST, listOf(
+            pi("Fruit (any one)", 100.0, 76.0, 1.0, 18.0, 0.0, listOf("Banana", "Pineapple", "Apple", "Grapes")),
+            pi("Milk", 100.0, 64.0, 4.0, 3.0, 4.0, unit = QuantityUnit.ML),
+            pi("Chia seeds", 10.0, 53.0, 2.0, 3.0, 3.0),
+        ), eaten = true),
+        section(12, PlanSection.LUNCH, listOf(
+            pi("Cereal (any one)", 60.0, 207.0, 2.0, 48.0, 0.0, listOf("Rice", "Wheat", "Oats", "Quinoa", "Ragi")),
+            pi("Cooking oil (any one)", 10.0, 90.0, 0.0, 0.0, 10.0, listOf("Groundnut", "Gingelly", "Mustard")),
+            pi("Paneer", 100.0, 282.0, 18.0, 3.0, 22.0),
+        ), note = "Less oil today"),
+        section(13, PlanSection.EVENING_SNACK, listOf(pi("Plant protein powder", 45.0, 172.0, 33.0, 7.0, 0.0))),
+    )
+
+    private fun nutritionistState() = state().copy(
+        dayMeals = sections, emptyDays = emptySet(), swapping = emptySet(),
+        mealTimes = sections.associate { it.id to it.section!!.at },
+        nutritionist = DietTemplate(profileId = 1, kcalGoal = 2100, proteinGoalG = 184, carbsGoalG = 131, fatGoalG = 93, updatedAt = Instant.EPOCH),
+        targets = profile.targets(today).copy(kcal = 2100, proteinG = 184, carbsG = 131, fatG = 93),
+    )
+
+    @Test fun nutritionist_day_dark() = render("nutritionist_day_dark", dark = true) { MealsContent(nutritionistState(), MealsActions()) }
+    @Test fun nutritionist_section_detail() = render("nutritionist_detail") { MealDetailContent(sections[1], swapping = false, aiReady = true) }
+    @Test fun nutritionist_editor() = render("nutritionist_editor") {
+        val template = DietTemplate(id = 1, profileId = 1, kcalGoal = 2100, proteinGoalG = 184, updatedAt = Instant.EPOCH)
+        val items = sections.flatMap { m -> m.ingredients.mapIndexed { i, ing ->
+            TemplateItem(i.toLong() + m.id * 10, 1, m.section!!, i, ing.name, ing.quantity, ing.unit, ing.kcal!!, ing.proteinG!!, ing.carbsG!!, ing.fatG!!, Aisle.OTHER, ing.options)
+        } }
+        NutritionistPlanContent(PlanEditorState(loaded = true, profile = profile, plan = NutritionistPlan(template, items), profileTargets = profile.targets(today)))
     }
 
     @Test fun meals_plan_light() = render("meals_plan_light") { MealsContent(state(), MealsActions()) }

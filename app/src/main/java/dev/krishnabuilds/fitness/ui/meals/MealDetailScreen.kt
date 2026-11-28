@@ -64,6 +64,7 @@ import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.MealSwapper
+import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.domain.plan.formatQuantity
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
@@ -85,6 +86,7 @@ class MealDetailViewModel @Inject constructor(
     handle: SavedStateHandle,
     private val meals: MealRepository,
     private val swapper: MealSwapper,
+    private val nutritionist: NutritionistPlanRepository,
     ai: AiSettingsStore,
 ) : ViewModel() {
     private val id = handle.toRoute<MealDetailRoute>().id
@@ -96,6 +98,7 @@ class MealDetailViewModel @Inject constructor(
     fun toggleEaten() = viewModelScope.launch { state.value.meal?.let { meals.setEaten(it.id, !it.eaten) } }
     fun saveNote(note: String) = viewModelScope.launch { meals.setNote(id, note) }
     fun swap(hint: SwapHint?, fridge: String) = swapper.swap(id, hint, fridge)
+    fun choose(itemIndex: Int, optionIndex: Int) = viewModelScope.launch { nutritionist.choose(id, itemIndex, optionIndex) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,7 +110,7 @@ fun MealDetailScreen(onBack: () -> Unit, viewModel: MealDetailViewModel = hiltVi
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(s.meal?.slot?.label ?: "", style = MaterialTheme.typography.titleLarge) },
+                title = { Text(s.meal?.title ?: "", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -122,6 +125,7 @@ fun MealDetailScreen(onBack: () -> Unit, viewModel: MealDetailViewModel = hiltVi
                 onToggleEaten = viewModel::toggleEaten,
                 onSwap = { showSwap = true },
                 onSaveNote = viewModel::saveNote,
+                onChoose = viewModel::choose,
             )
         }
     }
@@ -145,8 +149,11 @@ internal fun MealDetailContent(
     onToggleEaten: () -> Unit = {},
     onSwap: () -> Unit = {},
     onSaveNote: (String) -> Unit = {},
+    onChoose: (Int, Int) -> Unit = { _, _ -> },
 ) {
     var tab by rememberSaveable { mutableStateOf(DetailTab.FOOD) }
+    // A nutritionist's meal is a list of items: no recipe steps, and AI swaps come later.
+    val tabs = if (meal.steps.isEmpty()) DetailTab.entries - DetailTab.RECIPE else DetailTab.entries
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 48.dp),
@@ -162,7 +169,7 @@ internal fun MealDetailContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (listOfNotNull("${meal.kcal} kcal", "${meal.cookMinutes} min", meal.cuisine, if (meal.servings > 1) "${meal.servings} servings" else null) + meal.tags.take(3))
+                    (listOfNotNull("${meal.kcal} kcal", "${meal.cookMinutes} min".takeIf { meal.cookMinutes > 0 }, meal.cuisine, if (meal.servings > 1) "${meal.servings} servings" else null) + meal.tags.take(3))
                         .forEach { Pill(it) }
                 }
             }
@@ -184,21 +191,23 @@ internal fun MealDetailContent(
                         Spacer(Modifier.width(8.dp))
                         Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.titleMedium)
                     }
-                    OutlinedButton(onClick = onSwap, enabled = aiReady, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
-                        Icon(Icons.Outlined.SwapHoriz, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Swap", style = MaterialTheme.typography.titleMedium)
+                    if (!meal.fromNutritionist) {
+                        OutlinedButton(onClick = onSwap, enabled = aiReady, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                            Icon(Icons.Outlined.SwapHoriz, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Swap", style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
         }
         item {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                DetailTab.entries.forEachIndexed { i, t ->
+                tabs.forEachIndexed { i, t ->
                     SegmentedButton(
                         selected = tab == t,
                         onClick = { tab = t },
-                        shape = SegmentedButtonDefaults.itemShape(i, DetailTab.entries.size),
+                        shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(t.label) }
                 }
@@ -206,7 +215,11 @@ internal fun MealDetailContent(
         }
         item {
             when (tab) {
-                DetailTab.FOOD -> FoodView(meal)
+                DetailTab.FOOD -> if (meal.fromNutritionist) {
+                    SectionCard(title = "Items") { meal.ingredients.forEachIndexed { i, item -> PlanItemRow(item) { onChoose(i, it) } } }
+                } else {
+                    FoodView(meal)
+                }
                 DetailTab.NUTRITION -> NutritionView(meal)
                 DetailTab.RECIPE -> RecipeView(meal)
             }
@@ -297,7 +310,7 @@ private fun RecipeView(meal: MealEntity) {
 private fun NoteCard(meal: MealEntity, onSave: (String) -> Unit) {
     var note by rememberSaveable(meal.id) { mutableStateOf(meal.note) }
     LaunchedEffect(meal.note) { if (note.isBlank()) note = meal.note }
-    SectionCard(title = "Notes") {
+    SectionCard(title = if (meal.fromNutritionist) "Notes & feedback" else "Notes") {
         OutlinedTextField(
             value = note,
             onValueChange = { note = it.take(500) },

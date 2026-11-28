@@ -7,12 +7,14 @@ import dev.krishnabuilds.fitness.data.db.JournalEntry
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.JournalRepository
 import dev.krishnabuilds.fitness.data.repo.MealRepository
+import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUp
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
 import dev.krishnabuilds.fitness.domain.today.PlannedMeal
+import dev.krishnabuilds.fitness.data.db.MealEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +67,7 @@ class TodayViewModel @Inject constructor(
     private val water: WaterRepository,
     private val journal: JournalRepository,
     private val meals: MealRepository,
+    private val nutritionist: NutritionistPlanRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -83,15 +86,17 @@ class TodayViewModel @Inject constructor(
         Triple(p, all, day)
     }.flatMapLatest { (profile, all, day) ->
         if (profile == null) return@flatMapLatest flowOf(TodayUiState.NoProfile)
+        viewModelScope.launch { nutritionist.ensureWindow(profile) }
         combine(
             water.totalFor(profile.id, day),
             journal.entriesFor(profile.id, day),
             journal.streak(profile.id, day),
             nowFlow,
-            meals.mealsOn(profile.id, day),
-        ) { waterMl, entries, streak, now, todayMeals ->
-            val targets = profile.targets(day)
-            val planned = todayMeals.map { PlannedMeal(it.id, it.slot, it.name, it.kcal, it.proteinG.roundToInt(), it.eaten) }
+            combine(meals.mealsOn(profile.id, day), nutritionist.template(profile.id)) { m, t -> m to t },
+        ) { waterMl, entries, streak, now, (todayMeals, template) ->
+            val base = profile.targets(day)
+            val targets = template?.takeIf { it.active }?.applyGoals(base) ?: base
+            val planned = todayMeals.map { it.toPlanned() }
             TodayUiState.Ready(
                 profile = profile,
                 profiles = all,
@@ -139,3 +144,6 @@ class TodayViewModel @Inject constructor(
         const val GLASS_ML = 250
     }
 }
+
+/** What Today and the Meals list need to schedule a meal. */
+fun MealEntity.toPlanned() = PlannedMeal(id, slot, name, kcal, proteinG.roundToInt(), eaten, section?.at, section?.label)

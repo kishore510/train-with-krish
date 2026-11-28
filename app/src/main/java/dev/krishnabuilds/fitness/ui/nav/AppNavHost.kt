@@ -37,6 +37,7 @@ import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.meals.MealDetailScreen
 import dev.krishnabuilds.fitness.ui.meals.MealsScreen
+import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
 import dev.krishnabuilds.fitness.ui.today.TodayScreen
@@ -120,9 +121,15 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
             composable<MealsRoute> {
-                MealsScreen(onOpenMeal = openMeal, onOpenGroceries = { navController.navigate(GroceryRoute) }, onOpenSettings = openProfiles)
+                MealsScreen(
+                    onOpenMeal = openMeal,
+                    onOpenGroceries = { navController.navigate(GroceryRoute) },
+                    onOpenSettings = openProfiles,
+                    onOpenNutritionistPlan = { navController.navigate(NutritionistPlanRoute) },
+                )
             }
             composable<MealDetailRoute> { MealDetailScreen(onBack = { navController.popBackStack() }) }
+            composable<NutritionistPlanRoute> { NutritionistPlanScreen(onBack = { navController.popBackStack() }) }
             composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
             composable<WorkoutRoute> { WorkoutScreen() }
             composable<JournalRoute> { JournalScreen() }

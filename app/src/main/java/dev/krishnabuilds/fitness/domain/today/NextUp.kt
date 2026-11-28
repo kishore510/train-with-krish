@@ -20,7 +20,18 @@ sealed interface NextUp {
 }
 
 /** Today's planned meal, as much of it as Today needs. */
-data class PlannedMeal(val id: Long, val slot: MealSlot, val name: String, val kcal: Int, val proteinG: Int, val eaten: Boolean)
+data class PlannedMeal(
+    val id: Long,
+    val slot: MealSlot,
+    val name: String,
+    val kcal: Int,
+    val proteinG: Int,
+    val eaten: Boolean,
+    /** Its own time (a nutritionist plan's section); null uses the default meal times. */
+    val at: LocalTime? = null,
+    /** Shown instead of the slot name, e.g. "Evening snacks". */
+    val title: String? = null,
+)
 
 object NextUpRules {
     val DAY_START: LocalTime = LocalTime.of(7, 0)
@@ -53,6 +64,9 @@ object NextUpRules {
     /** Pairs each meal time with the plan's meal for that slot (the 2nd SNACK time with
      *  the 2nd snack, and so on). */
     fun schedule(mealsPerDay: Int, planned: List<PlannedMeal>): List<Triple<MealSlot, LocalTime, PlannedMeal?>> {
+        if (planned.isNotEmpty() && planned.all { it.at != null }) {
+            return planned.sortedBy { it.at }.map { Triple(it.slot, it.at!!, it) }
+        }
         val bySlot = planned.groupBy { it.slot }
         val seen = mutableMapOf<MealSlot, Int>()
         return mealTimes(mealsPerDay).map { (slot, at) ->

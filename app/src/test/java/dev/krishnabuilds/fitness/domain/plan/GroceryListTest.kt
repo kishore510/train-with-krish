@@ -30,6 +30,12 @@ class GroceryListTest {
         assertThat(text).doesNotContain("Paneer")
     }
 
+    @Test fun `an any-one item shops for the option picked that day`() {
+        val cereal = Ingredient("Cereal (any one)", 60.0, QuantityUnit.G, Aisle.GRAINS, options = listOf("Rice", "Oats", "Ragi"), chosen = 1)
+        val list = GroceryList.build(listOf(meal(cereal), meal(cereal.copy(chosen = 2))))
+        assertThat(list.single().items.map { it.name }).containsExactly("Oats", "Ragi").inOrder()
+    }
+
     @Test fun `keys ignore preparation words`() {
         assertThat(GroceryList.keyFor("Finely chopped onions")).isEqualTo("onion")
         assertThat(GroceryList.keyFor("Salt to taste")).isEqualTo("salt")

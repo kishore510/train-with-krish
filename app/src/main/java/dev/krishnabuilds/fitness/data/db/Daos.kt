@@ -137,6 +137,29 @@ interface MealDao {
         insertMeals(meals)
     }
 
+    @Query("SELECT * FROM meals WHERE profileId = :profileId AND day BETWEEN :from AND :to ORDER BY day, position")
+    suspend fun range(profileId: Long, from: LocalDate, to: LocalDate): List<MealEntity>
+
+    @Query("SELECT * FROM meal_plans WHERE profileId = :profileId AND source = 'NUTRITIONIST' ORDER BY endDate DESC, id DESC LIMIT 1")
+    suspend fun latestNutritionistPlan(profileId: Long): MealPlanEntity?
+
+    /** Takes a nutritionist's plan off the days from [from] on; earlier days stay as history. */
+    @Transaction
+    suspend fun removeNutritionistFrom(profileId: Long, from: LocalDate) {
+        deleteSectionMealsFrom(profileId, from)
+        deleteNutritionistPlansFrom(profileId, from)
+        trimNutritionistPlans(profileId, from, from.minusDays(1))
+    }
+
+    @Query("DELETE FROM meals WHERE profileId = :profileId AND section IS NOT NULL AND day >= :from")
+    suspend fun deleteSectionMealsFrom(profileId: Long, from: LocalDate)
+
+    @Query("DELETE FROM meal_plans WHERE profileId = :profileId AND source = 'NUTRITIONIST' AND startDate >= :from")
+    suspend fun deleteNutritionistPlansFrom(profileId: Long, from: LocalDate)
+
+    @Query("UPDATE meal_plans SET endDate = :newEnd WHERE profileId = :profileId AND source = 'NUTRITIONIST' AND endDate >= :from")
+    suspend fun trimNutritionistPlans(profileId: Long, from: LocalDate, newEnd: LocalDate)
+
     @Query("SELECT itemKey FROM grocery_checks WHERE profileId = :profileId")
     fun observeChecks(profileId: Long): Flow<List<String>>
 
@@ -148,4 +171,37 @@ interface MealDao {
 
     @Query("DELETE FROM grocery_checks WHERE profileId = :profileId")
     suspend fun clearChecks(profileId: Long)
+}
+
+@Dao
+interface DietTemplateDao {
+    @Query("SELECT * FROM diet_templates WHERE profileId = :profileId")
+    fun observe(profileId: Long): Flow<DietTemplate?>
+
+    @Query("SELECT * FROM diet_templates WHERE profileId = :profileId")
+    suspend fun get(profileId: Long): DietTemplate?
+
+    @Query("SELECT * FROM template_items WHERE templateId = :templateId ORDER BY section, position, id")
+    fun observeItems(templateId: Long): Flow<List<TemplateItem>>
+
+    @Query("SELECT * FROM template_items WHERE templateId = :templateId ORDER BY position, id")
+    suspend fun items(templateId: Long): List<TemplateItem>
+
+    @Insert
+    suspend fun insert(template: DietTemplate): Long
+
+    @Update
+    suspend fun update(template: DietTemplate)
+
+    @Upsert
+    suspend fun upsertItem(item: TemplateItem): Long
+
+    @Query("DELETE FROM template_items WHERE id = :id")
+    suspend fun deleteItem(id: Long)
+
+    @Query("SELECT * FROM custom_foods ORDER BY name")
+    fun observeCustomFoods(): Flow<List<CustomFood>>
+
+    @Insert
+    suspend fun insertCustomFood(food: CustomFood): Long
 }

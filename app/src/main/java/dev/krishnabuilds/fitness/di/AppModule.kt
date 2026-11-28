@@ -17,6 +17,7 @@ import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
 import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.data.db.AppDatabase
+import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
 import dev.krishnabuilds.fitness.data.db.MealDao
 import dev.krishnabuilds.fitness.data.db.ProfileDao
@@ -42,6 +43,7 @@ object AppModule {
     @Provides fun waterDao(db: AppDatabase): WaterDao = db.waterDao()
     @Provides fun journalDao(db: AppDatabase): JournalDao = db.journalDao()
     @Provides fun mealDao(db: AppDatabase): MealDao = db.mealDao()
+    @Provides fun dietTemplateDao(db: AppDatabase): DietTemplateDao = db.dietTemplateDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
