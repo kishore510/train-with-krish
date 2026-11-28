@@ -70,10 +70,22 @@ data class MealEntity(
     val note: String = "",
     /** Set for meals from a nutritionist's plan: the section it belongs to. */
     val section: PlanSection? = null,
+    /** A dish the AI made from this section's items, on request. Its recipe is in
+     *  [steps] and its seasonings in [tags]; the items and their amounts are unchanged. */
+    val dishName: String? = null,
+    /** Set when the AI changed this section for this day only, on request: what was
+     *  asked ("Higher protein today"). Such a day keeps its items when the plan is re-copied. */
+    val aiChange: String? = null,
 ) {
     val eaten: Boolean get() = eatenAt != null
     val fromNutritionist: Boolean get() = section != null
     val title: String get() = section?.label ?: slot.label
+    /** What to call it: the AI's dish name if there is one. */
+    val displayName: String get() = dishName ?: name
+    val hasDish: Boolean get() = dishName != null
+
+    /** The same section with the AI's dish and recipe taken off. */
+    fun withoutDish(): MealEntity = copy(dishName = null, steps = emptyList(), tags = emptyList(), cookMinutes = 0)
 
     fun toMeal(): Meal = Meal(slot, name, cuisine, kcal, proteinG, carbsG, fatG, fiberG, cookMinutes, servings, ingredients, steps, tags)
 

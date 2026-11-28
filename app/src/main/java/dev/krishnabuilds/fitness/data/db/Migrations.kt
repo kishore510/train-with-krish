@@ -21,4 +21,12 @@ object Migrations {
             db.execSQL("CREATE TABLE IF NOT EXISTS `custom_foods` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `kcal` REAL NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `aisle` TEXT NOT NULL, `unit` TEXT NOT NULL)")
         }
     }
+
+    /** Nutritionist plans with AI on request: a dish made from a section, and a one-off change. */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `meals` ADD COLUMN `dishName` TEXT")
+            db.execSQL("ALTER TABLE `meals` ADD COLUMN `aiChange` TEXT")
+        }
+    }
 }

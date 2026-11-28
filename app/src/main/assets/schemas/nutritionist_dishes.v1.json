@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutritionist_dishes.v1.json",
+  "title": "Nutritionist plan items made into dishes v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dishes"
+  ],
+  "properties": {
+    "dishes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dish"
+      }
+    }
+  },
+  "$defs": {
+    "dish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "name",
+        "cookMinutes",
+        "extras",
+        "steps"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "EARLY_MORNING",
+            "BREAKFAST",
+            "MID_MORNING",
+            "LUNCH",
+            "EVENING_SNACK",
+            "DINNER",
+            "BEDTIME"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "cookMinutes": {
+          "type": "integer"
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

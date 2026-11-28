@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
+import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
@@ -49,6 +50,8 @@ object AppModule {
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
 
     @Provides fun mealPlanGenerator(client: PlanClient): MealPlanGenerator = MealPlanGenerator(client)
+
+    @Provides fun nutritionistAi(client: PlanClient): NutritionistAi = NutritionistAi(client)
 
     @Provides fun workManager(@ApplicationContext context: Context): WorkManager = WorkManager.getInstance(context)
 

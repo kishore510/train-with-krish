@@ -1,6 +1,16 @@
 package dev.krishnabuilds.fitness.domain.plan
 
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.nutritionist.Dish
+import dev.krishnabuilds.fitness.domain.nutritionist.DishesAnswer
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportAnswer
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportGoals
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportItem
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportSection
+import dev.krishnabuilds.fitness.domain.nutritionist.NutriItem
+import dev.krishnabuilds.fitness.domain.nutritionist.NutriSection
+import dev.krishnabuilds.fitness.domain.nutritionist.NutriSectionsAnswer
+import dev.krishnabuilds.fitness.domain.nutritionist.PlanSection
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -45,5 +55,41 @@ class SchemaSyncTest {
         val d = ExerciseItem.serializer().descriptor
         assertThat(item.propertyNames()).isEqualTo((0 until d.elementsCount).map { d.getElementName(it) }.toSet())
         assertThat(item.required()).isEqualTo((0 until d.elementsCount).filterNot { d.isElementOptional(it) }.map { d.getElementName(it) }.toSet())
+    }
+
+    private fun fields(d: kotlinx.serialization.descriptors.SerialDescriptor) = (0 until d.elementsCount).map { d.getElementName(it) }.toSet()
+    private fun required(d: kotlinx.serialization.descriptors.SerialDescriptor) = (0 until d.elementsCount).filterNot { d.isElementOptional(it) }.map { d.getElementName(it) }.toSet()
+
+    private fun assertMatches(o: JsonObject, d: kotlinx.serialization.descriptors.SerialDescriptor) {
+        assertThat(o.propertyNames()).isEqualTo(fields(d))
+        assertThat(o.required()).isEqualTo(required(d))
+    }
+
+    @Test fun `nutritionist schemas match the Kotlin models`() {
+        val sections = schema("nutritionist_sections.v1.json")
+        assertMatches(sections, NutriSectionsAnswer.serializer().descriptor)
+        assertMatches(sections.obj("\$defs", "section"), NutriSection.serializer().descriptor)
+        assertMatches(sections.obj("\$defs", "item"), NutriItem.serializer().descriptor)
+
+        val dishes = schema("nutritionist_dishes.v1.json")
+        assertMatches(dishes, DishesAnswer.serializer().descriptor)
+        assertMatches(dishes.obj("\$defs", "dish"), Dish.serializer().descriptor)
+
+        val imp = schema("nutritionist_import.v1.json")
+        assertMatches(imp, ImportAnswer.serializer().descriptor)
+        assertMatches(imp.obj("\$defs", "section"), ImportSection.serializer().descriptor)
+        assertMatches(imp.obj("\$defs", "item"), ImportItem.serializer().descriptor)
+        assertMatches(imp.obj("\$defs", "goals"), ImportGoals.serializer().descriptor)
+    }
+
+    @Test fun `nutritionist schema enums match Kotlin enums`() {
+        val sectionNames = PlanSection.entries.map { it.name }.toSet()
+        for (name in listOf("nutritionist_sections.v1.json", "nutritionist_import.v1.json")) {
+            val s = schema(name).obj("\$defs")
+            assertThat(s.obj("section", "properties", "section").enumValues()).isEqualTo(sectionNames)
+            assertThat(s.obj("item", "properties", "aisle").enumValues()).isEqualTo(Aisle.entries.map { it.name }.toSet())
+            assertThat(s.obj("item", "properties", "unit").enumValues()).isEqualTo(setOf("g", "ml", "piece", "tbsp", "tsp", "cup"))
+        }
+        assertThat(schema("nutritionist_dishes.v1.json").obj("\$defs", "dish", "properties", "section").enumValues()).isEqualTo(sectionNames)
     }
 }

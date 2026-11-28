@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +39,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,7 +66,11 @@ import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.MealSwapper
+import dev.krishnabuilds.fitness.data.repo.NutriAiState
+import dev.krishnabuilds.fitness.data.repo.NutriProposal
+import dev.krishnabuilds.fitness.data.repo.NutritionistAiService
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
+import dev.krishnabuilds.fitness.data.repo.profileId
 import dev.krishnabuilds.fitness.domain.plan.formatQuantity
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
@@ -79,7 +85,14 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-data class MealDetailState(val meal: MealEntity? = null, val loaded: Boolean = false, val swapping: Boolean = false, val aiReady: Boolean = false)
+data class MealDetailState(
+    val meal: MealEntity? = null,
+    val loaded: Boolean = false,
+    val swapping: Boolean = false,
+    val aiReady: Boolean = false,
+    /** AI on a nutritionist's plan, for this meal's profile. */
+    val nutriAi: NutriAiState = NutriAiState.Idle,
+)
 
 @HiltViewModel
 class MealDetailViewModel @Inject constructor(
@@ -87,17 +100,30 @@ class MealDetailViewModel @Inject constructor(
     private val meals: MealRepository,
     private val swapper: MealSwapper,
     private val nutritionist: NutritionistPlanRepository,
+    private val nutriAi: NutritionistAiService,
     ai: AiSettingsStore,
 ) : ViewModel() {
     private val id = handle.toRoute<MealDetailRoute>().id
 
-    val state: StateFlow<MealDetailState> = combine(meals.meal(id), swapper.inProgress, ai.config) { m, swapping, cfg ->
-        MealDetailState(m, loaded = true, swapping = id in swapping, aiReady = cfg.ready)
+    val state: StateFlow<MealDetailState> = combine(meals.meal(id), swapper.inProgress, ai.config, nutriAi.state) { m, swapping, cfg, n ->
+        val mine = n.takeIf { m != null && it.profileId == m.profileId } ?: NutriAiState.Idle
+        MealDetailState(m, loaded = true, swapping = id in swapping || (mine as? NutriAiState.Working)?.mealId == id, aiReady = cfg.ready, nutriAi = mine)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealDetailState())
 
     fun toggleEaten() = viewModelScope.launch { state.value.meal?.let { meals.setEaten(it.id, !it.eaten) } }
     fun saveNote(note: String) = viewModelScope.launch { meals.setNote(id, note) }
-    fun swap(hint: SwapHint?, fridge: String) = swapper.swap(id, hint, fridge)
+    fun swap(hint: SwapHint?, fridge: String) {
+        val meal = state.value.meal ?: return
+        if (meal.fromNutritionist) nutriAi.swapSection(meal, hint, fridge) else swapper.swap(id, hint, fridge)
+    }
+    fun makeDish() {
+        val meal = state.value.meal ?: return
+        nutriAi.makeDishes(meal.profileId, meal.day, only = meal.section, mealId = meal.id)
+    }
+    fun removeDish() = viewModelScope.launch { nutritionist.removeDish(id) }
+    fun backToPlan() = viewModelScope.launch { nutritionist.backToPlan(id) }
+    fun saveProposal(everyDay: Boolean) = nutriAi.acceptSectionsOrDishes(everyDay)
+    fun discardProposal() = nutriAi.dismiss()
     fun choose(itemIndex: Int, optionIndex: Int) = viewModelScope.launch { nutritionist.choose(id, itemIndex, optionIndex) }
 }
 
@@ -126,8 +152,25 @@ fun MealDetailScreen(onBack: () -> Unit, viewModel: MealDetailViewModel = hiltVi
                 onSwap = { showSwap = true },
                 onSaveNote = viewModel::saveNote,
                 onChoose = viewModel::choose,
+                onMakeDish = viewModel::makeDish,
+                onRemoveDish = viewModel::removeDish,
+                onBackToPlan = viewModel::backToPlan,
+                problem = (s.nutriAi as? NutriAiState.Failed)?.message,
+                onDismissProblem = viewModel::discardProposal,
             )
         }
+    }
+    val proposal = (s.nutriAi as? NutriAiState.Ready)?.proposal
+    if (proposal != null && proposal !is NutriProposal.Import && s.meal?.fromNutritionist == true) {
+        ProposalSheet(
+            proposal,
+            onSave = { everyDay ->
+                viewModel.saveProposal(everyDay)
+                // The plan is re-copied for every day, so this row is replaced.
+                if (everyDay && proposal is NutriProposal.Sections && proposal.swapped != null) onBack()
+            },
+            onDiscard = viewModel::discardProposal,
+        )
     }
     if (showSwap && s.meal != null) {
         SwapSheet(s.meal!!, onDismiss = { showSwap = false }) { hint, fridge ->
@@ -150,9 +193,14 @@ internal fun MealDetailContent(
     onSwap: () -> Unit = {},
     onSaveNote: (String) -> Unit = {},
     onChoose: (Int, Int) -> Unit = { _, _ -> },
+    onMakeDish: () -> Unit = {},
+    onRemoveDish: () -> Unit = {},
+    onBackToPlan: () -> Unit = {},
+    problem: String? = null,
+    onDismissProblem: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(DetailTab.FOOD) }
-    // A nutritionist's meal is a list of items: no recipe steps, and AI swaps come later.
+    // A nutritionist's meal is a list of items; it has a recipe only once the AI made it a dish.
     val tabs = if (meal.steps.isEmpty()) DetailTab.entries - DetailTab.RECIPE else DetailTab.entries
     LazyColumn(
         modifier.fillMaxSize(),
@@ -161,15 +209,15 @@ internal fun MealDetailContent(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DishBadge(meal.name, meal.slot, size = 84.dp)
-                Text(meal.name, style = MaterialTheme.typography.headlineLarge)
+                DishBadge(meal.displayName, meal.slot, size = 84.dp)
+                Text(meal.displayName, style = MaterialTheme.typography.headlineLarge)
                 Text(
                     meal.day.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.getDefault())),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (listOfNotNull("${meal.kcal} kcal", "${meal.cookMinutes} min".takeIf { meal.cookMinutes > 0 }, meal.cuisine, if (meal.servings > 1) "${meal.servings} servings" else null) + meal.tags.take(3))
+                    (listOfNotNull("${meal.kcal} kcal", "${meal.cookMinutes} min".takeIf { meal.cookMinutes > 0 }, meal.cuisine, if (meal.servings > 1) "${meal.servings} servings" else null) + if (meal.fromNutritionist) emptyList() else meal.tags.take(3))
                         .forEach { Pill(it) }
                 }
             }
@@ -191,11 +239,33 @@ internal fun MealDetailContent(
                         Spacer(Modifier.width(8.dp))
                         Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.titleMedium)
                     }
-                    if (!meal.fromNutritionist) {
-                        OutlinedButton(onClick = onSwap, enabled = aiReady, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
-                            Icon(Icons.Outlined.SwapHoriz, null)
+                    OutlinedButton(onClick = onSwap, enabled = aiReady && !(meal.fromNutritionist && meal.eaten), modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                        Icon(Icons.Outlined.SwapHoriz, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Swap", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+        if (problem != null) {
+            item {
+                SectionCard(container = MaterialTheme.colorScheme.errorContainer) {
+                    Text(problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+                    TextButton(onClick = onDismissProblem, modifier = Modifier.heightIn(min = 48.dp)) { Text("Dismiss") }
+                }
+            }
+        }
+        if (meal.fromNutritionist) {
+            meal.aiChange?.let { item { AiChangeBadge(it, onBackToPlan) } }
+            if (!swapping) {
+                item {
+                    if (meal.hasDish) {
+                        TextButton(onClick = onRemoveDish, modifier = Modifier.heightIn(min = 48.dp)) { Text("Remove the dish, keep the items") }
+                    } else if (aiReady) {
+                        OutlinedButton(onClick = onMakeDish, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                            Icon(Icons.Outlined.RestaurantMenu, null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Swap", style = MaterialTheme.typography.titleMedium)
+                            Text("Make it a dish with a recipe", style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -292,6 +362,13 @@ private fun MacroShare(label: String, grams: Double, percent: Int, color: androi
 @Composable
 private fun RecipeView(meal: MealEntity) {
     SectionCard(title = "Steps") {
+        if (meal.fromNutritionist) {
+            Text(
+                "Uses your plan's items in their amounts" + (if (meal.tags.isNotEmpty()) ", with ${meal.tags.joinToString()}" else "") + ".",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         meal.steps.forEachIndexed { i, step ->
             Row(verticalAlignment = Alignment.Top) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(32.dp)) {

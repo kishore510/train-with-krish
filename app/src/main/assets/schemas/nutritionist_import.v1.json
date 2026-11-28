@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutritionist_import.v1.json",
+  "title": "Nutritionist plan read from pasted text v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sections",
+    "goals"
+  ],
+  "properties": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "goals": {
+      "$ref": "#/$defs/goals"
+    }
+  },
+  "$defs": {
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "items"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "EARLY_MORNING",
+            "BREAKFAST",
+            "MID_MORNING",
+            "LUNCH",
+            "EVENING_SNACK",
+            "DINNER",
+            "BEDTIME"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "quantity",
+        "unit",
+        "aisle",
+        "kcal",
+        "proteinG",
+        "carbsG",
+        "fatG",
+        "options",
+        "estimated"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "g",
+            "ml",
+            "piece",
+            "tbsp",
+            "tsp",
+            "cup"
+          ]
+        },
+        "aisle": {
+          "type": "string",
+          "enum": [
+            "VEGETABLES",
+            "FRUITS",
+            "PULSES",
+            "GRAINS",
+            "DAIRY",
+            "SOY_TOFU",
+            "SPICES",
+            "OILS",
+            "NUTS_SEEDS",
+            "BAKERY",
+            "FROZEN",
+            "OTHER"
+          ]
+        },
+        "kcal": {
+          "type": "number"
+        },
+        "proteinG": {
+          "type": "number"
+        },
+        "carbsG": {
+          "type": "number"
+        },
+        "fatG": {
+          "type": "number"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "estimated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "goals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kcal",
+        "proteinG",
+        "carbsG",
+        "fatG"
+      ],
+      "properties": {
+        "kcal": {
+          "type": "integer"
+        },
+        "proteinG": {
+          "type": "integer"
+        },
+        "carbsG": {
+          "type": "integer"
+        },
+        "fatG": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

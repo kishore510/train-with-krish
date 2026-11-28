@@ -12,6 +12,14 @@ import dev.krishnabuilds.fitness.data.db.DietTemplate
 import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.db.TemplateItem
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlan
+import dev.krishnabuilds.fitness.data.repo.ImportLine
+import dev.krishnabuilds.fitness.data.repo.NutriAiState
+import dev.krishnabuilds.fitness.data.repo.NutriProposal
+import dev.krishnabuilds.fitness.data.repo.NutriTask
+import dev.krishnabuilds.fitness.data.repo.SectionChange
+import dev.krishnabuilds.fitness.domain.nutritionist.Dish
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportGoals
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportItem
 import dev.krishnabuilds.fitness.domain.nutritionist.PlanSection
 import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanContent
 import dev.krishnabuilds.fitness.ui.meals.PlanEditorState
@@ -26,6 +34,8 @@ import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.ui.meals.GroceryContent
+import dev.krishnabuilds.fitness.ui.meals.ImportReviewContent
+import dev.krishnabuilds.fitness.ui.meals.ProposalContent
 import dev.krishnabuilds.fitness.ui.meals.GroceryState
 import dev.krishnabuilds.fitness.ui.meals.MealDetailContent
 import dev.krishnabuilds.fitness.ui.meals.MealsActions
@@ -143,6 +153,50 @@ class MealsRenderTest {
             TemplateItem(i.toLong() + m.id * 10, 1, m.section!!, i, ing.name, ing.quantity, ing.unit, ing.kcal!!, ing.proteinG!!, ing.carbsG!!, ing.fatG!!, Aisle.OTHER, ing.options)
         } }
         NutritionistPlanContent(PlanEditorState(loaded = true, profile = profile, plan = NutritionistPlan(template, items), profileTargets = profile.targets(today)))
+    }
+
+    // ── AI on a nutritionist's plan ──
+    private val aiSections = listOf(
+        sections[0],
+        sections[1].copy(dishName = "Paneer pulao", steps = listOf("Rinse the rice.", "Cook rice and paneer with the oil."), tags = listOf("cumin", "salt"), cookMinutes = 25),
+        section(13, PlanSection.EVENING_SNACK, listOf(pi("Roasted chana", 45.0, 170.0, 9.0, 27.0, 2.6))).copy(aiChange = "Higher protein today"),
+    )
+
+    @Test fun nutritionist_day_with_ai() = render("nutritionist_day_ai") {
+        MealsContent(nutritionistState().copy(dayMeals = aiSections, nutriAi = NutriAiState.Working(1, NutriTask.SWAP, mealId = 13)), MealsActions())
+    }
+
+    @Test fun nutritionist_dish_detail() = render("nutritionist_dish_detail") { MealDetailContent(aiSections[1], swapping = false, aiReady = true) }
+
+    @Test fun nutritionist_swap_review() = render("nutritionist_swap_review") {
+        ProposalContent(
+            NutriProposal.Sections(
+                1, today, "Higher protein",
+                listOf(SectionChange(PlanSection.EVENING_SNACK, sections[2].ingredients, listOf(pi("Roasted chana", 45.0, 170.0, 9.0, 27.0, 2.6), pi("Buttermilk", 200.0, 30.0, 2.0, 3.0, 1.0)))),
+                swapped = PlanSection.EVENING_SNACK,
+            ),
+            onSave = {}, onDiscard = {},
+        )
+    }
+
+    @Test fun nutritionist_dishes_review() = render("nutritionist_dishes_review", dark = true) {
+        ProposalContent(
+            NutriProposal.Dishes(1, today, listOf(Dish(PlanSection.LUNCH, "Paneer pulao", 25, listOf("cumin", "salt"), listOf("Rinse the rice.", "Cook rice and paneer with the oil."))), emptyMap()),
+            onSave = {}, onDiscard = {},
+        )
+    }
+
+    @Test fun nutritionist_import_review() = render("nutritionist_import_review") {
+        val grain = ImportItem("Grain", 60.0, QuantityUnit.G, Aisle.GRAINS, 207.0, 6.0, 43.0, 1.0, listOf("Rice", "Ragi"), estimated = false)
+        val egg = ImportItem("Boiled egg", 1.0, QuantityUnit.PIECE, Aisle.OTHER, 78.0, 6.0, 0.6, 5.3, emptyList(), estimated = true)
+        ImportReviewContent(
+            NutriProposal.Import(
+                1,
+                listOf(ImportLine(PlanSection.LUNCH, grain, emptyList(), false), ImportLine(PlanSection.BREAKFAST, egg, listOf("Has egg, which this profile never eats", "Numbers estimated by AI; the sheet didn't give them"), true)),
+                ImportGoals(2100, 184, 0, 0),
+            ),
+            hasItems = true, onSave = { _, _, _ -> }, onDiscard = {},
+        )
     }
 
     @Test fun meals_plan_light() = render("meals_plan_light") { MealsContent(state(), MealsActions()) }

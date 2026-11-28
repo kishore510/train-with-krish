@@ -123,7 +123,7 @@ reference exercises by stable string id.
 ## 4. AI design
 
 ### Proxy (Cloudflare Worker, phase 2)
-- `POST /v1/plan/meals`, `/v1/plan/meal-item`, `/v1/plan/workout`, `/v1/plan/workout-item`, `/v1/checkin`.
+- `POST /v1/plan/meals`, `/v1/plan/meal-item`, `/v1/plan/nutritionist-sections`, `/v1/plan/nutritionist-dishes`, `/v1/plan/nutritionist-import`, `/v1/plan/workout`, `/v1/plan/workout-item`, `/v1/checkin`.
 - Auth: `Authorization: Bearer <user token>`. Tokens are random 32-byte values. Only
   their SHA-256 hashes are stored, as the Worker secret `USER_TOKEN_HASHES`, one per
   person. You type your token into the app once (Settings → AI). It is stored
@@ -245,8 +245,8 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
   Today, eaten totals, notes ("Notes & feedback"), next-up and groceries work the
   same as for AI plans. Editing the plan rewrites today onwards and keeps eaten
   ticks, notes and the day's picks. Past days stay as history.
-- The nutritionist's goals replace the computed targets while the plan is on. It is
-  never validated or changed by AI.
+- The nutritionist's goals replace the computed targets while the plan is on. AI
+  never changes it on its own; see phase 2b for what it does on request.
 
 ## 5. Reminders (phase 4)
 - Exact alarms via `setExactAndAllowWhileIdle` (`SCHEDULE_EXACT_ALARM` on Android
@@ -342,14 +342,19 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    (targets), next-up hero, working water ring, workout card, quick journal.
 2. **Meal plans** *(done; setup in docs/AI_SETUP.md)*: Worker proxy, PlanClient, weekly plan generation, swap, mark
    eaten, recipe view, grocery list.
-2b. **AI on nutritionist plans** *(next)*: AI can change a nutritionist's plan on
-   request, never on its own, always showing the change before saving:
-   turn a day's items into actual dishes and recipes with the same amounts; swap a
-   section ("something different", "what's in my fridge") keeping its calories and
-   macros within a set tolerance; one-off adjustments ("higher protein today",
-   "eating out tonight"); and reading a pasted plan into the editor. The same
-   validator rules apply (exclusions, allergies), plus "stay within ±5 % of the
-   section's kcal and protein".
+2b. **AI on nutritionist plans** *(done)*: AI changes a nutritionist's plan only on
+   request, and every change is shown before it's saved:
+   turn a day's items (or one section) into dishes with recipes, using the same items
+   and amounts; swap a section ("something different", "higher protein", "what's in
+   my fridge") for that day or, if chosen, for every day; one-off changes to a day
+   ("higher protein today", "eating out tonight"), with "Back to plan" to undo; and
+   reading a pasted plan into the editor, with each line reviewed (lines with a
+   forbidden food start unticked, estimates are marked). `NutriRules` checks every
+   answer in code: exclusions and allergies, item macros that add up, the section's
+   (or day's) kcal and protein within ±5 % (a small floor for tiny sections; protein
+   may rise when asked), and dishes that add no calorie-bearing food the items don't
+   have. Room v3 adds `meals.dishName` and `meals.aiChange`: a day's one-off change
+   survives a plan re-copy; a dish stays only while its items are unchanged.
 3. **Workouts**: exercise library (~100), plan generation, session player
    (warm-up → main → cool-down), rest timer, set and weight logging.
 4. **Reminders**: water, meals, workout and journal, notification actions, smart

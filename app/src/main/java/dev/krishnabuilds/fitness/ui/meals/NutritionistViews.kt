@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -133,6 +136,10 @@ fun SectionMealCard(
     onToggleEaten: () -> Unit,
     onChoose: (itemIndex: Int, optionIndex: Int) -> Unit,
     onOpen: () -> Unit,
+    canSwap: Boolean = false,
+    working: Boolean = false,
+    onSwap: () -> Unit = {},
+    onBackToPlan: () -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
     Surface(
@@ -145,6 +152,7 @@ fun SectionMealCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(meal.title, style = MaterialTheme.typography.titleLarge)
+                    meal.dishName?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
                     Text(
                         listOfNotNull(time, "${meal.kcal} kcal", "P ${oneDecimal(meal.proteinG)} g").joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
@@ -167,7 +175,18 @@ fun SectionMealCard(
                     Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.labelLarge)
                 }
             }
+            meal.aiChange?.let { AiChangeBadge(it, onBackToPlan) }
             meal.ingredients.forEachIndexed { i, item -> PlanItemRow(item) { opt -> onChoose(i, opt) } }
+            if (working) {
+                Text("Working on it…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else if (canSwap) {
+                OutlinedButton(onClick = onSwap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Swap for something else", style = MaterialTheme.typography.labelLarge)
+                }
+            }
             Surface(
                 onClick = onOpen,
                 shape = MaterialTheme.shapes.medium,
@@ -177,7 +196,7 @@ fun SectionMealCard(
                 Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Outlined.Notes, null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Notes & feedback", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Text(if (meal.hasDish) "Recipe, notes & feedback" else "Notes & feedback", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                     Text(
                         meal.note.ifBlank { "No notes" },
                         style = MaterialTheme.typography.bodySmall,

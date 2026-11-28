@@ -70,6 +70,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.krishnabuilds.fitness.ai.SwapHint
 import dev.krishnabuilds.fitness.data.db.MealEntity
+import dev.krishnabuilds.fitness.data.repo.NutriAiState
+import dev.krishnabuilds.fitness.data.repo.NutriProposal
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
 import dev.krishnabuilds.fitness.ui.components.ChoiceChips
 import dev.krishnabuilds.fitness.ui.components.EmptyState
@@ -101,6 +103,12 @@ class MealsActions(
     val choose: (MealEntity, Int, Int) -> Unit = { _, _, _ -> },
     val applyInstruction: (String, Boolean) -> Unit = { _, _ -> },
     val removeInstruction: (String) -> Unit = {},
+    val adjustDay: (LocalDate, String) -> Unit = { _, _ -> },
+    val makeDishes: (LocalDate) -> Unit = {},
+    val saveProposal: (Boolean) -> Unit = {},
+    val discardProposal: () -> Unit = {},
+    val cancelNutriAi: () -> Unit = {},
+    val backToPlan: (MealEntity) -> Unit = {},
 )
 
 @Composable
@@ -165,6 +173,12 @@ fun MealsScreen(
                     choose = viewModel::choose,
                     applyInstruction = { text, keep -> withNotifications { viewModel.applyInstruction(text, keep) } },
                     removeInstruction = viewModel::removeInstruction,
+                    adjustDay = viewModel::adjustDay,
+                    makeDishes = viewModel::makeDishes,
+                    saveProposal = viewModel::saveProposal,
+                    discardProposal = viewModel::discardProposal,
+                    cancelNutriAi = viewModel::cancelNutriAi,
+                    backToPlan = viewModel::backToPlan,
                 ),
             )
         }
@@ -177,6 +191,7 @@ fun MealsScreen(
 internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
     var swapTarget by remember { mutableStateOf<MealEntity?>(null) }
     var askAi by rememberSaveable { mutableStateOf(false) }
+    var askNutriAi by rememberSaveable { mutableStateOf(false) }
     var dayView by rememberSaveable { mutableStateOf(DayView.FOOD) }
     val running = s.job is PlanJob.Running
 
@@ -188,7 +203,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
         ) {
             item { Header(s) }
             if (s.followsNutritionist) {
-                nutritionistDay(s, actions, view = dayView, onView = { dayView = it })
+                nutritionistDay(s, actions, view = dayView, onView = { dayView = it }, onAskAi = { askNutriAi = true }, onSwap = { swapTarget = it })
                 return@LazyColumn
             }
             if (!s.aiReady) item { SetupCard(actions.openSettings) }
@@ -257,6 +272,22 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
         }
     }
 
+    if (askNutriAi) {
+        val day = s.selected ?: s.today
+        NutriDaySheet(
+            day = day,
+            today = s.today,
+            onDismiss = { askNutriAi = false },
+            onDishes = { actions.makeDishes(day); askNutriAi = false },
+            onAdjust = { text -> actions.adjustDay(day, text); askNutriAi = false },
+        )
+    }
+
+    val proposal = (s.nutriAi as? NutriAiState.Ready)?.proposal
+    if (s.followsNutritionist && proposal != null && proposal !is NutriProposal.Import) {
+        ProposalSheet(proposal, onSave = actions.saveProposal, onDiscard = actions.discardProposal)
+    }
+
     swapTarget?.let { meal ->
         SwapSheet(meal, onDismiss = { swapTarget = null }) { hint, fridge ->
             actions.swap(meal, hint, fridge)
@@ -265,16 +296,24 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
     }
 }
 
-/** A profile following a nutritionist's plan: the day exactly as written, no AI controls. */
+/** A profile following a nutritionist's plan: the day as written. AI changes it only
+ *  when asked, and every change is shown before it's saved. */
 private fun androidx.compose.foundation.lazy.LazyListScope.nutritionistDay(
     s: MealsUiState.Ready,
     actions: MealsActions,
     view: DayView,
     onView: (DayView) -> Unit,
+    onAskAi: () -> Unit,
+    onSwap: (MealEntity) -> Unit,
 ) {
+    val working = s.nutriAi as? NutriAiState.Working
     if (s.hasPlan) item { DayStrip(s.days, s.selected, s.today, emptySet(), actions.select) }
     item { DayViewToggle(view, onView) }
     item { PlanSummaryCard(s.planned, s.eaten, s.targets) }
+    if (s.nutriAi is NutriAiState.Failed || (working != null && working.mealId == null)) {
+        item { NutriAiStatusCard(s.nutriAi, onCancel = actions.cancelNutriAi, onDismiss = actions.discardProposal) }
+    }
+    if (s.dayMeals.isNotEmpty() && s.aiReady) item { NutriAiCard(enabled = working == null, onOpen = onAskAi) }
     if (s.dayMeals.isEmpty()) {
         item {
             EmptyState("📝", "Your plan has no items yet", "Add what your nutritionist wrote for each meal, with the amounts.") {
@@ -293,6 +332,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.nutritionistDay(
                 onToggleEaten = { actions.toggleEaten(meal) },
                 onChoose = { item, option -> actions.choose(meal, item, option) },
                 onOpen = { actions.openMeal(meal.id) },
+                canSwap = s.aiReady && working == null && !meal.eaten,
+                working = working?.mealId == meal.id,
+                onSwap = { onSwap(meal) },
+                onBackToPlan = { actions.backToPlan(meal) },
             )
         }
         DayView.NUTRI -> item { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { PlanNutriCard(s.dayMeals, s.planned, s.targets) } }
@@ -557,8 +600,15 @@ internal fun SwapSheet(meal: MealEntity, onDismiss: () -> Unit, onSwap: (SwapHin
     var fridge by rememberSaveable { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Swap ${meal.slot.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
-            Text("Replacing ${meal.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Swap ${meal.title.lowercase()}", style = MaterialTheme.typography.headlineMedium)
+            Text("Replacing ${meal.displayName}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (meal.fromNutritionist) {
+                Text(
+                    "Keeps within 5 % of this meal's ${meal.kcal} kcal and protein. You'll see the swap before it's saved.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ChoiceChips(SwapHint.entries, hint, { it.label }, { hint = if (hint == it) null else it })
             OutlinedTextField(
                 value = fridge,

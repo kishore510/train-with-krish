@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutritionist_sections.v1.json",
+  "title": "Nutritionist plan sections changed on request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sections"
+  ],
+  "properties": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    }
+  },
+  "$defs": {
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "items"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "EARLY_MORNING",
+            "BREAKFAST",
+            "MID_MORNING",
+            "LUNCH",
+            "EVENING_SNACK",
+            "DINNER",
+            "BEDTIME"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "quantity",
+        "unit",
+        "aisle",
+        "kcal",
+        "proteinG",
+        "carbsG",
+        "fatG"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "g",
+            "ml",
+            "piece",
+            "tbsp",
+            "tsp",
+            "cup"
+          ]
+        },
+        "aisle": {
+          "type": "string",
+          "enum": [
+            "VEGETABLES",
+            "FRUITS",
+            "PULSES",
+            "GRAINS",
+            "DAIRY",
+            "SOY_TOFU",
+            "SPICES",
+            "OILS",
+            "NUTS_SEEDS",
+            "BAKERY",
+            "FROZEN",
+            "OTHER"
+          ]
+        },
+        "kcal": {
+          "type": "number"
+        },
+        "proteinG": {
+          "type": "number"
+        },
+        "carbsG": {
+          "type": "number"
+        },
+        "fatG": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}
