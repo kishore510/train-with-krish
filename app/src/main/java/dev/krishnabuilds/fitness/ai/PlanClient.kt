@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 enum class Endpoint(val path: String) {
     MEAL_PLAN("/v1/plan/meals"),
     MEAL_ITEM("/v1/plan/meal-item"),
+    NUTRITIONIST_SECTIONS("/v1/plan/nutritionist-sections"),
+    NUTRITIONIST_DISHES("/v1/plan/nutritionist-dishes"),
+    NUTRITIONIST_IMPORT("/v1/plan/nutritionist-import"),
 }
 
 @Serializable

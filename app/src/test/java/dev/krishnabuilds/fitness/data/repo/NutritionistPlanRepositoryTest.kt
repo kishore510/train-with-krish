@@ -8,6 +8,11 @@ import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.TemplateItem
 import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.nutritionist.Dish
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportGoals
+import dev.krishnabuilds.fitness.domain.nutritionist.ImportItem
+import dev.krishnabuilds.fitness.domain.nutritionist.NutriItem
+import dev.krishnabuilds.fitness.domain.nutritionist.NutriSection
 import dev.krishnabuilds.fitness.domain.nutritionist.PlanSection
 import dev.krishnabuilds.fitness.domain.plan.Aisle
 import dev.krishnabuilds.fitness.domain.plan.PlanFixtures
@@ -127,5 +132,82 @@ class NutritionistPlanRepositoryTest {
         repo.saveGoals(profile.id, 2100, 184, 131, 93)
         val t = repo.template(profile.id).first()!!.applyGoals(profile.targets(today))
         assertThat(listOf(t.kcal, t.proteinG, t.carbsG, t.fatG)).containsExactly(2100, 184, 131, 93).inOrder()
+    }
+
+    private fun nutri(name: String, kcal: Double, p: Double) = NutriItem(name, 100.0, QuantityUnit.G, Aisle.OTHER, kcal, p, 10.0, 2.0)
+
+    @Test fun `a one-off AI change stays on its day when the plan is edited, and back to plan undoes it`() = runTest {
+        repo.saveItem(profile.id, item(PlanSection.BREAKFAST, "Poha", 250.0, 5.0))
+        repo.applyForDay(profile.id, today, listOf(NutriSection(PlanSection.BREAKFAST, listOf(nutri("Besan chilla", 255.0, 14.0)))), "Higher protein today")
+        val changed = todayRows().single()
+        assertThat(changed.aiChange).isEqualTo("Higher protein today")
+        assertThat(changed.name).isEqualTo("Besan chilla")
+        assertThat(changed.kcal).isEqualTo(255)
+
+        clock.now = clock.now.plus(Duration.ofMinutes(5))
+        repo.saveItem(profile.id, item(PlanSection.BREAKFAST, "Banana", 90.0, 1.0))
+        assertThat(todayRows().single().name).isEqualTo("Besan chilla") // today keeps the change
+        assertThat(meals.dayNow(profile.id, today.plusDays(1)).single().name).isEqualTo("Poha, Banana") // other days follow the plan
+
+        repo.backToPlan(todayRows().single().id)
+        val back = todayRows().single()
+        assertThat(back.aiChange).isNull()
+        assertThat(back.name).isEqualTo("Poha, Banana")
+    }
+
+    @Test fun `a swap kept for every day becomes the plan's own section`() = runTest {
+        repo.saveItem(profile.id, item(PlanSection.DINNER, "Rice", 200.0, 4.0))
+        repo.replaceSectionInPlan(profile.id, PlanSection.DINNER, listOf(nutri("Jowar roti", 150.0, 5.0), nutri("Dal", 55.0, 4.0)))
+        assertThat(repo.plan(profile.id).first()!!.itemsIn(PlanSection.DINNER).map { it.name }).containsExactly("Jowar roti", "Dal").inOrder()
+        assertThat(meals.dayNow(profile.id, today.plusDays(3)).single().name).isEqualTo("Jowar roti, Dal")
+        assertThat(todayRows().single().aiChange).isNull()
+    }
+
+    @Test fun `dishes are saved with their recipe and dropped once the items change`() = runTest {
+        repo.saveItem(profile.id, item(PlanSection.LUNCH, "Moong dal", 120.0, 8.0))
+        val asked = mapOf(PlanSection.LUNCH to todayRows().single().ingredients)
+        repo.saveDishes(profile.id, today, listOf(Dish(PlanSection.LUNCH, "Moong dal tadka", 20, listOf("cumin"), listOf("Boil the dal.", "Temper with cumin."))), asked)
+        val row = todayRows().single()
+        assertThat(row.displayName).isEqualTo("Moong dal tadka")
+        assertThat(row.steps).hasSize(2)
+        assertThat(row.tags).containsExactly("cumin")
+        assertThat(row.kcal).isEqualTo(120) // the numbers are still the plan's
+
+        // A re-copy with the same items keeps the dish.
+        clock.now = clock.now.plus(Duration.ofMinutes(5))
+        repo.saveGoals(profile.id, 1800, null, null, null)
+        assertThat(todayRows().single().dishName).isEqualTo("Moong dal tadka")
+
+        // Changing the items drops it, since it no longer matches.
+        clock.now = clock.now.plus(Duration.ofMinutes(5))
+        repo.saveItem(profile.id, item(PlanSection.LUNCH, "Rice", 130.0, 3.0))
+        assertThat(todayRows().single().dishName).isNull()
+        assertThat(todayRows().single().steps).isEmpty()
+    }
+
+    @Test fun `a dish isn't saved on a section that changed since it was asked for`() = runTest {
+        repo.saveItem(profile.id, item(PlanSection.LUNCH, "Moong dal", 120.0, 8.0))
+        repo.saveDishes(profile.id, today, listOf(Dish(PlanSection.LUNCH, "Khichdi", 20, emptyList(), listOf("Cook."))), mapOf(PlanSection.LUNCH to emptyList()))
+        assertThat(todayRows().single().dishName).isNull()
+    }
+
+    @Test fun `importing adds reviewed items, with options and goals, and can replace the plan`() = runTest {
+        repo.saveItem(profile.id, item(PlanSection.BREAKFAST, "Milk", 64.0, 4.0))
+        val grain = ImportItem("Grain", 60.0, QuantityUnit.G, Aisle.GRAINS, 207.0, 6.0, 43.0, 1.0, listOf("Rice", "Oats"), estimated = false)
+        val curd = ImportItem("Curd", 100.0, QuantityUnit.G, Aisle.DAIRY, 60.0, 3.0, 4.0, 3.0, emptyList(), estimated = true)
+        repo.importItems(profile.id, listOf(PlanSection.LUNCH to grain, PlanSection.LUNCH to curd), ImportGoals(1900, 90, 0, 0), replace = false)
+
+        val plan = repo.plan(profile.id).first()!!
+        assertThat(plan.items).hasSize(3)
+        assertThat(plan.itemsIn(PlanSection.LUNCH).map { it.name }).containsExactly("Grain", "Curd").inOrder()
+        assertThat(plan.itemsIn(PlanSection.LUNCH)[0].options).containsExactly("Rice", "Oats").inOrder()
+        assertThat(plan.template.kcalGoal).isEqualTo(1900)
+        assertThat(plan.template.carbsGoalG).isNull() // 0 means the sheet didn't say
+
+        repo.importItems(profile.id, listOf(PlanSection.DINNER to curd), ImportGoals(2000, 0, 0, 0), replace = true)
+        val replaced = repo.plan(profile.id).first()!!
+        assertThat(replaced.items.map { it.name }).containsExactly("Curd")
+        assertThat(replaced.template.kcalGoal).isEqualTo(2000)
+        assertThat(replaced.template.proteinGoalG).isEqualTo(90)
     }
 }

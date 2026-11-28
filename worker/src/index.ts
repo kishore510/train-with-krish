@@ -2,7 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { authorize } from "./auth";
 import { takeRequest } from "./ratelimit";
 import { parsePlanRequest } from "./request";
-import { MEAL_ITEM_SCHEMA, MEAL_PLAN_SCHEMA } from "./schemas";
+import {
+  MEAL_ITEM_SCHEMA,
+  MEAL_PLAN_SCHEMA,
+  NUTRITIONIST_DISHES_SCHEMA,
+  NUTRITIONIST_IMPORT_SCHEMA,
+  NUTRITIONIST_SECTIONS_SCHEMA,
+} from "./schemas";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -23,6 +29,9 @@ interface Route {
 export const ROUTES: Record<string, Route> = {
   "/v1/plan/meals": { schema: MEAL_PLAN_SCHEMA, maxTokens: 64_000 },
   "/v1/plan/meal-item": { schema: MEAL_ITEM_SCHEMA, maxTokens: 16_000 },
+  "/v1/plan/nutritionist-sections": { schema: NUTRITIONIST_SECTIONS_SCHEMA, maxTokens: 16_000 },
+  "/v1/plan/nutritionist-dishes": { schema: NUTRITIONIST_DISHES_SCHEMA, maxTokens: 32_000 },
+  "/v1/plan/nutritionist-import": { schema: NUTRITIONIST_IMPORT_SCHEMA, maxTokens: 32_000 },
 };
 
 /** The parts of the SDK client the handler uses, so tests can swap in a fake. */

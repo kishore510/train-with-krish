@@ -2,7 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/auth";
 import { type ClientFactory, type Env, handle, MODEL } from "../src/index";
-import { MEAL_ITEM_SCHEMA, MEAL_PLAN_SCHEMA } from "../src/schemas";
+import {
+  MEAL_ITEM_SCHEMA,
+  MEAL_PLAN_SCHEMA,
+  NUTRITIONIST_DISHES_SCHEMA,
+  NUTRITIONIST_IMPORT_SCHEMA,
+  NUTRITIONIST_SECTIONS_SCHEMA,
+} from "../src/schemas";
 import { MemoryKV } from "./fakes";
 
 const TOKEN = "t".repeat(43);
@@ -79,6 +85,26 @@ describe("handler", () => {
     const { factory, calls } = fakeClient(() => new Response(""));
     await handle(req("/v1/plan/meal-item", { body }), await env(), { client: factory, now: Date.now });
     expect((calls[0]!.output_config as { format: { schema: unknown } }).format.schema).toBe(MEAL_ITEM_SCHEMA);
+  });
+
+  it.each([
+    ["/v1/plan/nutritionist-sections", NUTRITIONIST_SECTIONS_SCHEMA],
+    ["/v1/plan/nutritionist-dishes", NUTRITIONIST_DISHES_SCHEMA],
+    ["/v1/plan/nutritionist-import", NUTRITIONIST_IMPORT_SCHEMA],
+  ])("uses its own schema for %s", async (path, schema) => {
+    const { factory, calls } = fakeClient(() => new Response(""));
+    const res = await handle(req(path, { body }), await env(), { client: factory, now: Date.now });
+    expect(res.status).toBe(200);
+    expect((calls[0]!.output_config as { format: { schema: unknown } }).format.schema).toBe(schema);
+  });
+
+  it("sends nutritionist schemas without annotation keys and with their definitions", () => {
+    for (const s of [NUTRITIONIST_SECTIONS_SCHEMA, NUTRITIONIST_DISHES_SCHEMA, NUTRITIONIST_IMPORT_SCHEMA]) {
+      expect(s).not.toHaveProperty("$schema");
+      expect(s).not.toHaveProperty("title");
+      expect(s.additionalProperties).toBe(false);
+      expect(s).toHaveProperty("$defs");
+    }
   });
 
   it("rejects malformed bodies", async () => {
