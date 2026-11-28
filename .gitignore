@@ -1,0 +1,27 @@
+# Build output
+.gradle/
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Local machine config
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Secrets: never commit signing material or keys
+*.jks
+*.keystore
+*.p12
+*.b64
+keystore.properties
+.env
+.dev.vars
+
+# Worker
+worker/node_modules/
+worker/.wrangler/

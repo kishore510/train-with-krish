@@ -1,0 +1,28 @@
+# Fitness app (Android)
+
+A personal, offline-first Android app for two people: meal plans and workout plans
+generated from structured per-profile rules, plus water, reminders and a journal.
+The display name lives only in `app/src/main/res/values/strings.xml` (`app_name`).
+
+- **Plan and architecture:** [PLAN.md](PLAN.md)
+- **Install on a phone, and set up signing:** [docs/INSTALLING.md](docs/INSTALLING.md)
+
+## Build
+
+There's no local machine needed: GitHub Actions builds every push (`.github/workflows/build.yml`).
+To build locally you need JDK 21 and the Android SDK:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+# Render Today to PNGs in app/build/screenshots, to check design without a phone:
+./gradlew testDebugUnitTest --tests '*TodayRenderTest*' -Dscreenshots=true
+```
+
+## Rules for this public repo
+
+- Never commit keystores, passwords, API keys, tokens or personal data. Signing
+  material lives only in Actions secrets, and `.gitignore` blocks the usual files.
+- Every Room schema change needs a real migration. Schemas are exported to
+  `app/schemas`.
+- Diet exclusions are enforced in code (`domain/diet/ExclusionChecker.kt`), not only
+  in prompts.
