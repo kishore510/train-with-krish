@@ -8,6 +8,7 @@ import dev.krishnabuilds.fitness.data.db.DietTemplate
 import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
+import dev.krishnabuilds.fitness.data.prefs.PlanInstructionsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.MealSwapper
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
@@ -68,6 +69,8 @@ sealed interface MealsUiState {
         val mealTimes: Map<Long, LocalTime>,
         /** Set when this profile follows a nutritionist's plan. */
         val nutritionist: DietTemplate? = null,
+        /** The person's own instructions every AI plan for this profile follows. */
+        val instructions: List<String> = emptyList(),
     ) : MealsUiState {
         val followsNutritionist: Boolean get() = nutritionist?.active == true
         val hasPlan: Boolean get() = days.isNotEmpty()
@@ -88,6 +91,7 @@ class MealsViewModel @Inject constructor(
     private val scheduler: MealPlanScheduler,
     private val swapper: MealSwapper,
     private val nutritionist: NutritionistPlanRepository,
+    private val instructionStore: PlanInstructionsStore,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -100,13 +104,13 @@ class MealsViewModel @Inject constructor(
         val today = LocalDate.now(clock)
         viewModelScope.launch { nutritionist.ensureWindow(profile) }
         combine(
-            combine(meals.plansFrom(profile.id, today), nutritionist.template(profile.id)) { p, t -> p to t },
+            combine(meals.plansFrom(profile.id, today), nutritionist.template(profile.id), instructionStore.observe(profile.id)) { p, t, n -> Triple(p, t, n) },
             aiSettings.config,
             scheduler.observe(profile.id),
             selected,
             swapper.inProgress,
-        ) { (plans, template), ai, job, sel, swapping ->
-            Inputs(plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping, template)
+        ) { (plans, template, notes), ai, job, sel, swapping ->
+            Inputs(plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping, template, notes)
         }
             .flatMapLatest { i -> withMeals(profile, today, i) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealsUiState.Loading)
@@ -118,6 +122,7 @@ class MealsViewModel @Inject constructor(
         val selected: LocalDate?,
         val swapping: Set<Long>,
         val template: DietTemplate?,
+        val instructions: List<String>,
     )
 
     private fun withMeals(profile: Profile, today: LocalDate, i: Inputs): Flow<MealsUiState> {
@@ -141,6 +146,7 @@ class MealsViewModel @Inject constructor(
                 swapping = inputs.swapping,
                 mealTimes = times,
                 nutritionist = inputs.template?.takeIf { it.active },
+                instructions = inputs.instructions,
             )
         }
     }
@@ -160,6 +166,30 @@ class MealsViewModel @Inject constructor(
 
     fun generateDay(day: LocalDate) = withProfile { scheduler.planDays(it.id, day, 1, singleDay = true) }
 
+    /**
+     * The "tell the AI what to change" box. Saves [text] (when [remember]) so every
+     * later plan follows it, then has the AI amend the plan from today to its last
+     * day. A day with meals already ticked as eaten isn't rewritten, so the plan is
+     * amended from tomorrow then. With no plan yet, plans a fresh week.
+     */
+    fun applyInstruction(text: String, remember: Boolean) = withProfile { p ->
+        val clean = text.trim()
+        if (remember && clean.isNotEmpty()) instructionStore.add(p.id, clean)
+        val oneOff = if (remember) "" else clean
+        val today = LocalDate.now(clock)
+        val s = state.value as? MealsUiState.Ready
+        val last = s?.lastDay
+        if (last == null) {
+            scheduler.planDays(p.id, today, DAYS, oneOff = oneOff)
+            return@withProfile
+        }
+        val start = amendStart(today, meals.dayNow(p.id, today).any { it.eaten })
+        val days = if (last.isBefore(start)) DAYS else (last.toEpochDay() - start.toEpochDay() + 1).toInt()
+        scheduler.planDays(p.id, start, days, amend = true, oneOff = oneOff)
+    }
+
+    fun removeInstruction(text: String) = withProfile { instructionStore.remove(it.id, text) }
+
     fun cancelPlanning() = withProfile { scheduler.cancel(it.id) }
 
     fun dismissJob() = scheduler.dismiss()
@@ -176,5 +206,8 @@ class MealsViewModel @Inject constructor(
 
     companion object {
         const val DAYS = 7
+
+        /** Where an amended plan starts: today, unless something today is already eaten. */
+        fun amendStart(today: LocalDate, todayHasEaten: Boolean): LocalDate = if (todayHasEaten) today.plusDays(1) else today
     }
 }

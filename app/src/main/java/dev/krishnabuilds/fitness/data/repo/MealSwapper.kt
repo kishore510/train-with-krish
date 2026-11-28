@@ -4,6 +4,7 @@ import dev.krishnabuilds.fitness.ai.AiException
 import dev.krishnabuilds.fitness.ai.InvalidPlanException
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
 import dev.krishnabuilds.fitness.ai.SwapHint
+import dev.krishnabuilds.fitness.data.prefs.PlanInstructionsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ class MealSwapper @Inject constructor(
     private val meals: MealRepository,
     private val profiles: ProfileRepository,
     private val generator: MealPlanGenerator,
+    private val instructions: PlanInstructionsStore,
     private val clock: Clock,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -50,7 +52,7 @@ class MealSwapper @Inject constructor(
                 check(!row.fromNutritionist) { "This meal is from your nutritionist's plan; edit the plan instead." }
                 val profile = profiles.get(row.profileId) ?: error("That profile is gone")
                 val others = meals.dayNow(row.profileId, row.day).filter { it.id != mealId }.map { it.toMeal() }
-                val meal = generator.swapMeal(profile.mealPlanInput(LocalDate.now(clock)), row.day, row.toMeal(), others, hint, fridge)
+                val meal = generator.swapMeal(profile.mealPlanInput(LocalDate.now(clock)).withInstructions(instructions.get(profile.id)), row.day, row.toMeal(), others, hint, fridge)
                 meals.replaceMeal(row, meal)
                 SwapEvent.Done(mealId, meal.name)
             } catch (e: AiException) {
