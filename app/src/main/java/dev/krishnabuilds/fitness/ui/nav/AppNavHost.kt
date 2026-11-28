@@ -41,6 +41,7 @@ import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
 import dev.krishnabuilds.fitness.ui.today.TodayScreen
+import dev.krishnabuilds.fitness.ui.workout.SessionPlayerScreen
 import dev.krishnabuilds.fitness.ui.workout.WorkoutScreen
 import kotlin.reflect.KClass
 
@@ -72,6 +73,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val openProfiles = { goTopLevel(ProfilesRoute) }
     val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
     val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
+    val openSession = { id: Long -> navController.navigate(WorkoutSessionRoute(id)) }
 
     Scaffold(
         bottomBar = {
@@ -118,6 +120,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onOpenWorkout = { goTopLevel(WorkoutRoute) },
                     onOpenMeals = { goTopLevel(MealsRoute) },
                     onOpenMeal = openMeal,
+                    onStartSession = openSession,
                 )
             }
             composable<MealsRoute> {
@@ -131,7 +134,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<MealDetailRoute> { MealDetailScreen(onBack = { navController.popBackStack() }) }
             composable<NutritionistPlanRoute> { NutritionistPlanScreen(onBack = { navController.popBackStack() }) }
             composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
-            composable<WorkoutRoute> { WorkoutScreen() }
+            composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles) }
+            composable<WorkoutSessionRoute> { SessionPlayerScreen(onBack = { navController.popBackStack() }) }
             composable<JournalRoute> { JournalScreen() }
             composable<ProfilesRoute> {
                 ProfilesScreen(onEdit = editProfile)

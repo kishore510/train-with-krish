@@ -10,6 +10,8 @@ import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
+import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
+import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUp
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
@@ -51,6 +53,8 @@ sealed interface TodayUiState {
         val todayEntries: List<JournalEntry>,
         val eaten: Eaten = Eaten(),
         val hasPlanToday: Boolean = false,
+        /** Today's training session; null on a rest day or with no workout plan. */
+        val workout: WorkoutSessionEntity? = null,
     ) : TodayUiState
 }
 
@@ -68,6 +72,7 @@ class TodayViewModel @Inject constructor(
     private val journal: JournalRepository,
     private val meals: MealRepository,
     private val nutritionist: NutritionistPlanRepository,
+    private val workouts: WorkoutRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -92,8 +97,8 @@ class TodayViewModel @Inject constructor(
             journal.entriesFor(profile.id, day),
             journal.streak(profile.id, day),
             nowFlow,
-            combine(meals.mealsOn(profile.id, day), nutritionist.template(profile.id)) { m, t -> m to t },
-        ) { waterMl, entries, streak, now, (todayMeals, template) ->
+            combine(meals.mealsOn(profile.id, day), nutritionist.template(profile.id), workouts.sessionOn(profile.id, day)) { m, t, w -> Triple(m, t, w) },
+        ) { waterMl, entries, streak, now, (todayMeals, template, workout) ->
             val base = profile.targets(day)
             val targets = template?.takeIf { it.active }?.applyGoals(base) ?: base
             val planned = todayMeals.map { it.toPlanned() }
@@ -108,6 +113,7 @@ class TodayViewModel @Inject constructor(
                 todayEntries = entries,
                 eaten = Eaten.of(todayMeals.filter { it.eaten }),
                 hasPlanToday = todayMeals.isNotEmpty(),
+                workout = workout,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState.Loading)

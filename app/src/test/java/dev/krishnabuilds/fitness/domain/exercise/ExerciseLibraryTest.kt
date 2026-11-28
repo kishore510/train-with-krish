@@ -36,7 +36,7 @@ class ExerciseLibraryTest {
 
     /** A bodyweight-only profile protecting any one area must still be able to get a full session. */
     @Test fun `every single limitation still leaves a bodyweight session`() {
-        (listOf(emptySet()) + BodyArea.entries.map { setOf(it) }).forEach { limits ->
+        (listOf(emptySet<BodyArea>()) + BodyArea.entries.map { setOf(it) }).forEach { limits ->
             val ok = library.availableFor(emptySet(), limits).groupBy { it.kind }
             assertThat(ok[ExerciseKind.WARMUP].orEmpty().size).isAtLeast(4)
             assertThat(ok[ExerciseKind.MAIN].orEmpty().size).isAtLeast(6)

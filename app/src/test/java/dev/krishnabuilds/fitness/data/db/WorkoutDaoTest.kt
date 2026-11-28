@@ -55,7 +55,7 @@ class WorkoutDaoTest {
         reps = reps, weightKg = kg, doneAt = Instant.EPOCH,
     )
 
-    @Test fun `a week saves its training days; rest days have no row`() = runTest {
+    @Test fun `a week saves its training days and rest days have no row`() = runTest {
         repo.savePlan(profileId, block, sessions(0, 2, 4))
         val rows = repo.sessionsBetween(profileId, block.first(), block.last()).first()
         assertThat(rows.map { it.day }).containsExactly(start, start.plusDays(2), start.plusDays(4)).inOrder()

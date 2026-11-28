@@ -14,3 +14,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class MealDetailRoute(val id: Long)
 @Serializable data object GroceryRoute
 @Serializable data object NutritionistPlanRoute
+@Serializable data class WorkoutSessionRoute(val id: Long)
