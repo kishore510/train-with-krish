@@ -1,0 +1,82 @@
+package dev.krishnabuilds.fitness.data.db
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.nutrition.NutritionTargets
+import dev.krishnabuilds.fitness.domain.nutrition.Targets
+import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
+import dev.krishnabuilds.fitness.domain.profile.BodyArea
+import dev.krishnabuilds.fitness.domain.profile.Equipment
+import dev.krishnabuilds.fitness.domain.profile.Goal
+import dev.krishnabuilds.fitness.domain.profile.Sex
+import java.time.Instant
+import java.time.LocalDate
+
+@Entity(tableName = "profiles")
+data class Profile(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val avatarEmoji: String,
+    /** Index into the theme's profile accents, so each person's screens look distinct. */
+    val colorIndex: Int,
+    val birthYear: Int,
+    val sex: Sex,
+    val heightCm: Double,
+    val weightKg: Double,
+    val goal: Goal,
+    val activityLevel: ActivityLevel,
+    val equipment: Set<Equipment>,
+    val workoutDaysPerWeek: Int,
+    val workoutMinutes: Int,
+    val limitations: Set<BodyArea>,
+    /** Injuries or medical conditions in the person's own words. Anything here makes
+     *  plans conservative and shows a "check with a professional" note. */
+    val healthNotes: String,
+    val diet: DietRules,
+    /** 0 means "use the default from body weight". */
+    val waterTargetMlOverride: Int,
+    val createdAt: Instant,
+) {
+    fun age(today: LocalDate): Int = today.year - birthYear
+
+    val needsCaution: Boolean get() = limitations.isNotEmpty() || healthNotes.isNotBlank()
+
+    fun targets(today: LocalDate): Targets {
+        val t = NutritionTargets.compute(sex, weightKg, heightCm, age(today), activityLevel, goal, diet.proteinTargetG)
+        return if (waterTargetMlOverride > 0) t.copy(waterMl = waterTargetMlOverride) else t
+    }
+}
+
+@Entity(
+    tableName = "water_logs",
+    foreignKeys = [ForeignKey(entity = Profile::class, parentColumns = ["id"], childColumns = ["profileId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("profileId", "day")],
+)
+data class WaterLog(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profileId: Long,
+    val amountMl: Int,
+    val loggedAt: Instant,
+    val day: LocalDate,
+)
+
+@Entity(
+    tableName = "journal_entries",
+    foreignKeys = [ForeignKey(entity = Profile::class, parentColumns = ["id"], childColumns = ["profileId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("profileId", "day")],
+)
+data class JournalEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profileId: Long,
+    val day: LocalDate,
+    val loggedAt: Instant,
+    /** 1–5, null when not recorded in this entry. */
+    val mood: Int? = null,
+    val energy: Int? = null,
+    val sleepHours: Double? = null,
+    val weightKg: Double? = null,
+    val note: String = "",
+)
