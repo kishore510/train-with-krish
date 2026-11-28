@@ -66,6 +66,15 @@ enum class NutriTask(val working: String) {
     IMPORT("Reading your plan…"),
 }
 
+/** Whose request this is; null when idle. */
+val NutriAiState.profileId: Long?
+    get() = when (this) {
+        NutriAiState.Idle -> null
+        is NutriAiState.Working -> profileId
+        is NutriAiState.Ready -> proposal.profileId
+        is NutriAiState.Failed -> profileId
+    }
+
 sealed interface NutriAiState {
     data object Idle : NutriAiState
     data class Working(val profileId: Long, val task: NutriTask, val mealId: Long? = null) : NutriAiState
@@ -156,6 +165,13 @@ class NutritionistAiService @Inject constructor(
         } else {
             repo.applyForDay(p.profileId, p.day, p.answer.filter { s -> p.changes.any { it.section == s.section } }, p.label)
         }
+    }
+
+    /** Saves whatever swap, day change or dishes is waiting. */
+    fun acceptSectionsOrDishes(everyDay: Boolean) = when ((_state.value as? NutriAiState.Ready)?.proposal) {
+        is NutriProposal.Sections -> acceptSections(everyDay)
+        is NutriProposal.Dishes -> acceptDishes()
+        else -> Unit
     }
 
     fun acceptDishes() = accept<NutriProposal.Dishes> { p -> repo.saveDishes(p.profileId, p.day, p.dishes, p.askedWith) }

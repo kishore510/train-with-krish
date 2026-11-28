@@ -6,11 +6,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.ai.SwapHint
 import dev.krishnabuilds.fitness.data.db.DietTemplate
 import dev.krishnabuilds.fitness.data.db.MealEntity
+import dev.krishnabuilds.fitness.data.db.MealPlanEntity
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.prefs.PlanInstructionsStore
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.MealSwapper
+import dev.krishnabuilds.fitness.data.repo.NutriAiState
+import dev.krishnabuilds.fitness.data.repo.NutritionistAiService
+import dev.krishnabuilds.fitness.data.repo.profileId
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
@@ -71,6 +75,8 @@ sealed interface MealsUiState {
         val nutritionist: DietTemplate? = null,
         /** The person's own instructions every AI plan for this profile follows. */
         val instructions: List<String> = emptyList(),
+        /** AI on the nutritionist's plan: working, a change to review, or a problem. */
+        val nutriAi: NutriAiState = NutriAiState.Idle,
     ) : MealsUiState {
         val followsNutritionist: Boolean get() = nutritionist?.active == true
         val hasPlan: Boolean get() = days.isNotEmpty()
@@ -92,6 +98,7 @@ class MealsViewModel @Inject constructor(
     private val swapper: MealSwapper,
     private val nutritionist: NutritionistPlanRepository,
     private val instructionStore: PlanInstructionsStore,
+    private val nutriAi: NutritionistAiService,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -104,13 +111,15 @@ class MealsViewModel @Inject constructor(
         val today = LocalDate.now(clock)
         viewModelScope.launch { nutritionist.ensureWindow(profile) }
         combine(
-            combine(meals.plansFrom(profile.id, today), nutritionist.template(profile.id), instructionStore.observe(profile.id)) { p, t, n -> Triple(p, t, n) },
+            combine(meals.plansFrom(profile.id, today), nutritionist.template(profile.id), instructionStore.observe(profile.id), nutriAi.state) { p, t, n, a ->
+                PlanInputs(p, t, n, a.takeIf { it.profileId == profile.id } ?: NutriAiState.Idle)
+            },
             aiSettings.config,
             scheduler.observe(profile.id),
             selected,
             swapper.inProgress,
-        ) { (plans, template, notes), ai, job, sel, swapping ->
-            Inputs(plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping, template, notes)
+        ) { pi, ai, job, sel, swapping ->
+            Inputs(pi.plans.flatMap { it.dates }.filter { !it.isBefore(today) }.distinct().sorted(), ai.ready, job, sel, swapping, pi.template, pi.instructions, pi.nutriAi)
         }
             .flatMapLatest { i -> withMeals(profile, today, i) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealsUiState.Loading)
@@ -123,7 +132,10 @@ class MealsViewModel @Inject constructor(
         val swapping: Set<Long>,
         val template: DietTemplate?,
         val instructions: List<String>,
+        val nutriAi: NutriAiState,
     )
+
+    private data class PlanInputs(val plans: List<MealPlanEntity>, val template: DietTemplate?, val instructions: List<String>, val nutriAi: NutriAiState)
 
     private fun withMeals(profile: Profile, today: LocalDate, i: Inputs): Flow<MealsUiState> {
         val range: Flow<List<MealEntity>> = if (i.days.isEmpty()) flowOf(emptyList()) else meals.mealsBetween(profile.id, i.days.first(), i.days.last())
@@ -147,6 +159,7 @@ class MealsViewModel @Inject constructor(
                 mealTimes = times,
                 nutritionist = inputs.template?.takeIf { it.active },
                 instructions = inputs.instructions,
+                nutriAi = inputs.nutriAi,
             )
         }
     }
@@ -198,7 +211,15 @@ class MealsViewModel @Inject constructor(
 
     fun choose(meal: MealEntity, itemIndex: Int, optionIndex: Int) = viewModelScope.launch { nutritionist.choose(meal.id, itemIndex, optionIndex) }
 
-    fun swap(meal: MealEntity, hint: SwapHint?, fridge: String) = swapper.swap(meal.id, hint, fridge)
+    fun swap(meal: MealEntity, hint: SwapHint?, fridge: String) =
+        if (meal.fromNutritionist) nutriAi.swapSection(meal, hint, fridge) else swapper.swap(meal.id, hint, fridge)
+
+    fun adjustDay(day: LocalDate, request: String) = withProfile { nutriAi.adjustDay(it.id, day, request) }
+    fun makeDishes(day: LocalDate) = withProfile { nutriAi.makeDishes(it.id, day) }
+    fun saveProposal(everyDay: Boolean) = nutriAi.acceptSectionsOrDishes(everyDay)
+    fun discardProposal() = nutriAi.dismiss()
+    fun cancelNutriAi() = nutriAi.cancel()
+    fun backToPlan(meal: MealEntity) = viewModelScope.launch { nutritionist.backToPlan(meal.id) }
 
     private fun withProfile(block: suspend (Profile) -> Unit) = viewModelScope.launch {
         profiles.activeProfile.first()?.let { block(it) }

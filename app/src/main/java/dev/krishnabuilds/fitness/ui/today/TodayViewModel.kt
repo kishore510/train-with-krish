@@ -146,4 +146,4 @@ class TodayViewModel @Inject constructor(
 }
 
 /** What Today and the Meals list need to schedule a meal. */
-fun MealEntity.toPlanned() = PlannedMeal(id, slot, name, kcal, proteinG.roundToInt(), eaten, section?.at, section?.label)
+fun MealEntity.toPlanned() = PlannedMeal(id, slot, displayName, kcal, proteinG.roundToInt(), eaten, section?.at, section?.label)

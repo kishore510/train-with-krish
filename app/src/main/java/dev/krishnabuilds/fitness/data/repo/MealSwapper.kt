@@ -48,8 +48,8 @@ class MealSwapper @Inject constructor(
         scope.launch {
             val event = try {
                 val row = meals.mealNow(mealId) ?: error("That meal is gone")
-                // Changing a nutritionist's plan with AI is planned for a later phase.
-                check(!row.fromNutritionist) { "This meal is from your nutritionist's plan; edit the plan instead." }
+                // A nutritionist's section is swapped by NutritionistAiService, which keeps its numbers.
+                check(!row.fromNutritionist) { "This meal is from your nutritionist's plan; swap it from Meals." }
                 val profile = profiles.get(row.profileId) ?: error("That profile is gone")
                 val others = meals.dayNow(row.profileId, row.day).filter { it.id != mealId }.map { it.toMeal() }
                 val meal = generator.swapMeal(profile.mealPlanInput(LocalDate.now(clock)).withInstructions(instructions.get(profile.id)), row.day, row.toMeal(), others, hint, fridge)

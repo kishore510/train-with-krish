@@ -64,7 +64,13 @@ import dev.krishnabuilds.fitness.data.db.CustomFood
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.TemplateItem
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlan
+import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
+import dev.krishnabuilds.fitness.data.repo.NutriAiState
+import dev.krishnabuilds.fitness.data.repo.NutriProposal
+import dev.krishnabuilds.fitness.data.repo.NutriTask
+import dev.krishnabuilds.fitness.data.repo.NutritionistAiService
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
+import dev.krishnabuilds.fitness.data.repo.profileId
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.nutritionist.Food
@@ -95,6 +101,9 @@ data class PlanEditorState(
     val plan: NutritionistPlan? = null,
     val profileTargets: Targets? = null,
     val customFoods: List<Food> = emptyList(),
+    val aiReady: Boolean = false,
+    /** Reading a pasted plan: working, lines to review, or a problem. */
+    val nutriAi: NutriAiState = NutriAiState.Idle,
 ) {
     val active: Boolean get() = plan?.template?.active == true
 }
@@ -104,14 +113,22 @@ data class PlanEditorState(
 class NutritionistPlanViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val repo: NutritionistPlanRepository,
+    private val nutriAi: NutritionistAiService,
+    ai: AiSettingsStore,
     private val clock: Clock,
 ) : ViewModel() {
     val state: StateFlow<PlanEditorState> = profiles.activeProfile.flatMapLatest { p ->
         if (p == null) return@flatMapLatest flowOf(PlanEditorState(loaded = true))
-        combine(repo.plan(p.id), repo.customFoods) { plan, custom ->
-            PlanEditorState(true, p, plan, p.targets(LocalDate.now(clock)), custom)
+        combine(repo.plan(p.id), repo.customFoods, ai.config, nutriAi.state) { plan, custom, cfg, n ->
+            val mine = n.takeIf { it.profileId == p.id && (it as? NutriAiState.Working)?.task != NutriTask.SWAP } ?: NutriAiState.Idle
+            PlanEditorState(true, p, plan, p.targets(LocalDate.now(clock)), custom, cfg.ready, mine)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanEditorState())
+
+    fun readPlan(text: String) = withProfile { nutriAi.readPlan(it, text) }
+    fun acceptImport(picked: Set<Int>, replace: Boolean, useGoals: Boolean) = nutriAi.acceptImport(picked, replace, useGoals)
+    fun dismissAi() = nutriAi.dismiss()
+    fun cancelAi() = nutriAi.cancel()
 
     fun save(item: TemplateItem, saveAsFood: Food?) = withProfile { id ->
         repo.saveItem(id, item)
@@ -147,6 +164,8 @@ fun NutritionistPlanScreen(onBack: () -> Unit, viewModel: NutritionistPlanViewMo
                 s, Modifier.padding(padding),
                 onSave = viewModel::save, onDelete = viewModel::delete, onMove = viewModel::move,
                 onActive = viewModel::setActive, onGoals = viewModel::saveGoals,
+                onReadPlan = viewModel::readPlan, onAcceptImport = viewModel::acceptImport,
+                onDismissAi = viewModel::dismissAi, onCancelAi = viewModel::cancelAi,
             )
         }
     }
@@ -164,8 +183,13 @@ internal fun NutritionistPlanContent(
     onMove: (TemplateItem, Int) -> Unit = { _, _ -> },
     onActive: (Boolean) -> Unit = {},
     onGoals: (Int?, Int?, Int?, Int?) -> Unit = { _, _, _, _ -> },
+    onReadPlan: (String) -> Unit = {},
+    onAcceptImport: (Set<Int>, Boolean, Boolean) -> Unit = { _, _, _ -> },
+    onDismissAi: () -> Unit = {},
+    onCancelAi: () -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Editing?>(null) }
+    var pasting by rememberSaveable { mutableStateOf(false) }
     val items = s.plan?.items.orEmpty()
     LazyColumn(
         modifier.fillMaxSize(),
@@ -185,6 +209,12 @@ internal fun NutritionistPlanContent(
                     }
                     Switch(checked = s.active, onCheckedChange = onActive, enabled = items.isNotEmpty())
                 }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PastePlanCard(enabled = s.aiReady && s.nutriAi !is NutriAiState.Working) { pasting = true }
+                NutriAiStatusCard(s.nutriAi, onCancel = onCancelAi, onDismiss = onDismissAi)
             }
         }
         item { GoalsCard(s, onGoals) }
@@ -233,6 +263,15 @@ internal fun NutritionistPlanContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+    if (pasting) {
+        PastePlanSheet(onDismiss = { pasting = false }) { text ->
+            onReadPlan(text)
+            pasting = false
+        }
+    }
+    ((s.nutriAi as? NutriAiState.Ready)?.proposal as? NutriProposal.Import)?.let { p ->
+        ImportReviewSheet(p, hasItems = items.isNotEmpty(), onSave = onAcceptImport, onDiscard = onDismissAi)
     }
     editing?.let { e ->
         ItemSheet(
