@@ -1,4 +1,4 @@
-# Setting up meal-plan AI
+# Setting up the AI (meal and workout plans)
 
 Plans are written by Claude through a small proxy on Cloudflare Workers (`worker/`).
 The phone never holds the Anthropic key: it holds only its own random token, and the
@@ -52,9 +52,13 @@ or uploaded. To revoke a phone, remove its hash from the secret and re-run the w
 - Each phone gets 30 requests an hour and 150 a day (`worker/wrangler.toml`). A week
   plan uses 1–3 requests, because rejected days are retried; a swap uses 1–3.
 - A week plan is roughly 15–25k output tokens on `claude-opus-5-5`.
-- What's sent: calorie and macro targets, diet type, exclusions (with synonyms),
-  allergies, cook-time limit, cuisines and the profile's health notes. Never names,
-  ages or logs. The proxy stores nothing apart from request counters.
+- What's sent for meals: calorie and macro targets, diet type, exclusions (with
+  synonyms), allergies, cook-time limit, cuisines and the profile's health notes.
+- What's sent for workouts: goal, training days and minutes, equipment, areas to
+  protect, health notes, the list of allowed exercise ids, and a one-line summary
+  per move of the sets logged in the last 28 days (e.g. "db_goblet_squat on
+  2026-11-24: 3 sets, best 10 reps at 14 kg"), so the plan can progress.
+- Never names or ages. The proxy stores nothing apart from request counters.
 
 ## Troubleshooting
 
@@ -64,3 +68,5 @@ or uploaded. To revoke a phone, remove its hash from the secret and re-run the w
 | "Plan limit reached" | Wait for the time it shows. |
 | "No connection to the AI proxy" | Check the URL and that the phone is online. |
 | A day shows "isn't planned yet" | Its meals failed the diet checks three times. Tap **Generate this day**. |
+| "sessions didn't pass the checks" | Those days became rest days. Tap **Start a fresh week from today** to retry. |
+| Workouts don't appear after an app update | The Worker must be redeployed so it knows the workout endpoints; merging to `main` does this. |

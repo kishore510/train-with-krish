@@ -225,12 +225,12 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.blockItems(title: String, kind: ExerciseKind, items: List<ExerciseItem>, library: Map<String, Exercise>) {
-    if (items.isEmpty()) return
+private fun androidx.compose.foundation.lazy.LazyListScope.blockItems(title: String, kind: ExerciseKind, moves: List<ExerciseItem>, library: Map<String, Exercise>) {
+    if (moves.isEmpty()) return
     item(key = "h-$kind") {
         Text(title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
-    items.forEachIndexed { i, item -> item(key = "$kind-$i") { ExerciseCard(item, library[item.exerciseId]) } }
+    moves.forEachIndexed { i, move -> item(key = "$kind-$i") { ExerciseCard(move, library[move.exerciseId]) } }
 }
 
 @Composable

@@ -222,7 +222,7 @@ private fun RepsSet(s: PlayerUiState.Ready, step: Step, actions: PlayerActions) 
     val target = SessionTiming.repsUpper(item.reps) ?: 10
     var reps by rememberSaveable(step.key) { mutableIntStateOf(target) }
     val increment = if (exercise?.equipment?.contains(Equipment.BARBELL) == true) 2.5 else 1.0
-    var weight by rememberSaveable(step.key) { mutableStateOf(s.weights[item.exerciseId] ?: 0.0) }
+    var weight by rememberSaveable(step.key, s.weights[item.exerciseId]) { mutableStateOf(s.weights[item.exerciseId] ?: 0.0) }
     var rpe by rememberSaveable(step.key) { mutableStateOf(item.targetRpe) }
 
     SectionCard {
