@@ -480,17 +480,34 @@ private fun ExerciseCard(item: ExerciseItem, exercise: Exercise?) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(exercise?.name ?: item.exerciseId, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                exercise?.muscleGroups?.firstOrNull()?.let { MuscleTag(it) }
+                if (exercise != null && !open) {
+                    FigureTile(exercise.motion, animate = false, modifier = Modifier.size(56.dp))
+                    Spacer(Modifier.width(14.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(exercise?.name ?: item.exerciseId, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        exercise?.muscleGroups?.firstOrNull()?.let { MuscleTag(it) }
+                    }
+                    Text(dose(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Text(dose(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (open) {
+                exercise?.let { FigureTile(it.motion, animate = true, modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp), label = "${it.name}, animated") }
                 exercise?.cue?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (item.notes.isNotBlank()) Text(item.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** The figure on a soft tinted tile. */
+@Composable
+internal fun FigureTile(motion: dev.krishnabuilds.fitness.domain.exercise.Motion, animate: Boolean, modifier: Modifier = Modifier, label: String? = null) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = modifier) {
+        Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) { ExerciseFigure(motion, animate = animate, label = label) }
     }
 }
 

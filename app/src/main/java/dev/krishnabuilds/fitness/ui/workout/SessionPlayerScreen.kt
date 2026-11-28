@@ -191,6 +191,7 @@ private fun SetPanel(s: PlayerUiState.Ready, step: Step, actions: PlayerActions)
         color = MaterialTheme.colorScheme.primary,
     )
     Text(exercise?.name ?: item.exerciseId, style = MaterialTheme.typography.headlineLarge)
+    exercise?.let { FigureTile(it.motion, animate = true, modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp), label = "${it.name}, animated") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { exercise?.muscleGroups?.take(3)?.forEach { MuscleTag(it) } }
     Text(dose(item), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     exercise?.cue?.let { SectionCard { Text(it, style = MaterialTheme.typography.bodyLarge) } }
@@ -326,9 +327,15 @@ private fun RestPanel(s: PlayerUiState.Ready, actions: PlayerActions) {
     }
     s.step?.let { next ->
         SectionCard {
-            Text("UP NEXT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(s.library[next.item.exerciseId]?.name ?: next.item.exerciseId, style = MaterialTheme.typography.titleLarge)
-            Text("Set ${next.setIndex + 1} of ${next.item.sets} · ${dose(next.item)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                s.library[next.item.exerciseId]?.let { FigureTile(it.motion, animate = true, modifier = Modifier.size(80.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("UP NEXT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(s.library[next.item.exerciseId]?.name ?: next.item.exerciseId, style = MaterialTheme.typography.titleLarge)
+                    Text("Set ${next.setIndex + 1} of ${next.item.sets} · ${dose(next.item)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

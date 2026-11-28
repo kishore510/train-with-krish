@@ -44,6 +44,13 @@ class ExerciseLibraryTest {
         }
     }
 
+    @Test fun `every move names its figure, and every figure is used`() {
+        val file = listOf("src/main/assets/${ExerciseLibrary.ASSET}", "app/src/main/assets/${ExerciseLibrary.ASSET}").map(::File).first { it.exists() }
+        val raw = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()) as kotlinx.serialization.json.JsonArray
+        raw.forEach { assertThat((it as kotlinx.serialization.json.JsonObject).keys).contains("motion") }
+        assertThat(library.all.map { it.motion }.toSet()).containsExactlyElementsIn(Motion.entries)
+    }
+
     @Test fun `equipment and limitations filter the list`() {
         val bodyweight = library.availableFor(emptySet(), emptySet()).map { it.id }
         assertThat(bodyweight).contains("pushup")
