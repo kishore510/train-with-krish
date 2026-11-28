@@ -1,0 +1,83 @@
+package dev.krishnabuilds.fitness.data.db
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Builds a database exactly as an older version left it, from that version's
+ * exported schema (app/schemas), then opens it with the current Room database.
+ * Room compares every table, column, index and foreign key with the current schema
+ * on open and throws if a migration got anything wrong.
+ */
+@RunWith(RobolectricTestRunner::class)
+class MigrationTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val name = "migration-test.db"
+
+    private fun schemaFile(version: Int): File =
+        listOf("schemas", "app/schemas").map { File(it, "${AppDatabase::class.java.name}/$version.json") }.first { it.exists() }
+
+    /** Creates [name] at [version] from the exported JSON, the way Room would have. */
+    private fun createAt(version: Int, seed: SQLiteDatabase.() -> Unit) {
+        context.deleteDatabase(name)
+        val db = Json.parseToJsonElement(schemaFile(version).readText()).jsonObject.getValue("database").jsonObject
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { sql ->
+            db.getValue("entities").jsonArray.forEach { e ->
+                val table = e.jsonObject.getValue("tableName").jsonPrimitive.content
+                sql.execSQL(e.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    sql.execSQL(i.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            db.getValue("setupQueries").jsonArray.forEach { sql.execSQL(it.jsonPrimitive.content) }
+            sql.version = version
+            sql.seed()
+        }
+    }
+
+    private fun openCurrent(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
+        .addMigrations(*AppDatabase.MIGRATIONS)
+        .allowMainThreadQueries()
+        .build()
+
+    @Test fun `1 to 2 keeps profiles, water and journal, and adds meal tables`() = runTest {
+        createAt(1) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0)",
+            )
+            execSQL("INSERT INTO water_logs (profileId, amountMl, loggedAt, day) VALUES (1, 250, 0, 20000)")
+        }
+        val db = openCurrent()
+        try {
+            // The first query opens the database, which runs the migration and validates the schema.
+            assertThat(db.profileDao().get(1)?.name).isEqualTo("A")
+            assertThat(db.waterDao().observeTotal(1, LocalDate.ofEpochDay(20000)).first()).isEqualTo(250)
+            assertThat(db.mealDao().observeLatestPlan(1).first()).isNull()
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun `every version step has a migration and an exported schema`() {
+        val covered = AppDatabase.MIGRATIONS.map { it.startVersion to it.endVersion }
+        assertThat(covered).containsExactlyElementsIn((1 until AppDatabase.VERSION).map { it to it + 1 })
+        (1..AppDatabase.VERSION).forEach { assertThat(schemaFile(it).exists()).isTrue() }
+    }
+}

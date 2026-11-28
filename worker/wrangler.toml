@@ -1,0 +1,18 @@
+# Cloudflare Worker: the app's only door to Claude. Deployed by
+# .github/workflows/worker.yml. Secrets (never in this file):
+#   ANTHROPIC_API_KEY    the Anthropic API key
+#   USER_TOKEN_HASHES    comma-separated SHA-256 hex hashes of the app tokens
+name = "fitness-ai-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# The deploy workflow fills in the id (it creates the namespace on first deploy).
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "RATE_LIMIT_KV_ID"
+
+[vars]
+LIMIT_PER_HOUR = "30"
+LIMIT_PER_DAY = "150"

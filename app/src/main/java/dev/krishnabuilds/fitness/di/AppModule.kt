@@ -6,15 +6,25 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import androidx.work.WorkManager
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.krishnabuilds.fitness.ai.HttpPlanClient
+import dev.krishnabuilds.fitness.ai.MealPlanGenerator
+import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.data.db.JournalDao
+import dev.krishnabuilds.fitness.data.db.MealDao
 import dev.krishnabuilds.fitness.data.db.ProfileDao
 import dev.krishnabuilds.fitness.data.db.WaterDao
+import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
+import dev.krishnabuilds.fitness.data.prefs.KeystoreTokenCipher
+import dev.krishnabuilds.fitness.data.prefs.TokenCipher
+import kotlinx.coroutines.Dispatchers
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -31,6 +41,14 @@ object AppModule {
     @Provides fun profileDao(db: AppDatabase): ProfileDao = db.profileDao()
     @Provides fun waterDao(db: AppDatabase): WaterDao = db.waterDao()
     @Provides fun journalDao(db: AppDatabase): JournalDao = db.journalDao()
+    @Provides fun mealDao(db: AppDatabase): MealDao = db.mealDao()
+
+    @Provides @Singleton
+    fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
+
+    @Provides fun mealPlanGenerator(client: PlanClient): MealPlanGenerator = MealPlanGenerator(client)
+
+    @Provides fun workManager(@ApplicationContext context: Context): WorkManager = WorkManager.getInstance(context)
 
     @Provides @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
@@ -39,4 +57,10 @@ object AppModule {
     /** Injected so tests can pin "now". */
     @Provides @Singleton
     fun clock(): Clock = Clock.systemDefaultZone()
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class BindingsModule {
+    @Binds abstract fun tokenCipher(impl: KeystoreTokenCipher): TokenCipher
 }

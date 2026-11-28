@@ -105,9 +105,9 @@ effective exclusion list is `implied ∪ exclusions ∪ allergies ∪ custom`.
 sleepHours?, weightKg?, note. Several entries per day are allowed. Trends aggregate them.
 
 Later phases:
-- **meal_plans** (id, profileId, weekStart, createdAt, source=LLM, targetsJson)
-- **meals** (id, planId, day, slot BREAKFAST/LUNCH/DINNER/SNACK, name, kcal, protein, carbs, fat, fibre, cookMinutes, ingredientsJson (each item with grams, kcal and P/C/F), stepsJson, eatenAt?, note)
-- **grocery_items** (derived from the plan's ingredients; checked state is stored)
+- **meal_plans** (v2): id, profileId, startDate, endDate, createdAt, dailyKcal, dailyProteinG
+- **meals** (v2): id, planId, profileId, day, position, slot, name, cuisine, kcal, P/C/F, fibre, cookMinutes, servings, ingredients/steps/tags (JSON), eatenAt?, note
+- **grocery_checks** (v2): profileId, itemKey, checkedAt. The list itself is derived from the plan's ingredients; only ticks are stored
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (profileId, type WATER/MEAL/WORKOUT/JOURNAL, schedule, enabled)
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
@@ -316,12 +316,12 @@ weight per week).
   `keystore.properties` and `local.properties` are git-ignored.
 
 ## 8. Phases
-1. **Foundation** *(this PR)*: Gradle and Hilt setup, "Energy" theme, 5-tab nav,
+1. **Foundation** *(done)*: Gradle and Hilt setup, "Energy" theme, 5-tab nav,
    CI with signing and retention, Room v1 (profiles, water, journal), structured
    profile editor and switcher, exclusion catalogue and checker, plan schemas and
    strict validator (with unit tests), Today shell: calorie and macro rings
    (targets), next-up hero, working water ring, workout card, quick journal.
-2. **Meal plans**: Worker proxy, PlanClient, weekly plan generation, swap, mark
+2. **Meal plans** *(done; setup in docs/AI_SETUP.md)*: Worker proxy, PlanClient, weekly plan generation, swap, mark
    eaten, recipe view, grocery list.
 3. **Workouts**: exercise library (~100), plan generation, session player
    (warm-up → main → cool-down), rest timer, set and weight logging.

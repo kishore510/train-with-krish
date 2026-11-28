@@ -6,11 +6,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.data.db.JournalEntry
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.JournalRepository
+import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUp
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
+import dev.krishnabuilds.fitness.domain.today.PlannedMeal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +33,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 sealed interface TodayUiState {
     data object Loading : TodayUiState
@@ -44,12 +47,15 @@ sealed interface TodayUiState {
         val nextUp: NextUp,
         val streakDays: Int,
         val todayEntries: List<JournalEntry>,
+        val eaten: Eaten = Eaten(),
+        val hasPlanToday: Boolean = false,
     ) : TodayUiState
 }
 
 sealed interface TodayEvent {
     data class WaterAdded(val logId: Long, val amountMl: Int) : TodayEvent
     data object JournalSaved : TodayEvent
+    data class MealEaten(val mealId: Long) : TodayEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,6 +64,7 @@ class TodayViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val water: WaterRepository,
     private val journal: JournalRepository,
+    private val meals: MealRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -81,17 +88,21 @@ class TodayViewModel @Inject constructor(
             journal.entriesFor(profile.id, day),
             journal.streak(profile.id, day),
             nowFlow,
-        ) { waterMl, entries, streak, now ->
+            meals.mealsOn(profile.id, day),
+        ) { waterMl, entries, streak, now, todayMeals ->
             val targets = profile.targets(day)
+            val planned = todayMeals.map { PlannedMeal(it.id, it.slot, it.name, it.kcal, it.proteinG.roundToInt(), it.eaten) }
             TodayUiState.Ready(
                 profile = profile,
                 profiles = all,
                 now = now,
                 targets = targets,
                 waterMl = waterMl,
-                nextUp = NextUpRules.compute(now.toLocalTime(), waterMl, targets.waterMl, entries.isNotEmpty(), profile.diet.mealsPerDay),
+                nextUp = NextUpRules.compute(now.toLocalTime(), waterMl, targets.waterMl, entries.isNotEmpty(), profile.diet.mealsPerDay, planned),
                 streakDays = streak,
                 todayEntries = entries,
+                eaten = Eaten.of(todayMeals.filter { it.eaten }),
+                hasPlanToday = todayMeals.isNotEmpty(),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState.Loading)
@@ -110,6 +121,13 @@ class TodayViewModel @Inject constructor(
         )
         _events.emit(TodayEvent.JournalSaved)
     }
+
+    fun markEaten(mealId: Long) = viewModelScope.launch {
+        meals.setEaten(mealId, true)
+        _events.emit(TodayEvent.MealEaten(mealId))
+    }
+
+    fun undoEaten(mealId: Long) = viewModelScope.launch { meals.setEaten(mealId, false) }
 
     fun switchProfile(id: Long) = viewModelScope.launch { profiles.setActive(id) }
 

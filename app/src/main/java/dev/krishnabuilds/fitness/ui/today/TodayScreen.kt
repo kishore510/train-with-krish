@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -72,6 +74,7 @@ import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun TodayScreen(
@@ -79,6 +82,8 @@ fun TodayScreen(
     onCreateProfile: () -> Unit,
     onOpenJournal: () -> Unit,
     onOpenWorkout: () -> Unit,
+    onOpenMeals: () -> Unit = {},
+    onOpenMeal: (Long) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,6 +97,10 @@ fun TodayScreen(
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoWater(event.logId)
                 }
                 TodayEvent.JournalSaved -> snackbar.showSnackbar("Logged. Nice one.", duration = SnackbarDuration.Short)
+                is TodayEvent.MealEaten -> {
+                    val result = snackbar.showSnackbar("Marked as eaten", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoEaten(event.mealId)
+                }
             }
         }
     }
@@ -110,6 +119,9 @@ fun TodayScreen(
                     createProfile = onCreateProfile,
                     openJournal = onOpenJournal,
                     openWorkout = onOpenWorkout,
+                    openMeals = onOpenMeals,
+                    openMeal = onOpenMeal,
+                    markEaten = viewModel::markEaten,
                 ),
             )
         }
@@ -141,6 +153,9 @@ class TodayActions(
     val createProfile: () -> Unit = {},
     val openJournal: () -> Unit = {},
     val openWorkout: () -> Unit = {},
+    val openMeals: () -> Unit = {},
+    val openMeal: (Long) -> Unit = {},
+    val markEaten: (Long) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,9 +169,19 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Header(s, onSwitch = { showSwitcher = true }) }
-        item { NutritionRings(s.targets) }
+        item { NutritionRings(s.targets, s.eaten) }
         if (s.profile.needsCaution) item { CautionNote() }
-        item { NextUpCard(s.nextUp, onWater = actions.addWater, onJournal = actions.openJournal) }
+        item {
+            NextUpCard(
+                s.nextUp,
+                hasPlanToday = s.hasPlanToday,
+                onWater = actions.addWater,
+                onJournal = actions.openJournal,
+                onEaten = actions.markEaten,
+                onOpenMeals = actions.openMeals,
+                onOpenMeal = actions.openMeal,
+            )
+        }
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
         item { WorkoutCard(s.profile, actions.openWorkout) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
@@ -204,7 +229,7 @@ private fun Header(s: TodayUiState.Ready, onSwitch: () -> Unit) {
 }
 
 /** Calories as a big multi-colour ring, with protein, carbs and fat beside it. Eaten
- *  amounts come from the meal plan (phase 2); until then they show 0 of target. */
+ *  amounts are the plan's meals marked eaten today. */
 @Composable
 private fun NutritionRings(t: dev.krishnabuilds.fitness.domain.nutrition.Targets, eaten: Eaten = Eaten()) {
     val c = AppTheme.colors
@@ -235,7 +260,16 @@ private fun NutritionRings(t: dev.krishnabuilds.fitness.domain.nutrition.Targets
     }
 }
 
-data class Eaten(val kcal: Int = 0, val proteinG: Int = 0, val carbsG: Int = 0, val fatG: Int = 0)
+data class Eaten(val kcal: Int = 0, val proteinG: Int = 0, val carbsG: Int = 0, val fatG: Int = 0) {
+    companion object {
+        fun of(meals: List<dev.krishnabuilds.fitness.data.db.MealEntity>) = Eaten(
+            kcal = meals.sumOf { it.kcal },
+            proteinG = meals.sumOf { it.proteinG }.roundToInt(),
+            carbsG = meals.sumOf { it.carbsG }.roundToInt(),
+            fatG = meals.sumOf { it.fatG }.roundToInt(),
+        )
+    }
+}
 
 @Composable
 private fun MacroRow(label: String, eaten: Int, target: Int, color: androidx.compose.ui.graphics.Color) {
@@ -286,14 +320,26 @@ private fun greeting(now: LocalDateTime): String = when (now.hour) {
 }
 
 @Composable
-private fun NextUpCard(next: NextUp, onWater: () -> Unit, onJournal: () -> Unit) {
+private fun NextUpCard(
+    next: NextUp,
+    hasPlanToday: Boolean,
+    onWater: () -> Unit,
+    onJournal: () -> Unit,
+    onEaten: (Long) -> Unit,
+    onOpenMeals: () -> Unit,
+    onOpenMeal: (Long) -> Unit,
+) {
     val (eyebrow, title, body) = when (next) {
         is NextUp.Water -> Triple("Next up", "Have a glass of water", "You're about ${roundToGlass(next.behindMl)} ml behind your pace for today.")
-        is NextUp.Meal -> Triple(
-            "Next up · ${next.at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))}",
-            next.slot.label,
-            "Your meal plan arrives in the next update. For now, aim for a protein source in every meal.",
-        )
+        is NextUp.Meal -> {
+            val time = next.at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
+            val p = next.planned
+            when {
+                p != null -> Triple("${next.slot.label} · $time", p.name, "${p.kcal} kcal · ${p.proteinG} g protein")
+                hasPlanToday -> Triple("Next up · $time", next.slot.label, "Nothing planned for this slot today. Swap or add a meal from the Meals tab.")
+                else -> Triple("Next up · $time", next.slot.label, "Plan your week and the dish shows up here, ready to tick off.")
+            }
+        }
         NextUp.Journal -> Triple("Before bed", "How was today?", "Thirty seconds: mood, energy, one line.")
         NextUp.WindDown -> Triple("Wind down", "All done for today", "Lights out on time is the cheapest recovery there is.")
     }
@@ -313,6 +359,29 @@ private fun NextUpCard(next: NextUp, onWater: () -> Unit, onJournal: () -> Unit)
                 is NextUp.Water -> {
                     Spacer(Modifier.height(4.dp))
                     Button(onClick = onWater, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) { Text("+250 ml", style = MaterialTheme.typography.titleMedium) }
+                }
+                is NextUp.Meal -> {
+                    Spacer(Modifier.height(4.dp))
+                    val p = next.planned
+                    if (p != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { onEaten(p.id) }, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {
+                                Icon(Icons.Outlined.Check, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Eaten", style = MaterialTheme.typography.titleMedium)
+                            }
+                            OutlinedButton(
+                                onClick = { onOpenMeal(p.id) },
+                                modifier = Modifier.heightIn(min = TapTarget),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+                            ) { Text("Recipe", style = MaterialTheme.typography.titleMedium) }
+                        }
+                    } else {
+                        Button(onClick = onOpenMeals, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {
+                            Text(if (hasPlanToday) "Open meals" else "Plan my meals", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
                 NextUp.Journal -> {
                     Spacer(Modifier.height(4.dp))

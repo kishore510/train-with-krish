@@ -1,0 +1,314 @@
+package dev.krishnabuilds.fitness.ui.meals
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.krishnabuilds.fitness.ai.SwapHint
+import dev.krishnabuilds.fitness.data.db.MealEntity
+import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
+import dev.krishnabuilds.fitness.data.repo.MealRepository
+import dev.krishnabuilds.fitness.data.repo.MealSwapper
+import dev.krishnabuilds.fitness.domain.plan.formatQuantity
+import dev.krishnabuilds.fitness.ui.components.SectionCard
+import dev.krishnabuilds.fitness.ui.components.TapTarget
+import dev.krishnabuilds.fitness.ui.nav.MealDetailRoute
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.inject.Inject
+import kotlin.math.roundToInt
+
+data class MealDetailState(val meal: MealEntity? = null, val loaded: Boolean = false, val swapping: Boolean = false, val aiReady: Boolean = false)
+
+@HiltViewModel
+class MealDetailViewModel @Inject constructor(
+    handle: SavedStateHandle,
+    private val meals: MealRepository,
+    private val swapper: MealSwapper,
+    ai: AiSettingsStore,
+) : ViewModel() {
+    private val id = handle.toRoute<MealDetailRoute>().id
+
+    val state: StateFlow<MealDetailState> = combine(meals.meal(id), swapper.inProgress, ai.config) { m, swapping, cfg ->
+        MealDetailState(m, loaded = true, swapping = id in swapping, aiReady = cfg.ready)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealDetailState())
+
+    fun toggleEaten() = viewModelScope.launch { state.value.meal?.let { meals.setEaten(it.id, !it.eaten) } }
+    fun saveNote(note: String) = viewModelScope.launch { meals.setNote(id, note) }
+    fun swap(hint: SwapHint?, fridge: String) = swapper.swap(id, hint, fridge)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MealDetailScreen(onBack: () -> Unit, viewModel: MealDetailViewModel = hiltViewModel()) {
+    val s by viewModel.state.collectAsStateWithLifecycle()
+    var showSwap by remember { mutableStateOf(false) }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(s.meal?.slot?.label ?: "", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        val meal = s.meal
+        when {
+            !s.loaded -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            meal == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text("This meal is no longer in your plan.") }
+            else -> MealDetailContent(
+                meal, s.swapping, s.aiReady, Modifier.padding(padding),
+                onToggleEaten = viewModel::toggleEaten,
+                onSwap = { showSwap = true },
+                onSaveNote = viewModel::saveNote,
+            )
+        }
+    }
+    if (showSwap && s.meal != null) {
+        SwapSheet(s.meal!!, onDismiss = { showSwap = false }) { hint, fridge ->
+            viewModel.swap(hint, fridge)
+            showSwap = false
+        }
+    }
+}
+
+private enum class DetailTab(val label: String) { FOOD("Food"), NUTRITION("Nutrition"), RECIPE("Recipe") }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MealDetailContent(
+    meal: MealEntity,
+    swapping: Boolean,
+    aiReady: Boolean,
+    modifier: Modifier = Modifier,
+    onToggleEaten: () -> Unit = {},
+    onSwap: () -> Unit = {},
+    onSaveNote: (String) -> Unit = {},
+) {
+    var tab by rememberSaveable { mutableStateOf(DetailTab.FOOD) }
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DishBadge(meal.name, meal.slot, size = 84.dp)
+                Text(meal.name, style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    meal.day.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.getDefault())),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOfNotNull("${meal.kcal} kcal", "${meal.cookMinutes} min", meal.cuisine, if (meal.servings > 1) "${meal.servings} servings" else null) + meal.tags.take(3))
+                        .forEach { Pill(it) }
+                }
+            }
+        }
+        item {
+            if (swapping) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Finding a swap that fits your rules…", style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = onToggleEaten,
+                        modifier = Modifier.weight(1f).heightIn(min = TapTarget),
+                        colors = if (meal.eaten) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+                    ) {
+                        Icon(Icons.Outlined.Check, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.titleMedium)
+                    }
+                    OutlinedButton(onClick = onSwap, enabled = aiReady, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                        Icon(Icons.Outlined.SwapHoriz, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Swap", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+        item {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                DetailTab.entries.forEachIndexed { i, t ->
+                    SegmentedButton(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        shape = SegmentedButtonDefaults.itemShape(i, DetailTab.entries.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(t.label) }
+                }
+            }
+        }
+        item {
+            when (tab) {
+                DetailTab.FOOD -> FoodView(meal)
+                DetailTab.NUTRITION -> NutritionView(meal)
+                DetailTab.RECIPE -> RecipeView(meal)
+            }
+        }
+        item { NoteCard(meal, onSaveNote) }
+    }
+}
+
+@Composable
+private fun Pill(text: String) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+private fun FoodView(meal: MealEntity) {
+    SectionCard(title = "Ingredients") {
+        meal.ingredients.forEachIndexed { i, ing ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(ing.name.replaceFirstChar { it.titlecase(Locale.getDefault()) }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(formatQuantity(ing.quantity, ing.unit), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (meal.servings > 1) {
+            Text("Makes ${meal.servings} servings; the calories are for one.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun NutritionView(meal: MealEntity) {
+    val (protein, carbs, fat) = macroColors()
+    val fromMacros = (4 * meal.proteinG + 4 * meal.carbsG + 9 * meal.fatG).coerceAtLeast(1.0)
+    fun pct(kcal: Double) = (kcal / fromMacros * 100).roundToInt()
+    SectionCard(title = "Nutrition") {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("${meal.kcal}", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.width(6.dp))
+            Text("kcal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        MacroShare("Protein", meal.proteinG, pct(4 * meal.proteinG), protein)
+        MacroShare("Carbs", meal.carbsG, pct(4 * meal.carbsG), carbs)
+        MacroShare("Fat", meal.fatG, pct(9 * meal.fatG), fat)
+        meal.fiberG?.let {
+            Text("Fibre ${it.roundToInt()} g", style = MaterialTheme.typography.bodyMedium)
+        }
+        Text(
+            "Estimates from the plan, checked so the macros add up to the calories.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun MacroShare(label: String, grams: Double, percent: Int, color: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).padding(0.dp)) {
+            Surface(shape = CircleShape, color = color, modifier = Modifier.fillMaxSize()) {}
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            MacroBar("$label · ${grams.roundToInt()} g", percent, 100, "% of kcal", color)
+        }
+    }
+}
+
+@Composable
+private fun RecipeView(meal: MealEntity) {
+    SectionCard(title = "Steps") {
+        meal.steps.forEachIndexed { i, step ->
+            Row(verticalAlignment = Alignment.Top) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(32.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(step, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteCard(meal: MealEntity, onSave: (String) -> Unit) {
+    var note by rememberSaveable(meal.id) { mutableStateOf(meal.note) }
+    LaunchedEffect(meal.note) { if (note.isBlank()) note = meal.note }
+    SectionCard(title = "Notes") {
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it.take(500) },
+            placeholder = { Text("Less chilli next time, double the spinach…") },
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && note != meal.note) onSave(note) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            shape = MaterialTheme.shapes.medium,
+            minLines = 2,
+        )
+        if (note.trim() != meal.note) {
+            Button(onClick = { onSave(note) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Save note") }
+        }
+    }
+}

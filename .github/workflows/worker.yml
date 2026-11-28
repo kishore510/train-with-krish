@@ -1,0 +1,107 @@
+# Test and deploy the AI proxy (Cloudflare Worker in worker/).
+#
+#   pull request → typecheck + tests
+#   push to main / manual run → typecheck + tests → deploy (only once the
+#                                 Cloudflare secret exists; see docs/AI_SETUP.md)
+#
+# Repository secrets used (never committed):
+#   CLOUDFLARE_API_TOKEN   token with "Edit Cloudflare Workers" permissions
+#   CLOUDFLARE_ACCOUNT_ID  optional; needed only if the token sees several accounts
+#   ANTHROPIC_API_KEY      pushed to the Worker as a Worker secret
+#   USER_TOKEN_HASHES      comma-separated hashes shown in the app (Settings → AI)
+
+name: AI proxy
+
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", "app/src/main/assets/schemas/**", ".github/workflows/worker.yml"]
+  pull_request:
+    paths: ["worker/**", "app/src/main/assets/schemas/**", ".github/workflows/worker.yml"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false # never cut a deploy off halfway
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: Test & deploy worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      IS_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      KV_TITLE: fitness-ai-rate-limit
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Check for Cloudflare secret
+        id: cf
+        run: |
+          if [ "$IS_MAIN" = "true" ] && [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            if [ "$IS_MAIN" = "true" ]; then
+              echo "::warning title=Worker not deployed::Add the CLOUDFLARE_API_TOKEN secret to deploy the AI proxy. See docs/AI_SETUP.md."
+            fi
+          fi
+
+      # The rate-limit store: found by title, created on the first deploy.
+      - name: Find or create the KV namespace
+        if: steps.cf.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          find_id() { npx wrangler kv namespace list | jq -r --arg t "$KV_TITLE" '.[] | select(.title == $t) | .id' | head -n 1; }
+          ID="$(find_id)"
+          if [ -z "$ID" ]; then
+            npx wrangler kv namespace create "$KV_TITLE" > /dev/null
+            ID="$(find_id)"
+          fi
+          [ -n "$ID" ] || { echo "::error::Could not create the KV namespace"; exit 1; }
+          sed -i "s/RATE_LIMIT_KV_ID/$ID/" wrangler.toml
+
+      - name: Deploy
+        if: steps.cf.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          npx wrangler deploy | tee "$RUNNER_TEMP/deploy.log"
+          URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)"
+          {
+            echo "### AI proxy deployed"
+            [ -n "$URL" ] && echo "Proxy URL: \`$URL\` (enter it in the app under Profiles → AI, or set the repository variable AI_PROXY_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update Worker secrets
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          USER_TOKEN_HASHES: ${{ secrets.USER_TOKEN_HASHES }}
+        run: |
+          set -euo pipefail
+          for name in ANTHROPIC_API_KEY USER_TOKEN_HASHES; do
+            if [ -n "${!name}" ]; then
+              printf '%s' "${!name}" | npx wrangler secret put "$name" > /dev/null
+              echo "Updated $name"
+            else
+              echo "::warning title=$name missing::Add the $name repository secret, then re-run this workflow."
+            fi
+          done

@@ -34,6 +34,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
+import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
+import dev.krishnabuilds.fitness.ui.meals.MealDetailScreen
 import dev.krishnabuilds.fitness.ui.meals.MealsScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
@@ -68,6 +70,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 
     val openProfiles = { goTopLevel(ProfilesRoute) }
     val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
+    val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
 
     Scaffold(
         bottomBar = {
@@ -112,9 +115,15 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onCreateProfile = { editProfile(0L) },
                     onOpenJournal = { goTopLevel(JournalRoute) },
                     onOpenWorkout = { goTopLevel(WorkoutRoute) },
+                    onOpenMeals = { goTopLevel(MealsRoute) },
+                    onOpenMeal = openMeal,
                 )
             }
-            composable<MealsRoute> { MealsScreen() }
+            composable<MealsRoute> {
+                MealsScreen(onOpenMeal = openMeal, onOpenGroceries = { navController.navigate(GroceryRoute) }, onOpenSettings = openProfiles)
+            }
+            composable<MealDetailRoute> { MealDetailScreen(onBack = { navController.popBackStack() }) }
+            composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
             composable<WorkoutRoute> { WorkoutScreen() }
             composable<JournalRoute> { JournalScreen() }
             composable<ProfilesRoute> {
