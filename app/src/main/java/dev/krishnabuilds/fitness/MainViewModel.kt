@@ -16,11 +16,12 @@ data class AppUiState(
     val ready: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentIndex: Int = 0,
+    val fullScreen: Boolean = true,
 )
 
 @HiltViewModel
 class MainViewModel @Inject constructor(settings: SettingsStore, profiles: ProfileRepository) : ViewModel() {
     val state: StateFlow<AppUiState> = combine(settings.settings, profiles.activeProfile) { s, p ->
-        AppUiState(ready = true, themeMode = s.themeMode, accentIndex = p?.colorIndex ?: 0)
+        AppUiState(ready = true, themeMode = s.themeMode, accentIndex = p?.colorIndex ?: 0, fullScreen = s.fullScreen)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 }
