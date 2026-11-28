@@ -1,0 +1,73 @@
+# One-time setup, run by hand from the Actions tab (works from a phone browser).
+#
+# Creates the app's release signing key and stores it ONLY as repository secrets:
+# KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD. The key and password
+# are generated on the runner, masked in logs, never printed, uploaded or committed.
+#
+# It needs a fine-grained personal access token with "Secrets: Read and write" on
+# this repository only, saved as the secret SECRETS_ADMIN_TOKEN (the built-in
+# workflow token cannot write secrets). Delete that token when you're done.
+#
+# It refuses to replace an existing key unless you tick "replace": a new key means
+# the next APK can't install over the current one without uninstalling first.
+
+name: Create signing key
+
+on:
+  workflow_dispatch:
+    inputs:
+      replace:
+        description: "Replace an existing key (phones must uninstall once). Leave unticked."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Create keystore and store it as secrets
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_ADMIN_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=SECRETS_ADMIN_TOKEN missing::Create a fine-grained token with 'Secrets: Read and write' for this repo and save it as the secret SECRETS_ADMIN_TOKEN. See docs/INSTALLING.md."
+            exit 1
+          fi
+          existing="$(gh secret list --json name --jq '.[].name' || true)"
+          if echo "$existing" | grep -qx KEYSTORE_BASE64 && [ "$REPLACE" != "true" ]; then
+            echo "::error title=Key already exists::KEYSTORE_BASE64 is already set. Nothing was changed. Re-run with 'replace' ticked only if you really want a new key."
+            exit 1
+          fi
+
+          umask 077
+          WORK="$(mktemp -d)"
+          PASSWORD="$(openssl rand -base64 33 | tr -dc 'A-Za-z0-9' | head -c 32)"
+          echo "::add-mask::$PASSWORD"
+          ALIAS="release"
+          keytool -genkeypair -noprompt \
+            -keystore "$WORK/release.keystore" -storetype PKCS12 \
+            -alias "$ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$PASSWORD" -keypass "$PASSWORD" \
+            -dname "CN=Fitness app release" > /dev/null 2>&1
+
+          base64 -w 0 "$WORK/release.keystore" | gh secret set KEYSTORE_BASE64
+          printf '%s' "$PASSWORD" | gh secret set KEYSTORE_PASSWORD
+          printf '%s' "$PASSWORD" | gh secret set KEY_PASSWORD
+          printf '%s' "$ALIAS" | gh secret set KEY_ALIAS
+
+          # Public fingerprint only, for comparing against future builds.
+          keytool -list -keystore "$WORK/release.keystore" -storepass "$PASSWORD" -alias "$ALIAS" | grep -i "fingerprint" || true
+          rm -rf "$WORK"
+          echo "Done. The four signing secrets are set. Delete the SECRETS_ADMIN_TOKEN secret and the token itself now."
