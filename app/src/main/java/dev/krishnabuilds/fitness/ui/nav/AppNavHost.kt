@@ -1,0 +1,128 @@
+package dev.krishnabuilds.fitness.ui.nav
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import dev.krishnabuilds.fitness.ui.journal.JournalScreen
+import dev.krishnabuilds.fitness.ui.meals.MealsScreen
+import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
+import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
+import dev.krishnabuilds.fitness.ui.today.TodayScreen
+import dev.krishnabuilds.fitness.ui.workout.WorkoutScreen
+import kotlin.reflect.KClass
+
+private data class TopLevel(val route: Any, val routeClass: KClass<*>, val label: String, val icon: ImageVector)
+
+private val TOP_LEVEL = listOf(
+    TopLevel(TodayRoute, TodayRoute::class, "Today", Icons.Outlined.WbSunny),
+    TopLevel(MealsRoute, MealsRoute::class, "Meals", Icons.Outlined.RestaurantMenu),
+    TopLevel(WorkoutRoute, WorkoutRoute::class, "Workout", Icons.Outlined.FitnessCenter),
+    TopLevel(JournalRoute, JournalRoute::class, "Journal", Icons.AutoMirrored.Outlined.MenuBook),
+    TopLevel(ProfilesRoute, ProfilesRoute::class, "Profiles", Icons.Outlined.Person),
+)
+
+@Composable
+fun AppNavHost(navController: NavHostController = rememberNavController()) {
+    val backStack by navController.currentBackStackEntryAsState()
+    val destination = backStack?.destination
+    val showBottomBar = TOP_LEVEL.any { top -> destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true }
+    val haptics = LocalHapticFeedback.current
+
+    fun goTopLevel(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    val openProfiles = { goTopLevel(ProfilesRoute) }
+    val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                Column {
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                        TOP_LEVEL.forEach { top ->
+                            val selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    goTopLevel(top.route)
+                                },
+                                icon = { Icon(top.icon, contentDescription = null) },
+                                label = { Text(top.label, style = MaterialTheme.typography.labelMedium) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = TodayRoute,
+            modifier = Modifier.padding(padding),
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() },
+        ) {
+            composable<TodayRoute> {
+                TodayScreen(
+                    onOpenProfiles = openProfiles,
+                    onCreateProfile = { editProfile(0L) },
+                    onOpenJournal = { goTopLevel(JournalRoute) },
+                    onOpenWorkout = { goTopLevel(WorkoutRoute) },
+                )
+            }
+            composable<MealsRoute> { MealsScreen() }
+            composable<WorkoutRoute> { WorkoutScreen() }
+            composable<JournalRoute> { JournalScreen() }
+            composable<ProfilesRoute> {
+                ProfilesScreen(onEdit = editProfile)
+            }
+            composable<ProfileEditRoute> {
+                ProfileEditScreen(onDone = { navController.popBackStack() })
+            }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+package dev.krishnabuilds.fitness.ui.nav
+
+import kotlinx.serialization.Serializable
+
+@Serializable data object TodayRoute
+@Serializable data object MealsRoute
+@Serializable data object WorkoutRoute
+@Serializable data object JournalRoute
+@Serializable data object ProfilesRoute
+
+/** [id] 0 creates a new profile. */
+@Serializable data class ProfileEditRoute(val id: Long = 0)
