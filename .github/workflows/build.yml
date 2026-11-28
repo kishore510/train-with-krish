@@ -39,6 +39,8 @@ jobs:
       IS_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # Optional default for the app's AI proxy URL (Settings → AI can override it).
+      AI_PROXY_URL: ${{ vars.AI_PROXY_URL }}
     steps:
       - uses: actions/checkout@v7
 

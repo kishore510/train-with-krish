@@ -55,6 +55,19 @@ object MealPlanValidator {
         return v.result(plan)
     }
 
+    /**
+     * One day on its own, for keeping the good days of a plan and regenerating only
+     * the rest. The date must be [expected]; paths start with the date so a retry
+     * prompt names the day.
+     */
+    fun validateDay(day: MealDay, expected: LocalDate, rules: MealRules): Validated<MealDay> {
+        val v = ViolationCollector()
+        val dp = "day ${expected}"
+        v.check(parseDate(day.date) == expected, dp) { "date \"${day.date}\" should be $expected" }
+        validateDay(day, dp, rules, v)
+        return v.result(day)
+    }
+
     /** For single-item regeneration ("swap this lunch"): the same per-meal rules. */
     fun validateMeal(meal: Meal, rules: MealRules, expectedSlot: MealSlot? = null): Validated<Meal> {
         val v = ViolationCollector()

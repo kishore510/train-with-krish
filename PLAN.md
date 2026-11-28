@@ -105,9 +105,12 @@ effective exclusion list is `implied ∪ exclusions ∪ allergies ∪ custom`.
 sleepHours?, weightKg?, note. Several entries per day are allowed. Trends aggregate them.
 
 Later phases:
-- **meal_plans** (id, profileId, weekStart, createdAt, source=LLM, targetsJson)
-- **meals** (id, planId, day, slot BREAKFAST/LUNCH/DINNER/SNACK, name, kcal, protein, carbs, fat, fibre, cookMinutes, ingredientsJson (each item with grams, kcal and P/C/F), stepsJson, eatenAt?, note)
-- **grocery_items** (derived from the plan's ingredients; checked state is stored)
+- **meal_plans** (v2): id, profileId, startDate, endDate, createdAt, dailyKcal, dailyProteinG
+- **meals** (v2): id, planId, profileId, day, position, slot, name, cuisine, kcal, P/C/F, fibre, cookMinutes, servings, ingredients/steps/tags (JSON), eatenAt?, note
+- **grocery_checks** (v2): profileId, itemKey, checkedAt. The list itself is derived from the plan's ingredients; only ticks are stored
+- **diet_templates** (v2): one per profile: name, active, the nutritionist's goals (kcal, protein, carbs, fat; null = profile targets)
+- **template_items** (v2): templateId, section (early morning … bedtime), position, name, quantity + unit, kcal and P/C/F for that amount, aisle, options ("any one of")
+- **custom_foods** (v2): foods added by hand, per 100 g / ml
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (profileId, type WATER/MEAL/WORKOUT/JOURNAL, schedule, enabled)
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
@@ -229,6 +232,22 @@ fat loss, if the trend is flat for 2 weeks and adherence is above 80 %, cut
 are clamped to safe bounds (never below BMR × 1.1, and no more than −0.75 % of body
 weight per week).
 
+## 4b. Nutritionist plans (phase 2)
+
+A profile can follow a plan written by a nutritionist instead of an AI plan.
+- The plan is entered in the app (never committed: this repo is public), section by
+  section, item by item: amount, kcal and P/C/F as the nutritionist wrote them.
+  A built-in list of everyday foods (per 100 g, `domain/nutritionist/FoodLibrary.kt`)
+  prefills values and scales them with the amount; the nutritionist's numbers win.
+- "Any one of" items (rice / wheat / oats / ragi…) keep one set of numbers, as an
+  exchange list does; the option is picked per day, and the grocery list follows it.
+- The plan is copied into `meals` for a rolling week (one row per section), so
+  Today, eaten totals, notes ("Notes & feedback"), next-up and groceries work the
+  same as for AI plans. Editing the plan rewrites today onwards and keeps eaten
+  ticks, notes and the day's picks. Past days stay as history.
+- The nutritionist's goals replace the computed targets while the plan is on. It is
+  never validated or changed by AI.
+
 ## 5. Reminders (phase 4)
 - Exact alarms via `setExactAndAllowWhileIdle` (`SCHEDULE_EXACT_ALARM` on Android
   12–13, `USE_EXACT_ALARM` is not appropriate here). If exact alarms are not
@@ -316,13 +335,21 @@ weight per week).
   `keystore.properties` and `local.properties` are git-ignored.
 
 ## 8. Phases
-1. **Foundation** *(this PR)*: Gradle and Hilt setup, "Energy" theme, 5-tab nav,
+1. **Foundation** *(done)*: Gradle and Hilt setup, "Energy" theme, 5-tab nav,
    CI with signing and retention, Room v1 (profiles, water, journal), structured
    profile editor and switcher, exclusion catalogue and checker, plan schemas and
    strict validator (with unit tests), Today shell: calorie and macro rings
    (targets), next-up hero, working water ring, workout card, quick journal.
-2. **Meal plans**: Worker proxy, PlanClient, weekly plan generation, swap, mark
+2. **Meal plans** *(done; setup in docs/AI_SETUP.md)*: Worker proxy, PlanClient, weekly plan generation, swap, mark
    eaten, recipe view, grocery list.
+2b. **AI on nutritionist plans** *(next)*: AI can change a nutritionist's plan on
+   request, never on its own, always showing the change before saving:
+   turn a day's items into actual dishes and recipes with the same amounts; swap a
+   section ("something different", "what's in my fridge") keeping its calories and
+   macros within a set tolerance; one-off adjustments ("higher protein today",
+   "eating out tonight"); and reading a pasted plan into the editor. The same
+   validator rules apply (exclusions, allergies), plus "stay within ±5 % of the
+   section's kcal and protein".
 3. **Workouts**: exercise library (~100), plan generation, session player
    (warm-up → main → cool-down), rest timer, set and weight logging.
 4. **Reminders**: water, meals, workout and journal, notification actions, smart

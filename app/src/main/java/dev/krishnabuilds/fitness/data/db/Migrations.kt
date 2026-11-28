@@ -1,0 +1,24 @@
+package dev.krishnabuilds.fitness.data.db
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+/** Hand-written migrations. Each SQL statement matches what Room generates for the
+ *  new schema (see app/schemas), and MigrationTest checks that it does. */
+object Migrations {
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `meal_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, `endDate` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `dailyKcal` INTEGER NOT NULL, `dailyProteinG` INTEGER NOT NULL, `source` TEXT NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_plans_profileId_endDate` ON `meal_plans` (`profileId`, `endDate`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `meals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `planId` INTEGER NOT NULL, `profileId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `position` INTEGER NOT NULL, `slot` TEXT NOT NULL, `name` TEXT NOT NULL, `cuisine` TEXT, `kcal` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL, `cookMinutes` INTEGER NOT NULL, `servings` INTEGER NOT NULL, `ingredients` TEXT NOT NULL, `steps` TEXT NOT NULL, `tags` TEXT NOT NULL, `eatenAt` INTEGER, `note` TEXT NOT NULL, `section` TEXT, FOREIGN KEY(`planId`) REFERENCES `meal_plans`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_meals_planId` ON `meals` (`planId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_meals_profileId_day` ON `meals` (`profileId`, `day`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `grocery_checks` (`profileId` INTEGER NOT NULL, `itemKey` TEXT NOT NULL, `checkedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`, `itemKey`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `diet_templates` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `name` TEXT NOT NULL, `active` INTEGER NOT NULL, `kcalGoal` INTEGER, `proteinGoalG` INTEGER, `carbsGoalG` INTEGER, `fatGoalG` INTEGER, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_diet_templates_profileId` ON `diet_templates` (`profileId`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `template_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `templateId` INTEGER NOT NULL, `section` TEXT NOT NULL, `position` INTEGER NOT NULL, `name` TEXT NOT NULL, `quantity` REAL NOT NULL, `unit` TEXT NOT NULL, `kcal` REAL NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `aisle` TEXT NOT NULL, `options` TEXT NOT NULL, FOREIGN KEY(`templateId`) REFERENCES `diet_templates`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_template_items_templateId` ON `template_items` (`templateId`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `custom_foods` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `kcal` REAL NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `aisle` TEXT NOT NULL, `unit` TEXT NOT NULL)")
+        }
+    }
+}

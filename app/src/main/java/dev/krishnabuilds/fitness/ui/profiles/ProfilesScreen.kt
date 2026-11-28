@@ -108,6 +108,7 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, viewModel: ProfilesViewModel = hiltVi
                     }
                 }
             }
+            item { AiSettingsCard() }
             item {
                 SectionCard(title = "Appearance") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -142,7 +143,7 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, viewModel: ProfilesViewModel = hiltVi
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Everything is stored on this phone. Only plan generation (coming soon) uses the internet, through a private proxy.",
+                        "Everything is stored on this phone. Only plan generation uses the internet, through your private proxy.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

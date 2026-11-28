@@ -4,7 +4,10 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.krishnabuilds.fitness.ai.MealPlanInput
 import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.diet.checker
+import dev.krishnabuilds.fitness.domain.plan.MealRules
 import dev.krishnabuilds.fitness.domain.nutrition.NutritionTargets
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
@@ -43,6 +46,13 @@ data class Profile(
     fun age(today: LocalDate): Int = today.year - birthYear
 
     val needsCaution: Boolean get() = limitations.isNotEmpty() || healthNotes.isNotBlank()
+
+    /** What the meal prompts and the validator need, for plans made on [today]. */
+    fun mealPlanInput(today: LocalDate): MealPlanInput {
+        val t = targets(today)
+        val rules = MealRules(diet.checker(), diet.mealsPerDay, diet.maxCookMinutes, t.kcal, t.proteinG)
+        return MealPlanInput(rules, diet, t.carbsG, t.fatG, healthNotes)
+    }
 
     fun targets(today: LocalDate): Targets {
         val t = NutritionTargets.compute(sex, weightKg, heightCm, age(today), activityLevel, goal, diet.proteinTargetG)

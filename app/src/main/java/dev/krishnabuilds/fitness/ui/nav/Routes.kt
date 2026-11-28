@@ -10,3 +10,7 @@ import kotlinx.serialization.Serializable
 
 /** [id] 0 creates a new profile. */
 @Serializable data class ProfileEditRoute(val id: Long = 0)
+
+@Serializable data class MealDetailRoute(val id: Long)
+@Serializable data object GroceryRoute
+@Serializable data object NutritionistPlanRoute

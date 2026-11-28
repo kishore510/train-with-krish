@@ -6,6 +6,7 @@ The display name lives only in `app/src/main/res/values/strings.xml` (`app_name`
 
 - **Plan and architecture:** [PLAN.md](PLAN.md)
 - **Install on a phone, and set up signing:** [docs/INSTALLING.md](docs/INSTALLING.md)
+- **Set up the AI proxy for meal plans:** [docs/AI_SETUP.md](docs/AI_SETUP.md)
 
 ## Build
 
@@ -17,6 +18,8 @@ To build locally you need JDK 21 and the Android SDK:
 # Render Today to PNGs in app/build/screenshots, to check design without a phone:
 ./gradlew testDebugUnitTest --tests '*TodayRenderTest*' -Dscreenshots=true
 ```
+
+The AI proxy (`worker/`, TypeScript) has its own tests: `cd worker && npm ci && npm test`.
 
 ## Rules for this public repo
 

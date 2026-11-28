@@ -1,0 +1,118 @@
+package dev.krishnabuilds.fitness.ai
+
+import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.diet.DietType
+import dev.krishnabuilds.fitness.domain.plan.Meal
+import dev.krishnabuilds.fitness.domain.plan.MealPlanValidator
+import dev.krishnabuilds.fitness.domain.plan.MealRules
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/** Everything a meal prompt needs about one profile. No name, age or other personal
+ *  details: only targets, diet rules and the person's own health notes. */
+data class MealPlanInput(
+    val rules: MealRules,
+    val diet: DietRules,
+    val carbsG: Int,
+    val fatG: Int,
+    val healthNotes: String = "",
+)
+
+/** Ways to steer a single-meal swap. */
+enum class SwapHint(val label: String, val instruction: String) {
+    DIFFERENT("Something different", "Make it a clearly different dish from the current one."),
+    MORE_PROTEIN("Higher protein", "Make it noticeably higher in protein than the current one, at similar calories."),
+    QUICKER("Quicker", "Make it quicker to cook than the current one, ideally under 15 minutes."),
+    LIGHTER("Lighter", "Make it lighter and easier to digest, with more vegetables."),
+}
+
+object MealPrompts {
+
+    /** Stable across requests (so it caches well); the per-profile details go in the user turn. */
+    val SYSTEM = """
+        You are a dietitian and home cook who plans everyday meals for people cooking at home in India.
+        You plan realistic, tasty dishes a home cook can make with ingredients from a normal Indian grocery shop.
+        Your answer is checked by a program before anyone sees it. Any meal that breaks a hard rule is thrown away,
+        so follow every hard rule exactly, including the forbidden-ingredient list and its synonyms.
+        Answer with JSON that matches the schema and nothing else.
+    """.trimIndent()
+
+    fun weekPrompt(input: MealPlanInput, dates: List<LocalDate>): String = buildString {
+        val r = input.rules
+        appendLine("Plan meals for ${dates.size} day${if (dates.size == 1) "" else "s"}: ${dates.joinToString()}.")
+        appendLine("Set schemaVersion to ${MealPlanValidator.SCHEMA_VERSION}, weekStart to ${dates.first()}, and list the days in exactly that order with exactly those dates.")
+        appendLine("Set dailyTargets to kcal ${r.dailyKcal} and proteinG ${r.dailyProteinG}.")
+        appendLine()
+        appendTargets(input)
+        appendLine()
+        appendLine("Each day has exactly ${r.mealsPerDay} meals: one BREAKFAST, one LUNCH, one DINNER" + snackText(r.mealsPerDay) + ".")
+        appendLine("List them in eating order (breakfast first, dinner last).")
+        appendHardRules(input)
+        appendLine()
+        appendLine("Variety: no dish more than twice in the plan; rotate grains, dals and vegetables; leftovers can reappear as the next day's lunch.")
+    }
+
+    fun swapPrompt(input: MealPlanInput, day: LocalDate, current: Meal, others: List<Meal>, hint: SwapHint?, fridge: String): String = buildString {
+        val target = slotTarget(input.rules, others)
+        appendLine("Suggest one replacement ${current.slot.name} for $day.")
+        appendLine("It replaces: \"${current.name}\" (${current.kcal} kcal, ${current.proteinG.roundToInt()} g protein).")
+        if (others.isNotEmpty()) appendLine("The rest of that day: " + others.joinToString("; ") { "${it.slot.name.lowercase()}: ${it.name} (${it.kcal} kcal)" } + ".")
+        appendLine("Aim for about ${target.kcal} kcal and at least ${target.proteinG} g protein, so the day stays on target.")
+        appendLine("Set slot to ${current.slot.name}.")
+        hint?.let { appendLine(it.instruction) }
+        if (fridge.isNotBlank()) appendLine("Use mainly what's already in the kitchen: ${fridge.trim()}. Staples like spices, oil and atta are fine to add.")
+        appendHardRules(input)
+    }
+
+    data class SlotTarget(val kcal: Int, val proteinG: Int)
+
+    /** What one meal should bring so the day still lands on target. */
+    fun slotTarget(rules: MealRules, others: List<Meal>): SlotTarget {
+        val share = rules.dailyKcal / rules.mealsPerDay
+        val kcal = (rules.dailyKcal - others.sumOf { it.kcal }).coerceIn(maxOf(150, share / 2), minOf(1200, share * 2))
+        val protein = (rules.dailyProteinG - others.sumOf { it.proteinG }).roundToInt().coerceIn(5, 60)
+        return SlotTarget((kcal / 10) * 10, protein)
+    }
+
+    private fun StringBuilder.appendTargets(input: MealPlanInput) {
+        val r = input.rules
+        val low = (r.dailyKcal * (1 - MealPlanValidator.DAILY_KCAL_TOLERANCE)).toInt()
+        val high = (r.dailyKcal * (1 + MealPlanValidator.DAILY_KCAL_TOLERANCE)).toInt()
+        val minProtein = (r.dailyProteinG * MealPlanValidator.MIN_PROTEIN_FRACTION).toInt()
+        appendLine("Daily targets: about ${r.dailyKcal} kcal (each day's total must be between $low and $high),")
+        appendLine("protein about ${r.dailyProteinG} g (never under $minProtein g a day), carbs about ${input.carbsG} g, fat about ${input.fatG} g.")
+        appendLine("Spread protein across the meals rather than loading one meal.")
+    }
+
+    private fun StringBuilder.appendHardRules(input: MealPlanInput) {
+        val r = input.rules
+        val d = input.diet
+        appendLine()
+        appendLine("HARD RULES:")
+        appendLine("- Diet: ${d.dietType.label}. ${d.dietType.blurb}")
+        if (d.dietType == DietType.JAIN) appendLine("- Jain: no onion, garlic, potato, carrot, beetroot, radish, ginger root or any other root or bulb vegetable; no mushrooms.")
+        if (!r.checker.isEmpty) {
+            appendLine("- Never use any of these, as a dish, an ingredient or in a step (each line is one food group with its synonyms):")
+            r.checker.promptList().lines().forEach { appendLine("  $it") }
+        }
+        if (d.allergies.isNotEmpty()) {
+            appendLine("- Allergies (serious; no traces, no 'optional' garnish): ${d.allergies.joinToString { it.label }}.")
+        }
+        appendLine("- Cooking time (cookMinutes, prep included) at most ${r.maxCookMinutes} minutes per meal.")
+        appendLine("- kcal per meal ${MealPlanValidator.KCAL_PER_MEAL.first}–${MealPlanValidator.KCAL_PER_MEAL.last}, and it must match the macros: 4 × proteinG + 4 × carbsG + 9 × fatG within 15 %.")
+        appendLine("- ${MealPlanValidator.INGREDIENT_COUNT.first}–${MealPlanValidator.INGREDIENT_COUNT.last} ingredients, each with a quantity above 0, a unit (g, ml, piece, tbsp, tsp or cup) and an aisle. Name ingredients plainly, e.g. \"moong dal\", \"paneer\", \"tomato\".")
+        appendLine("- ${MealPlanValidator.STEP_COUNT.first}–${MealPlanValidator.STEP_COUNT.last} short steps. servings is 1 unless the recipe is meant to be batch-cooked.")
+        if (d.cuisines.isNotEmpty()) appendLine("- Cuisines to draw from: ${d.cuisines.joinToString { it.label }}. Set cuisine to one of these names.")
+        if (input.healthNotes.isNotBlank()) {
+            appendLine()
+            appendLine("The person wrote these health notes. Keep meals conservative and sensible for them; don't give medical advice:")
+            appendLine("\"${input.healthNotes.trim().take(500)}\"")
+        }
+    }
+
+    private fun snackText(mealsPerDay: Int): String = when (val snacks = mealsPerDay - 3) {
+        0 -> ""
+        1 -> " and one SNACK"
+        else -> " and $snacks SNACKs"
+    }
+}

@@ -46,7 +46,20 @@ data class Ingredient(
     val quantity: Double,
     val unit: QuantityUnit,
     val aisle: Aisle = Aisle.OTHER,
-)
+    // The fields below are not in the AI schema: they carry a nutritionist's plan,
+    // which gives calories and macros per item and "any one of" choices.
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fatG: Double? = null,
+    /** Interchangeable foods for this item, e.g. rice / wheat / oats. Empty for a single food. */
+    val options: List<String> = emptyList(),
+    /** Index into [options] picked for this day. */
+    val chosen: Int = 0,
+) {
+    /** What to buy and show: the picked option, or the item itself. */
+    val displayName: String get() = options.getOrNull(chosen) ?: name
+}
 
 @Serializable
 enum class QuantityUnit {

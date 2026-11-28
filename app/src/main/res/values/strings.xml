@@ -4,4 +4,7 @@
          splash and notification titles all read it. Rename here and nowhere else. -->
     <string name="app_name">Train with Krish</string>
     <string name="app_tagline">Meals, workouts and habits for the two of you</string>
+    <string name="plan_channel_name">Meal plan generation</string>
+    <string name="plan_notification_title">Planning your meals</string>
+    <string name="plan_notification_body">Writing and checking each day against your diet rules…</string>
 </resources>
