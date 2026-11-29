@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -278,9 +279,10 @@ fun LaunchBrand() {
     AnimatedVisibility(visibleState = visible, exit = fadeOut(tween(350)) + scaleOut(targetScale = 1.04f, animationSpec = tween(350))) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Like a launcher: the adaptive layers are 108dp, of which the middle 72dp show.
                 Box(Modifier.size(112.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
-                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+                    Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.requiredSize(168.dp))
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(168.dp))
                 }
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
                 Text(
