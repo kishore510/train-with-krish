@@ -28,4 +28,18 @@ object SessionTiming {
     fun seconds(session: WorkoutSession): Int = (session.warmup + session.main + session.cooldown).sumOf(::itemSeconds)
 
     fun minutes(session: WorkoutSession): Int = ceil(seconds(session) / 60.0).toInt()
+
+    /**
+     * About how long is left: every step not done or skipped, with its rest, plus moving
+     * between moves. [done] holds the keys of steps already finished.
+     */
+    fun remainingSeconds(steps: List<Step>, done: Set<String>): Int {
+        var total = 0
+        steps.forEachIndexed { i, step ->
+            if (step.key in done) return@forEachIndexed
+            total += setSeconds(step.item) + SessionFlow.restAfter(steps, i)
+            if (step.setIndex == 0) total += TRANSITION_SEC
+        }
+        return total
+    }
 }

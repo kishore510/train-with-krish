@@ -22,6 +22,15 @@ class ExerciseLibraryTest {
         assertThat(byKind.getValue(ExerciseKind.COOLDOWN)).isAtLeast(20)
     }
 
+    @Test fun `every move says in a line why it's worth doing`() {
+        library.all.forEach { e ->
+            assertThat(e.benefit.trim()).isNotEmpty()
+            assertThat(e.benefit.length).isAtMost(100)
+            assertThat(e.benefit).doesNotContain("\n")
+        }
+        assertThat(library.all.map { it.benefit }.toSet().size).isEqualTo(library.all.size) // no copy-paste
+    }
+
     @Test fun `entries are well formed`() {
         library.all.forEach { e ->
             assertThat(e.id).matches("[a-z][a-z0-9_]*")

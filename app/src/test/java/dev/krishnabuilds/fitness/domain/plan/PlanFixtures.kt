@@ -48,7 +48,7 @@ object PlanFixtures {
 
     // ── Workouts ──
     private fun ex(id: String, kind: ExerciseKind, eq: Set<Equipment> = emptySet(), stresses: Set<BodyArea> = emptySet()) =
-        Exercise(id, id.replace('_', ' '), kind, listOf("full body"), eq, 1, "Brace and breathe.", stresses)
+        Exercise(id, id.replace('_', ' '), kind, listOf("full body"), eq, 1, "Brace and breathe.", stresses, benefit = "Builds strength you use every day.")
 
     val library: Map<String, Exercise> = listOf(
         ex("wu_arm_circles", ExerciseKind.WARMUP),

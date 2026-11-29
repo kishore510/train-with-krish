@@ -491,9 +491,14 @@ private fun ExerciseCard(item: ExerciseItem, exercise: Exercise?) {
                         Text(exercise?.name ?: item.exerciseId, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         exercise?.muscleGroups?.firstOrNull()?.let { MuscleTag(it) }
                     }
-                    Text(dose(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        dose(item) + " · ~${(SessionTiming.itemSeconds(item) + 30) / 60}\u00A0min",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+            exercise?.benefit?.takeIf { it.isNotBlank() }?.let { BenefitLine(it) }
             if (open) {
                 exercise?.let { FigureTile(it.motion, animate = true, modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp), label = "${it.name}, animated") }
                 exercise?.cue?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
