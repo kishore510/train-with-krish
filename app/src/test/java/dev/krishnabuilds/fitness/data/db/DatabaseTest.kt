@@ -72,4 +72,35 @@ class DatabaseTest {
         db.profileDao().delete(p.copy(id = id))
         assertThat(db.waterDao().observeTotal(id, LocalDate.of(2026, 1, 1)).first()).isEqualTo(0)
     }
+
+    @Test fun `journal saves keep the chosen day and the profile follows the latest weight`() = runTest {
+        val id = db.profileDao().upsert(profile("A"))
+        val clock = java.time.Clock.fixed(Instant.parse("2026-11-29T08:00:00Z"), java.time.ZoneOffset.UTC)
+        val repo = dev.krishnabuilds.fitness.data.repo.JournalRepository(db.journalDao(), db.waterDao(), db.profileDao(), clock)
+        val today = LocalDate.of(2026, 11, 29)
+        val older = JournalEntry(profileId = id, day = today.minusDays(5), loggedAt = Instant.EPOCH, weightKg = 57.0)
+        repo.save(older)
+        assertThat(db.profileDao().get(id)!!.weightKg).isEqualTo(57.0)
+        val newerId = repo.save(JournalEntry(profileId = id, day = today, loggedAt = Instant.EPOCH, weightKg = 56.4, mood = 4))
+        assertThat(db.profileDao().get(id)!!.weightKg).isEqualTo(56.4)
+        // Backfilling an earlier day doesn't overwrite the latest weight.
+        repo.save(JournalEntry(profileId = id, day = today.minusDays(2), loggedAt = Instant.EPOCH, weightKg = 59.0))
+        assertThat(db.profileDao().get(id)!!.weightKg).isEqualTo(56.4)
+        assertThat(repo.entriesSince(id, today.minusDays(30)).first().map { it.day })
+            .containsExactly(today, today.minusDays(2), today.minusDays(5)).inOrder()
+        // Deleting the newest falls back to the one before it.
+        repo.delete(db.journalDao().get(newerId)!!)
+        assertThat(db.profileDao().get(id)!!.weightKg).isEqualTo(59.0)
+        assertThat(repo.weights(id).first().map { it.kg }).containsExactly(57.0, 59.0).inOrder()
+    }
+
+    @Test fun `water totals come back per day`() = runTest {
+        val id = db.profileDao().upsert(profile("A"))
+        val d = LocalDate.of(2026, 11, 2)
+        listOf(d to 250, d to 500, d.plusDays(1) to 250, d.plusDays(9) to 250).forEach { (day, ml) ->
+            db.waterDao().insert(WaterLog(profileId = id, amountMl = ml, loggedAt = Instant.EPOCH, day = day))
+        }
+        assertThat(db.waterDao().observeDailyTotals(id, d, d.plusDays(6)).first().associate { it.day to it.totalMl })
+            .containsExactly(d, 750, d.plusDays(1), 250)
+    }
 }

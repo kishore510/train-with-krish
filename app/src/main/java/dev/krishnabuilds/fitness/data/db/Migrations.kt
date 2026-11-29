@@ -51,4 +51,12 @@ object Migrations {
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reminders_profileId_type` ON `reminders` (`profileId`, `type`)")
         }
     }
+
+    /** Progress photos: one row per photo; the image itself is a file in app-private storage. */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `progress_photos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `pose` TEXT NOT NULL, `fileName` TEXT NOT NULL, `takenAt` INTEGER NOT NULL, `weightKg` REAL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_progress_photos_profileId_pose_day` ON `progress_photos` (`profileId`, `pose`, `day`)")
+        }
+    }
 }

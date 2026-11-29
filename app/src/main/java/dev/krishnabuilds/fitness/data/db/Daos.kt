@@ -46,7 +46,15 @@ interface WaterDao {
 
     @Query("SELECT DISTINCT day FROM water_logs WHERE profileId = :profileId AND day >= :from")
     fun observeActiveDays(profileId: Long, from: LocalDate): Flow<List<LocalDate>>
+
+    @Query("SELECT day, SUM(amountMl) AS totalMl FROM water_logs WHERE profileId = :profileId AND day BETWEEN :from AND :to GROUP BY day")
+    fun observeDailyTotals(profileId: Long, from: LocalDate, to: LocalDate): Flow<List<DayTotal>>
 }
+
+data class DayTotal(val day: LocalDate, val totalMl: Int)
+
+/** A logged weight, oldest first when listed. */
+data class WeightRow(val day: LocalDate, val weightKg: Double)
 
 @Dao
 interface JournalDao {
@@ -56,8 +64,24 @@ interface JournalDao {
     @Query("SELECT * FROM journal_entries WHERE profileId = :profileId AND day = :day ORDER BY loggedAt DESC")
     fun observeDay(profileId: Long, day: LocalDate): Flow<List<JournalEntry>>
 
-    @Query("SELECT * FROM journal_entries WHERE profileId = :profileId AND day >= :from ORDER BY loggedAt DESC")
+    @Update
+    suspend fun update(entry: JournalEntry)
+
+    @Query("DELETE FROM journal_entries WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM journal_entries WHERE id = :id")
+    suspend fun get(id: Long): JournalEntry?
+
+    /** Newest first; an entry written later for an earlier day sorts by its day. */
+    @Query("SELECT * FROM journal_entries WHERE profileId = :profileId AND day >= :from ORDER BY day DESC, loggedAt DESC")
     fun observeSince(profileId: Long, from: LocalDate): Flow<List<JournalEntry>>
+
+    @Query("SELECT day, weightKg FROM journal_entries WHERE profileId = :profileId AND weightKg IS NOT NULL ORDER BY day, loggedAt")
+    fun observeWeights(profileId: Long): Flow<List<WeightRow>>
+
+    @Query("SELECT weightKg FROM journal_entries WHERE profileId = :profileId AND weightKg IS NOT NULL ORDER BY day DESC, loggedAt DESC LIMIT 1")
+    suspend fun latestWeight(profileId: Long): Double?
 
     @Query("SELECT DISTINCT day FROM journal_entries WHERE profileId = :profileId AND day >= :from")
     fun observeActiveDays(profileId: Long, from: LocalDate): Flow<List<LocalDate>>

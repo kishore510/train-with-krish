@@ -15,4 +15,16 @@ object Streaks {
         }
         return count
     }
+
+    /** The longest run of consecutive days in [activeDays] (epoch days). */
+    fun best(activeDays: Set<Long>): Int {
+        var best = 0
+        for (day in activeDays) {
+            if (day - 1 in activeDays) continue
+            var length = 0
+            while (day + length in activeDays) length++
+            if (length > best) best = length
+        }
+        return best
+    }
 }

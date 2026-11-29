@@ -65,6 +65,8 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.domain.workout.SessionTiming
 import dev.krishnabuilds.fitness.domain.today.NextUp
+import dev.krishnabuilds.fitness.ui.components.Moods
+import dev.krishnabuilds.fitness.ui.components.ScalePill
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
 import dev.krishnabuilds.fitness.ui.components.ProgressRing
@@ -467,8 +469,6 @@ private fun WaterCard(waterMl: Int, targetMl: Int, onAdd: () -> Unit) {
 private fun formatLitres(ml: Int): String =
     if (ml < 1000) "$ml ml" else String.format(Locale.getDefault(), "%.1f L", ml / 1000.0)
 
-private val MOODS = listOf("😞", "😕", "😐", "🙂", "😄")
-
 @Composable
 private fun QuickJournalCard(entries: List<JournalEntry>, onSave: (Int?, Int?, String) -> Unit) {
     var mood by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -481,7 +481,7 @@ private fun QuickJournalCard(entries: List<JournalEntry>, onSave: (Int?, Int?, S
             val last = entries.first()
             Text(
                 "Logged today: " + listOfNotNull(
-                    last.mood?.let { "mood ${MOODS[it - 1]}" },
+                    last.mood?.let { "mood ${Moods[it - 1]}" },
                     last.energy?.let { "energy $it/5" },
                     last.note.takeIf { it.isNotBlank() }?.let { "“$it”" },
                 ).joinToString(" · "),
@@ -491,7 +491,7 @@ private fun QuickJournalCard(entries: List<JournalEntry>, onSave: (Int?, Int?, S
         }
         Text("Mood", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            MOODS.forEachIndexed { i, emoji ->
+            Moods.forEachIndexed { i, emoji ->
                 ScalePill(label = emoji, selected = mood == i + 1) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     mood = if (mood == i + 1) null else i + 1
@@ -527,17 +527,3 @@ private fun QuickJournalCard(entries: List<JournalEntry>, onSave: (Int?, Int?, S
     }
 }
 
-@Composable
-private fun ScalePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.size(TapTarget),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        }
-    }
-}

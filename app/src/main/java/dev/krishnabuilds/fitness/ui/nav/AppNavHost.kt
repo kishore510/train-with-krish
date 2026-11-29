@@ -38,6 +38,9 @@ import dev.krishnabuilds.fitness.ReminderLink
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
+import dev.krishnabuilds.fitness.ui.photos.PhotoCaptureScreen
+import dev.krishnabuilds.fitness.ui.photos.PhotoCompareScreen
+import dev.krishnabuilds.fitness.ui.photos.ProgressPhotosScreen
 import dev.krishnabuilds.fitness.ui.meals.MealDetailScreen
 import dev.krishnabuilds.fitness.ui.meals.MealsScreen
 import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanScreen
@@ -157,7 +160,22 @@ fun AppNavHost(
             composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
             composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles) }
             composable<WorkoutSessionRoute> { SessionPlayerScreen(onBack = { navController.popBackStack() }) }
-            composable<JournalRoute> { JournalScreen() }
+            composable<JournalRoute> {
+                JournalScreen(
+                    onOpenPhotos = { navController.navigate(ProgressPhotosRoute) },
+                    onTakePhotos = { navController.navigate(PhotoCaptureRoute) },
+                    onCompare = { navController.navigate(PhotoCompareRoute) },
+                )
+            }
+            composable<ProgressPhotosRoute> {
+                ProgressPhotosScreen(
+                    onBack = { navController.popBackStack() },
+                    onTakePhotos = { navController.navigate(PhotoCaptureRoute) },
+                    onCompare = { navController.navigate(PhotoCompareRoute) },
+                )
+            }
+            composable<PhotoCaptureRoute> { PhotoCaptureScreen(onDone = { navController.popBackStack() }) }
+            composable<PhotoCompareRoute> { PhotoCompareScreen(onBack = { navController.popBackStack() }) }
             composable<ProfilesRoute> {
                 ProfilesScreen(onEdit = editProfile, onOpenReminders = { navController.navigate(RemindersRoute) })
             }

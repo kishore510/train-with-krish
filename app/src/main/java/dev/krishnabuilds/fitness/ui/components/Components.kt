@@ -290,3 +290,22 @@ fun LaunchBrand() {
         }
     }
 }
+
+/** The 1–5 mood scale, saddest first. */
+val Moods = listOf("😞", "😕", "😐", "🙂", "😄")
+
+/** One step of a 1–5 scale as a round tap target. */
+@Composable
+fun ScalePill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier.size(TapTarget),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        }
+    }
+}
