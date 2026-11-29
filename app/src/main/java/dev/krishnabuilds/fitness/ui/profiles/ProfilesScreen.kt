@@ -74,7 +74,13 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfilesScreen(onEdit: (Long) -> Unit, onBack: () -> Unit, onOpenReminders: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
+fun ProfilesScreen(
+    onEdit: (Long) -> Unit,
+    onBack: () -> Unit,
+    onOpenReminders: () -> Unit = {},
+    onOpenTour: () -> Unit = {},
+    viewModel: ProfilesViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -126,6 +132,11 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, onBack: () -> Unit, onOpenReminders: 
             }
             item { AiSettingsCard() }
             item { BackupCard() }
+            item {
+                OutlinedButton(onClick = onOpenTour, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                    Text("Replay the welcome tour")
+                }
+            }
             item {
                 SectionCard(title = "Appearance") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

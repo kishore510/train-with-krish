@@ -11,6 +11,7 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.data.repo.WeekPlanner
 import dev.krishnabuilds.fitness.data.repo.WeekRepeater
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepeatOutcome
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
@@ -74,6 +75,7 @@ class WorkoutViewModel @Inject constructor(
     private val scheduler: WorkoutPlanScheduler,
     private val generator: WorkoutPlanGenerator,
     private val repeater: WeekRepeater,
+    private val planner: WeekPlanner,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -104,12 +106,17 @@ class WorkoutViewModel @Inject constructor(
     fun planWeek() = withProfile { p ->
         val today = LocalDate.now(clock)
         val start = if (workouts.sessionOnNow(p.id, today)?.started == true) today.plusDays(1) else today
-        scheduler.planWeek(p.id, start)
+        plan(p, start)
     }
 
     fun planNextWeek() = withProfile { p ->
         val s = state.value as? WorkoutUiState.Ready
-        scheduler.planWeek(p.id, s?.lastDay?.plusDays(1) ?: LocalDate.now(clock))
+        plan(p, s?.lastDay?.plusDays(1) ?: LocalDate.now(clock))
+    }
+
+    /** By AI when it's set up; otherwise the built-in week, made on the phone at once. */
+    private suspend fun plan(p: Profile, start: LocalDate) {
+        planner.workouts(p, start)?.let { _events.emit(WorkoutEvent.Message(it)) }
     }
 
     /** Last week's sessions again, a step harder where the logs say so. Falls back to a
@@ -120,8 +127,8 @@ class WorkoutViewModel @Inject constructor(
         when (val out = repeater.repeatWorkouts(p, last)) {
             is WorkoutRepeatOutcome.Repeated -> _events.emit(WorkoutEvent.Message(out.message))
             is WorkoutRepeatOutcome.NeedsFreshPlan -> {
-                if (s.aiReady) scheduler.planWeek(p.id, last.plusDays(1))
-                _events.emit(WorkoutEvent.Message("Can't repeat as it was (${out.reason})" + if (s.aiReady) ", so planning a fresh week" else ""))
+                _events.emit(WorkoutEvent.Message("Can't repeat as it was (${out.reason}), so planning a fresh week"))
+                plan(p, last.plusDays(1))
             }
             WorkoutRepeatOutcome.NothingToRepeat -> _events.emit(WorkoutEvent.Message("No sessions last week to repeat"))
         }

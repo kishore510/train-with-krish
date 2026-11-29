@@ -20,7 +20,7 @@ packages and identifiers never contain it, so a rename is a one-line change.
 | Local data | Room (exported schemas, real `Migration`s, **never** `fallbackToDestructiveMigration`) and DataStore Preferences for settings |
 | Background | WorkManager for periodic and deferred work; `AlarmManager.setExactAndAllowWhileIdle` for reminders that must fire on time |
 | JSON | kotlinx.serialization |
-| LLM | Claude (`claude-opus-5-5`) behind a Cloudflare Worker proxy. The APK holds only a per-user token. |
+| LLM | Claude (`claude-opus-5-5`; own-key users may pick `claude-sonnet-5-5`). Optional: built-in plans work without it. Two ways in: the person's own API key, straight to the API, or a Cloudflare Worker proxy, where the APK holds only a per-user token. |
 | Patterns reused from Plotwise | Theme *structure* (`Color.kt` is the only file with colour values, plus an app colour holder and a swappable accent), the type-scale structure, a pill-shaped bottom nav with a hairline, Room exported schemas with migration tests, and the CI release-and-prune flow. Plotwise's colours and serif are **not** reused (see §6). |
 | Git flow | Feature branch, then a PR to `main` that you merge. Every push to `main` produces a downloadable Release. |
 
@@ -633,7 +633,45 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
        the range → "stay at" this weight. A changed day count or a move that no longer
        fits means a fresh AI week instead.
 
+10. **Sharing with friends: own key, built-in plans, welcome tour** *(done; no schema change)*.
+   - **Why:** sharing the APK meant each friend made a token, sent the hash, and the
+     owner edited a secret and re-ran the Worker workflow. Now a friend installs, follows
+     the tour, and either adds their own key or uses built-in plans.
+   - **Own key (Settings → AI → My own key):** the person's Claude API key, encrypted with
+     the Keystore like the token, never in backups. The phone sends the same Messages API
+     request the Worker would: same model, output caps, effort, JSON Schemas (built from the
+     bundled schema files by `ai/DirectApi.kt`'s `ApiSchemas`, as `worker/src/schemas.ts`
+     does) and the server-side refusal fallback. The answer is the same event stream, so
+     `SseParser` and every validator are shared. Model: Opus 5.5 (default) or Sonnet 5.5.
+     A local limit of 30 requests an hour and 150 a day guards against runaway retries.
+     "Test" reads `GET /v1/models/{model}`, which checks the key without spending tokens.
+     `DirectApiTest` keeps caps and schemas in step with the Worker.
+   - **Proxy** mode is unchanged, for a household that would rather keep the key off phones.
+   - **Built-in plans** when no AI is set up, made on the phone at once and checked by the
+     same validators:
+     - Workouts (`StarterWorkouts`): a classic split by days per week (full body A/B/C;
+       upper/lower; push/pull/legs, plus conditioning on day 7), filled from the moves the
+       equipment and protected areas allow, easier moves first, dose by goal, fitted to the
+       minutes. "Repeat these 7 days" then progresses it from the logs.
+     - Meals (`StarterMeals`, 47 dishes in `assets/dishes.json`, at least 5 per diet type in
+       every slot, Jain-friendly and vegan ones included): rotated through the week, scaled
+       to each meal's share of the day's calories (½ to 2½ portions). When protein comes
+       up short, calories shift to the more protein-dense dishes, then the weakest dish is
+       swapped. A dish's calories come from its macros, so they always agree. Swap without
+       AI picks another built-in dish for the same slot and calories.
+     - `WeekPlanner` is the one place that picks AI or built-in, for the tabs and the tour.
+   - **Welcome tour** (`ui/onboarding`): shown on a first run (no profile, tour not done):
+     welcome → profile → AI (own key / proxy / not now) → plan the first week → where
+     things are, with an offer to set up reminders. "Skip tour" is always there. Phones that
+     already had a profile never see it; Settings has "Replay the welcome tour".
+
 ## 9. Backlog
+
+- **Invite codes for the proxy.** For friends whose AI the owner pays for: the owner makes
+  one-time codes; the Worker swaps a code for the phone's token hash in KV. No more
+  editing secrets or re-running the workflow, and each phone can still be revoked.
+- **More built-in dishes.** Grow `dishes.json` (and cuisines beyond Indian and
+  Continental) so built-in weeks repeat less.
 
 - **Repeat: drop disliked meals.** When repeating a week, leave out (and re-plan) dishes
   that were swapped away or given a bad note, instead of copying them.

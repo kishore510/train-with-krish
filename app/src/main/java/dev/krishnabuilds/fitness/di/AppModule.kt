@@ -13,6 +13,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.krishnabuilds.fitness.ai.ApiSchemas
 import dev.krishnabuilds.fitness.ai.CheckInWriter
 import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
@@ -34,6 +35,7 @@ import dev.krishnabuilds.fitness.data.db.ReminderDao
 import dev.krishnabuilds.fitness.data.db.WaterDao
 import dev.krishnabuilds.fitness.data.db.WorkoutDao
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
+import dev.krishnabuilds.fitness.data.repo.ExerciseLibraryProvider
 import dev.krishnabuilds.fitness.data.prefs.KeystoreTokenCipher
 import dev.krishnabuilds.fitness.data.prefs.TokenCipher
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +67,18 @@ object AppModule {
     @Provides fun cycleDao(db: AppDatabase): CycleDao = db.cycleDao()
 
     @Provides @Singleton
-    fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
+    fun planClient(
+        @ApplicationContext context: Context,
+        settings: AiSettingsStore,
+        exercises: ExerciseLibraryProvider,
+    ): PlanClient {
+        // Own-key mode builds the same JSON Schemas the Worker does, from the bundled files.
+        val schemas = ApiSchemas(
+            read = { path -> context.assets.open(path).bufferedReader().use { it.readText() } },
+            exerciseIds = { exercises.library.all.map { it.id } },
+        )
+        return HttpPlanClient(settings::credentials, Dispatchers.IO, schemas, settings.limiter)
+    }
 
     @Provides fun mealPlanGenerator(client: PlanClient): MealPlanGenerator = MealPlanGenerator(client)
 

@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -54,7 +55,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.fullScreen) { applyFullScreen(state.fullScreen) }
 
             FitnessTheme(darkTheme = dark, accentIndex = state.accentIndex) {
-                AppNavHost(link = link, onLinkHandled = viewModel::linkHandled)
+                // Composed once the first read is in (the splash covers the wait), so the
+                // start screen is known: the welcome tour on a first run, Today otherwise.
+                if (state.ready) {
+                    val startOnboarding = rememberSaveable { state.onboarding }
+                    AppNavHost(link = link, onLinkHandled = viewModel::linkHandled, startOnboarding = startOnboarding)
+                }
                 if (coldStart) LaunchBrand()
             }
         }

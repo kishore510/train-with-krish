@@ -167,7 +167,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
     ) {
         item { Header(s.profile, actions.openSettings) }
         if (s.profile.needsCaution) item { CautionCard() }
-        if (!s.aiReady) item { SetupCard(actions.openSettings) }
+        if (!s.aiReady && !s.hasPlan) item { SetupCard(actions.openSettings) }
         when (val job = s.job) {
             is PlanJob.Running -> item { ProgressCard(job, actions.cancel) }
             is PlanJob.Failed -> item { ProblemCard(job.message, onRetry = actions.planWeek.takeIf { !s.hasPlan }, onDismiss = actions.dismiss) }
@@ -181,7 +181,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
             PlanJob.Idle -> Unit
         }
         if (!s.hasPlan) {
-            if (!running) item { NoPlan(s.profile, enabled = s.aiReady, onPlan = actions.planWeek) }
+            if (!running) item { NoPlan(s.profile, aiReady = s.aiReady, onPlan = actions.planWeek) }
             return@LazyColumn
         }
         item { DayStrip(s.days, s.selected, s.today, s.sessions, actions.select) }
@@ -207,7 +207,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.offerNextWeek) {
-                    Button(onClick = actions.planNextWeek, enabled = s.aiReady && !running, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                    Button(onClick = actions.planNextWeek, enabled = !running, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
                         Icon(Icons.Outlined.AutoAwesome, null)
                         Spacer(Modifier.width(8.dp))
                         Text("Plan the next 7 days", style = MaterialTheme.typography.titleMedium)
@@ -223,7 +223,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = actions.planWeek, enabled = s.aiReady && !running, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                TextButton(onClick = actions.planWeek, enabled = !running, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("Start a fresh week from today")
                 }
             }
@@ -278,29 +278,37 @@ private fun CautionCard() {
 
 @Composable
 private fun SetupCard(onOpenSettings: () -> Unit) {
-    SectionCard(container = AppTheme.colors.cautionContainer) {
-        Text("Connect the AI proxy", style = MaterialTheme.typography.titleLarge, color = AppTheme.colors.onCautionContainer)
+    SectionCard {
+        Text("AI is optional", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Workouts are planned by Claude through your own proxy. Sessions you already have work offline.",
+            "Without it you get a built-in week: a classic split for your days, equipment and protected areas. " +
+                "With AI, Claude shapes sessions around your goal and logged sets, and can rewrite one on request.",
             style = MaterialTheme.typography.bodyMedium,
-            color = AppTheme.colors.onCautionContainer,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onOpenSettings, modifier = Modifier.heightIn(min = TapTarget)) { Text("Open AI settings", style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = TapTarget)) { Text("Set up AI") }
     }
 }
 
 @Composable
-private fun NoPlan(profile: Profile, enabled: Boolean, onPlan: () -> Unit) {
+private fun NoPlan(profile: Profile, aiReady: Boolean, onPlan: () -> Unit) {
     EmptyState(
         emoji = "🏋️",
         title = "Plan your training week",
         body = "${profile.workoutDaysPerWeek} sessions of about ${profile.workoutMinutes} minutes, each with a warm-up, main sets and a cool-down, " +
             "using only moves your equipment and body allow.",
     ) {
-        Button(onClick = onPlan, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+        Button(onClick = onPlan, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
             Icon(Icons.Outlined.AutoAwesome, null)
             Spacer(Modifier.width(8.dp))
             Text("Plan my workouts", style = MaterialTheme.typography.titleMedium)
+        }
+        if (!aiReady) {
+            Text(
+                "A built-in week, made on this phone straight away.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

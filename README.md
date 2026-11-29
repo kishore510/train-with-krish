@@ -1,12 +1,14 @@
 # Fitness app (Android)
 
-A personal, offline-first Android app for two people: meal plans and workout plans
-generated from structured per-profile rules, plus water, reminders and a journal.
+A personal, offline-first Android app: meal plans and workout plans built from
+structured per-profile rules, plus water, reminders and a journal. Plans come from
+Claude when AI is set up (your own key, or a shared proxy), and from built-in plans
+made on the phone when it isn't.
 The display name lives only in `app/src/main/res/values/strings.xml` (`app_name`).
 
 - **Plan and architecture:** [PLAN.md](PLAN.md)
 - **Install on a phone, and set up signing:** [docs/INSTALLING.md](docs/INSTALLING.md)
-- **Set up the AI proxy for meal and workout plans:** [docs/AI_SETUP.md](docs/AI_SETUP.md)
+- **Set up AI for meal and workout plans (own key or proxy):** [docs/AI_SETUP.md](docs/AI_SETUP.md)
 
 ## Build
 

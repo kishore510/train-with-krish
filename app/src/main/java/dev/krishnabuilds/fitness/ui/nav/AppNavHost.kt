@@ -33,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dev.krishnabuilds.fitness.ReminderLink
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
@@ -50,6 +51,7 @@ import dev.krishnabuilds.fitness.ui.photos.ProgressPhotosScreen
 import dev.krishnabuilds.fitness.ui.meals.MealDetailScreen
 import dev.krishnabuilds.fitness.ui.meals.MealsScreen
 import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanScreen
+import dev.krishnabuilds.fitness.ui.onboarding.OnboardingScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
 import dev.krishnabuilds.fitness.ui.reminders.BatteryGuideScreen
@@ -73,6 +75,7 @@ fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     link: ReminderLink? = null,
     onLinkHandled: () -> Unit = {},
+    startOnboarding: Boolean = false,
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
@@ -139,7 +142,7 @@ fun AppNavHost(
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = TodayRoute,
+            startDestination = if (startOnboarding) OnboardingRoute() else TodayRoute,
             modifier = Modifier.padding(padding),
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() },
@@ -223,6 +226,25 @@ fun AppNavHost(
                     onEdit = editProfile,
                     onBack = { navController.popBackStack() },
                     onOpenReminders = { navController.navigate(RemindersRoute) },
+                    onOpenTour = { navController.navigate(OnboardingRoute(replay = true)) },
+                )
+            }
+            composable<OnboardingRoute> { entry ->
+                val replay = entry.toRoute<OnboardingRoute>().replay
+                OnboardingScreen(
+                    onCreateProfile = { editProfile(0L) },
+                    onEditProfile = editProfile,
+                    onOpenReminders = { navController.navigate(RemindersRoute) },
+                    onFinish = {
+                        if (replay) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(TodayRoute) {
+                                popUpTo<OnboardingRoute> { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                 )
             }
             composable<RemindersRoute> {

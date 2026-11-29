@@ -1,0 +1,2617 @@
+[
+ {
+  "id": "moong_dal_chilla",
+  "name": "Moong dal chilla with coriander chutney",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 18,
+  "carbsG": 40,
+  "fatG": 7,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "split moong dal, soaked",
+    "quantity": 70,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "green chilli",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "coriander leaves",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Grind the soaked moong dal with the green chilli, cumin and a little water into a smooth batter.",
+   "Spread a ladle of batter thin on a hot greased pan and cook 2 minutes a side.",
+   "Blend the coriander with lemon juice and salt for the chutney, and serve."
+  ]
+ },
+ {
+  "id": "besan_paneer_chilla",
+  "name": "Besan chilla with paneer filling",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 22,
+  "carbsG": 30,
+  "fatG": 13,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "besan (gram flour)",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "paneer, crumbled",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "capsicum, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "coriander leaves",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Whisk the besan with water, salt and the chopped tomato and capsicum into a pouring batter.",
+   "Cook thin chillas on a greased pan, 2 minutes a side.",
+   "Fill with the crumbled paneer and coriander, fold and serve hot."
+  ]
+ },
+ {
+  "id": "vegetable_poha",
+  "name": "Vegetable poha with peanuts",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "WEST_INDIAN",
+  "cookMinutes": 15,
+  "proteinG": 9,
+  "carbsG": 50,
+  "fatG": 10,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "thick poha",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "peanuts",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "green peas",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "curry leaves",
+    "quantity": 6,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Rinse the poha and let it drain for 5 minutes.",
+   "Fry the peanuts in the oil, then add the curry leaves, onion and peas and cook 4 minutes.",
+   "Stir in the poha, turmeric and salt, cover for 2 minutes and finish with lemon juice."
+  ]
+ },
+ {
+  "id": "overnight_oats_curd",
+  "name": "Overnight oats with curd, banana and chia",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 5,
+  "proteinG": 15,
+  "carbsG": 55,
+  "fatG": 9,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "rolled oats",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "curd",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "chia seeds",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "banana",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "cinnamon",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Mix the oats, curd, chia seeds and cinnamon in a jar the night before.",
+   "Keep it covered in the fridge.",
+   "In the morning top with the sliced banana."
+  ]
+ },
+ {
+  "id": "masala_omelette_toast",
+  "name": "Masala omelette with whole-wheat toast",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 15,
+  "proteinG": 20,
+  "carbsG": 28,
+  "fatG": 14,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "whole-wheat bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 30,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "green chilli",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Beat the eggs with the onion, tomato, chilli and a pinch of salt.",
+   "Cook in the oil on a medium pan until set, then fold.",
+   "Toast the bread and serve alongside."
+  ]
+ },
+ {
+  "id": "idli_sambar",
+  "name": "Idli with vegetable sambar",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "SOUTH_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 13,
+  "carbsG": 62,
+  "fatG": 5,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "idli batter",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "toor dal",
+    "quantity": 30,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "pumpkin, cubed",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "drumstick",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tamarind paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "sambar powder",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "curry leaves",
+    "quantity": 6,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Steam the idli batter in greased moulds for 10–12 minutes.",
+   "Pressure-cook the toor dal with the pumpkin and drumstick for 2 whistles.",
+   "Add tamarind, sambar powder and salt, simmer 5 minutes, temper with curry leaves in oil and serve with the idlis."
+  ]
+ },
+ {
+  "id": "tofu_bhurji_toast",
+  "name": "Tofu bhurji with multigrain toast",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 15,
+  "proteinG": 22,
+  "carbsG": 30,
+  "fatG": 12,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "firm tofu",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "multigrain bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Crumble the tofu with your fingers.",
+   "Soften the onion and tomato in the oil, add turmeric and salt, then the tofu, and cook 4 minutes.",
+   "Serve on the toasted bread."
+  ]
+ },
+ {
+  "id": "ragi_dosa",
+  "name": "Ragi dosa with peanut chutney",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "SOUTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 10,
+  "carbsG": 45,
+  "fatG": 11,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "ragi flour",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "rice flour",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "peanuts, roasted",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "green chilli",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Whisk the ragi and rice flour with cumin, salt and water into a thin batter.",
+   "Pour on a hot greased pan, spread, and cook until crisp.",
+   "Grind the peanuts with the chilli, salt and a little water for the chutney."
+  ]
+ },
+ {
+  "id": "hung_curd_fruit_bowl",
+  "name": "Hung curd bowl with apple and almonds",
+  "slots": [
+   "BREAKFAST",
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 5,
+  "proteinG": 18,
+  "carbsG": 30,
+  "fatG": 10,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "hung curd",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "apple, chopped",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "almonds, sliced",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "cinnamon",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Spoon the hung curd into a bowl.",
+   "Top with the apple, almonds and a pinch of cinnamon."
+  ]
+ },
+ {
+  "id": "vegetable_upma",
+  "name": "Vegetable upma",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "SOUTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 8,
+  "carbsG": 45,
+  "fatG": 8,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "sooji (semolina)",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "green peas",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "beans, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 30,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "curry leaves",
+    "quantity": 6,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Dry-roast the sooji until it smells toasty, then set aside.",
+   "Fry the curry leaves and onion in the oil, add the vegetables and cook 3 minutes.",
+   "Add 1 cup of hot water and salt, stir in the sooji and cook until it thickens."
+  ]
+ },
+ {
+  "id": "spinach_egg_scramble",
+  "name": "Spinach and tomato egg scramble",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 10,
+  "proteinG": 20,
+  "carbsG": 8,
+  "fatG": 16,
+  "fiberG": 3,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 3,
+    "unit": "piece",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "spinach, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Wilt the spinach and tomato in the oil for 2 minutes.",
+   "Pour in the beaten eggs and stir gently until just set.",
+   "Season with salt and pepper."
+  ]
+ },
+ {
+  "id": "soy_milk_oat_smoothie",
+  "name": "Soy milk, banana and oat smoothie",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 5,
+  "proteinG": 16,
+  "carbsG": 50,
+  "fatG": 8,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "soy milk",
+    "quantity": 300,
+    "unit": "ml",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "banana",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "rolled oats",
+    "quantity": 30,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "flaxseeds",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   }
+  ],
+  "steps": [
+   "Blend everything until smooth.",
+   "Drink straight away."
+  ]
+ },
+ {
+  "id": "besan_dhokla",
+  "name": "Steamed besan dhokla",
+  "slots": [
+   "BREAKFAST",
+   "SNACK"
+  ],
+  "cuisine": "WEST_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 12,
+  "carbsG": 36,
+  "fatG": 6,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "besan (gram flour)",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "fruit salt",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "green chilli",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "curry leaves",
+    "quantity": 6,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Whisk the besan with water, salt and lemon juice into a thick batter.",
+   "Stir in the fruit salt and steam in a greased plate for 15 minutes.",
+   "Temper with curry leaves and chilli in the oil, pour over and cut into squares."
+  ]
+ },
+ {
+  "id": "rajma_rice",
+  "name": "Rajma with rice and cucumber salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 18,
+  "carbsG": 75,
+  "fatG": 8,
+  "fiberG": 14,
+  "ingredients": [
+   {
+    "name": "boiled rajma (kidney beans)",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "garam masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Fry the onion and ginger garlic paste in the oil, add the tomato puree and garam masala and cook 5 minutes.",
+   "Add the rajma and a cup of water and simmer 10 minutes; serve with the rice and sliced cucumber."
+  ]
+ },
+ {
+  "id": "dal_tadka_rice",
+  "name": "Dal tadka with rice and salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 18,
+  "carbsG": 80,
+  "fatG": 8,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "toor dal",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic, sliced",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Pressure-cook the dal with turmeric and tomato for 3 whistles; cook the rice.",
+   "Heat the oil, crackle the cumin and fry the garlic golden, then pour over the dal.",
+   "Serve with the rice and cucumber."
+  ]
+ },
+ {
+  "id": "palak_paneer_roti",
+  "name": "Palak paneer with roti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 28,
+  "carbsG": 50,
+  "fatG": 22,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "spinach",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "paneer, cubed",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "whole-wheat atta",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Blanch the spinach 2 minutes and blend to a puree.",
+   "Fry the onion, ginger garlic paste and tomato in the oil, add the puree and simmer 5 minutes, then the paneer.",
+   "Knead the atta with water, roll 2 rotis and cook on a hot tawa."
+  ]
+ },
+ {
+  "id": "chana_masala_roti",
+  "name": "Chana masala with roti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 18,
+  "carbsG": 65,
+  "fatG": 10,
+  "fiberG": 14,
+  "ingredients": [
+   {
+    "name": "boiled chickpeas",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "whole-wheat atta",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "chana masala powder",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Fry the onion and ginger garlic paste in the oil until golden.",
+   "Add the tomato puree and masala, cook 5 minutes, then the chickpeas and half a cup of water; simmer 8 minutes.",
+   "Make 2 rotis from the atta and serve."
+  ]
+ },
+ {
+  "id": "soya_chunk_curry_rice",
+  "name": "Soya chunk curry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 32,
+  "carbsG": 65,
+  "fatG": 8,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "soya chunks",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "garam masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Soak the soya chunks in hot water for 10 minutes and squeeze dry; cook the rice.",
+   "Fry the onion and ginger garlic paste, add the tomato puree and masala and cook 5 minutes.",
+   "Add the soya chunks and a cup of water and simmer 8 minutes."
+  ]
+ },
+ {
+  "id": "tofu_vegetable_stir_fry",
+  "name": "Tofu and vegetable stir-fry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "INDO_CHINESE",
+  "cookMinutes": 20,
+  "proteinG": 26,
+  "carbsG": 60,
+  "fatG": 12,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "capsicum, sliced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "beans, sliced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic, chopped",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Sear the tofu in the oil until golden and set aside.",
+   "Stir-fry the garlic and vegetables 3 minutes on high heat, add the tofu and soy sauce and toss."
+  ]
+ },
+ {
+  "id": "paneer_tikka_salad",
+  "name": "Paneer tikka with crunchy salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 28,
+  "carbsG": 15,
+  "fatG": 25,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "paneer, cubed",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "curd",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "tikka masala",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "capsicum",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Coat the paneer, capsicum and onion in curd, tikka masala and salt; rest 10 minutes.",
+   "Grill or pan-roast until charred at the edges.",
+   "Serve on the sliced cucumber with lemon."
+  ]
+ },
+ {
+  "id": "moong_dal_khichdi",
+  "name": "Moong dal khichdi with vegetables",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "WEST_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 16,
+  "carbsG": 70,
+  "fatG": 7,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "split moong dal",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "rice",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "bottle gourd, cubed",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "green peas",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "hing",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Rinse the dal and rice together.",
+   "Crackle the cumin and hing in the oil, add the vegetables, dal, rice, turmeric, salt and 3 cups of water.",
+   "Pressure-cook for 3 whistles and serve hot."
+  ]
+ },
+ {
+  "id": "sambar_rice_poriyal",
+  "name": "Sambar rice with beans poriyal",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "SOUTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 15,
+  "carbsG": 75,
+  "fatG": 9,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "toor dal",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "pumpkin, cubed",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tamarind paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "sambar powder",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "beans, chopped",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "grated coconut",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Pressure-cook the dal with the pumpkin; cook the rice.",
+   "Add tamarind, sambar powder and salt to the dal and simmer 5 minutes.",
+   "Stir-fry the beans in oil for 6 minutes, finish with coconut, and serve both with the rice."
+  ]
+ },
+ {
+  "id": "chicken_curry_rice",
+  "name": "Chicken curry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 40,
+  "carbsG": 55,
+  "fatG": 12,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "chicken breast, cubed",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "garam masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Fry the onion and ginger garlic paste until golden, add the tomato puree and masala and cook 5 minutes.",
+   "Add the chicken and half a cup of water, cover and simmer 12 minutes until cooked through."
+  ]
+ },
+ {
+  "id": "fish_curry_rice",
+  "name": "Fish curry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "EAST_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 32,
+  "carbsG": 55,
+  "fatG": 12,
+  "fiberG": 3,
+  "ingredients": [
+   {
+    "name": "fish fillet (basa or rohu)",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "red chilli powder",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Rub the fish with turmeric and salt; cook the rice.",
+   "Fry the onion and tomato in the oil with the chilli powder until soft, add a cup of water and bring to a simmer.",
+   "Slide in the fish and cook 6–8 minutes until it flakes."
+  ]
+ },
+ {
+  "id": "egg_curry_rice",
+  "name": "Egg curry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 22,
+  "carbsG": 60,
+  "fatG": 17,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "eggs, boiled",
+    "quantity": 3,
+    "unit": "piece",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger garlic paste",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "garam masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Fry the onion and ginger garlic paste, add the tomato puree and masala and cook 5 minutes with half a cup of water.",
+   "Halve the boiled eggs, add them to the gravy and simmer 3 minutes."
+  ]
+ },
+ {
+  "id": "grilled_chicken_salad",
+  "name": "Grilled chicken and chickpea salad bowl",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 20,
+  "proteinG": 45,
+  "carbsG": 25,
+  "fatG": 14,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "chicken breast",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "boiled chickpeas",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "lettuce",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cherry tomatoes",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Season the chicken with salt and pepper and grill 5–6 minutes a side; rest and slice.",
+   "Toss the vegetables and chickpeas with the olive oil, lemon juice and salt.",
+   "Top with the chicken."
+  ]
+ },
+ {
+  "id": "quinoa_chickpea_salad",
+  "name": "Quinoa and chickpea salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "MEDITERRANEAN",
+  "cookMinutes": 20,
+  "proteinG": 18,
+  "carbsG": 60,
+  "fatG": 14,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "quinoa",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "boiled chickpeas",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "parsley or coriander",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "lemon",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Rinse the quinoa and simmer in 1 cup of water for 15 minutes; cool.",
+   "Chop the cucumber, tomato and herbs.",
+   "Toss everything with the olive oil, lemon juice and salt."
+  ]
+ },
+ {
+  "id": "chickpea_arrabbiata_pasta",
+  "name": "Whole-wheat pasta with chickpea arrabbiata",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 20,
+  "proteinG": 20,
+  "carbsG": 75,
+  "fatG": 10,
+  "fiberG": 12,
+  "ingredients": [
+   {
+    "name": "whole-wheat pasta",
+    "quantity": 70,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "boiled chickpeas",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "tomato puree",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic, chopped",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chilli flakes",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Boil the pasta in salted water until just tender.",
+   "Fry the garlic and chilli flakes in the olive oil, add the tomato puree and chickpeas and simmer 6 minutes.",
+   "Toss in the drained pasta."
+  ]
+ },
+ {
+  "id": "paneer_bhurji_roti",
+  "name": "Paneer bhurji with roti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 30,
+  "carbsG": 45,
+  "fatG": 25,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "paneer, crumbled",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "whole-wheat atta",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "capsicum, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Soften the onion, tomato and capsicum in the oil with turmeric and salt.",
+   "Add the paneer and cook 3 minutes.",
+   "Make 2 rotis from the atta and serve."
+  ]
+ },
+ {
+  "id": "veg_pulao_raita",
+  "name": "Vegetable pulao with cucumber raita",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 30,
+  "proteinG": 14,
+  "carbsG": 75,
+  "fatG": 10,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "basmati rice",
+    "quantity": 70,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "green peas",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "carrot, diced",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "whole spices (bay leaf, clove)",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "curd",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "cucumber, grated",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Fry the whole spices in the oil, add the rice and vegetables, then 1½ cups of water and salt.",
+   "Cover and cook 15 minutes on low heat.",
+   "Mix the curd with the cucumber and salt for the raita."
+  ]
+ },
+ {
+  "id": "palak_tofu_rice",
+  "name": "Palak tofu with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 26,
+  "carbsG": 55,
+  "fatG": 14,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "spinach",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "hing",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "green chilli",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "rice",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Blanch the spinach and blend with the green chilli; cook the rice.",
+   "Crackle the cumin and hing in the oil, add the tomato and cook 3 minutes, then the spinach puree.",
+   "Add the tofu, simmer 5 minutes and serve with the rice."
+  ]
+ },
+ {
+  "id": "masoor_dal_soup_toast",
+  "name": "Masoor dal soup with toast",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 25,
+  "proteinG": 22,
+  "carbsG": 65,
+  "fatG": 6,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "masoor dal",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "carrot, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "multigrain bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   }
+  ],
+  "steps": [
+   "Simmer the dal, carrot, onion and garlic in 3 cups of water for 20 minutes.",
+   "Blend smooth and season with salt and pepper.",
+   "Serve with the toasted bread."
+  ]
+ },
+ {
+  "id": "garlic_prawn_stir_fry",
+  "name": "Garlic prawn stir-fry with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "INDO_CHINESE",
+  "cookMinutes": 20,
+  "proteinG": 30,
+  "carbsG": 55,
+  "fatG": 10,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "prawns, cleaned",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "garlic, chopped",
+    "quantity": 3,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "capsicum, sliced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "spring onion",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Stir-fry the garlic in the oil, add the prawns and cook 3 minutes until pink.",
+   "Add the capsicum and spring onion, season and toss for a minute."
+  ]
+ },
+ {
+  "id": "egg_fried_rice",
+  "name": "Egg fried rice with vegetables",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "INDO_CHINESE",
+  "cookMinutes": 20,
+  "proteinG": 20,
+  "carbsG": 65,
+  "fatG": 14,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "cooked rice",
+    "quantity": 180,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "carrot, diced",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "beans, chopped",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "spring onion",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Scramble the eggs in half the oil and set aside.",
+   "Stir-fry the vegetables in the rest of the oil for 3 minutes.",
+   "Add the rice, soy sauce and eggs and toss on high heat."
+  ]
+ },
+ {
+  "id": "jain_paneer_capsicum_jowar",
+  "name": "Paneer capsicum sabzi with jowar roti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "WEST_INDIAN",
+  "cookMinutes": 25,
+  "proteinG": 25,
+  "carbsG": 50,
+  "fatG": 20,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "paneer, cubed",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "capsicum, diced",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "hing",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "cumin seeds",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "jowar flour",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Knead the jowar flour with warm water and pat out 2 jowar rotis; cook on a hot tawa.",
+   "Crackle the cumin and hing in the oil, add the capsicum and tomato and cook 5 minutes.",
+   "Add the paneer and salt and toss for 2 minutes."
+  ]
+ },
+ {
+  "id": "lemon_rice_sprouts",
+  "name": "Lemon rice with sprouted moong",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "SOUTH_INDIAN",
+  "cookMinutes": 20,
+  "proteinG": 16,
+  "carbsG": 70,
+  "fatG": 9,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "moong sprouts",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "curry leaves",
+    "quantity": 8,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chana dal",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice and steam the sprouts for 5 minutes.",
+   "Fry the chana dal and curry leaves in the oil, add the turmeric.",
+   "Toss in the rice, sprouts, salt and lemon juice."
+  ]
+ },
+ {
+  "id": "roasted_chana_cucumber",
+  "name": "Roasted chana with cucumber",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 0,
+  "proteinG": 9,
+  "carbsG": 25,
+  "fatG": 3,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "roasted chana",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chaat masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Slice the cucumber.",
+   "Toss with the roasted chana, chaat masala and lemon juice."
+  ]
+ },
+ {
+  "id": "moong_sprouts_chaat",
+  "name": "Moong sprouts chaat",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 10,
+  "proteinG": 11,
+  "carbsG": 25,
+  "fatG": 2,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "moong sprouts",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chaat masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Steam the sprouts for 5 minutes and cool.",
+   "Mix with the tomato, cucumber, chaat masala, salt and lemon juice."
+  ]
+ },
+ {
+  "id": "curd_roasted_seeds",
+  "name": "Curd with roasted pumpkin seeds",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 0,
+  "proteinG": 14,
+  "carbsG": 12,
+  "fatG": 14,
+  "fiberG": 2,
+  "ingredients": [
+   {
+    "name": "curd",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "pumpkin seeds",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "roasted cumin powder",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Spoon the curd into a bowl.",
+   "Top with the seeds, cumin and a pinch of salt."
+  ]
+ },
+ {
+  "id": "boiled_eggs_pepper",
+  "name": "Boiled eggs with pepper",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 10,
+  "proteinG": 13,
+  "carbsG": 1,
+  "fatG": 10,
+  "fiberG": 0,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Boil the eggs for 9 minutes, then cool in cold water.",
+   "Peel, halve and season with salt and pepper."
+  ]
+ },
+ {
+  "id": "soya_chunks_chaat",
+  "name": "Soya chunks chaat",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 15,
+  "proteinG": 19,
+  "carbsG": 15,
+  "fatG": 1,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "soya chunks",
+    "quantity": 35,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "tomato, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chaat masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Soak the soya chunks in hot water for 10 minutes and squeeze dry.",
+   "Toss with the tomato, cucumber, chaat masala, salt and lemon juice."
+  ]
+ },
+ {
+  "id": "grilled_paneer_cubes",
+  "name": "Grilled paneer cubes with mint",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "NORTH_INDIAN",
+  "cookMinutes": 10,
+  "proteinG": 15,
+  "carbsG": 3,
+  "fatG": 17,
+  "fiberG": 0,
+  "ingredients": [
+   {
+    "name": "paneer, cubed",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "mint leaves",
+    "quantity": 5,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "chaat masala",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Grill or pan-sear the paneer until golden on each side.",
+   "Sprinkle with chaat masala and chopped mint."
+  ]
+ },
+ {
+  "id": "apple_peanut_butter",
+  "name": "Apple with peanut butter",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 0,
+  "proteinG": 4,
+  "carbsG": 28,
+  "fatG": 8,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "apple",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "peanut butter",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   }
+  ],
+  "steps": [
+   "Slice the apple.",
+   "Serve with the peanut butter for dipping."
+  ]
+ },
+ {
+  "id": "tofu_bites",
+  "name": "Pan-fried tofu bites",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "INDO_CHINESE",
+  "cookMinutes": 15,
+  "proteinG": 17,
+  "carbsG": 4,
+  "fatG": 10,
+  "fiberG": 1,
+  "ingredients": [
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "chilli flakes",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Pat the tofu dry.",
+   "Fry in the oil until crisp on all sides.",
+   "Toss with the soy sauce and chilli flakes."
+  ]
+ },
+ {
+  "id": "makhana_chaas",
+  "name": "Roasted makhana with chaas",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "WEST_INDIAN",
+  "cookMinutes": 10,
+  "proteinG": 10,
+  "carbsG": 25,
+  "fatG": 4,
+  "fiberG": 2,
+  "ingredients": [
+   {
+    "name": "makhana (lotus seeds)",
+    "quantity": 25,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "buttermilk",
+    "quantity": 250,
+    "unit": "ml",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "oil",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "roasted cumin powder",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Roast the makhana in the oil on low heat until crisp, then salt.",
+   "Season the buttermilk with cumin and salt, and serve together."
+  ]
+ },
+ {
+  "id": "fruit_and_almonds",
+  "name": "Seasonal fruit with almonds",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 0,
+  "proteinG": 5,
+  "carbsG": 25,
+  "fatG": 8,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "seasonal fruit (guava, orange or papaya)",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "almonds",
+    "quantity": 12,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   }
+  ],
+  "steps": [
+   "Cut the fruit.",
+   "Serve with the almonds."
+  ]
+ },
+ {
+  "id": "sprouts_tofu_salad",
+  "name": "Sprouts and tofu salad",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 10,
+  "proteinG": 18,
+  "carbsG": 18,
+  "fatG": 6,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "moong sprouts",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Steam the sprouts for 5 minutes.",
+   "Toss with the tofu, cucumber, salt and lemon juice."
+  ]
+ }
+]

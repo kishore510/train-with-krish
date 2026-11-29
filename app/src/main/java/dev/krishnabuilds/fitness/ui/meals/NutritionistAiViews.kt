@@ -309,7 +309,7 @@ internal fun PastePlanCard(enabled: Boolean, onOpen: () -> Unit) {
                 Text("Paste your plan", style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (enabled) "Copy the plan from your nutritionist's message or PDF; AI reads it into items for you to check."
-                    else "Set up AI in Profiles → AI to read a pasted plan.",
+                    else "Set up AI in Settings → AI to read a pasted plan.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

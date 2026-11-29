@@ -13,6 +13,8 @@ import dev.krishnabuilds.fitness.domain.plan.PlanJson
 import dev.krishnabuilds.fitness.domain.plan.WorkoutRules
 import dev.krishnabuilds.fitness.domain.plan.WorkoutSession
 import dev.krishnabuilds.fitness.domain.workout.Progress
+import dev.krishnabuilds.fitness.domain.workout.StarterWorkouts
+import dev.krishnabuilds.fitness.domain.workout.TrainingDays
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.Instant
@@ -61,6 +63,18 @@ class WorkoutRepository @Inject constructor(
     suspend fun savePlan(profileId: Long, dates: List<LocalDate>, sessions: Map<LocalDate, WorkoutSession>): Long {
         val plan = WorkoutPlanEntity(profileId = profileId, startDate = dates.min(), endDate = dates.max(), createdAt = Instant.now(clock))
         return dao.replaceWithPlan(plan, sessions.map { (d, s) -> WorkoutSessionEntity.from(s, 0, profileId, d) })
+    }
+
+    /**
+     * A built-in week from [start], made on the phone ([StarterWorkouts]): for when
+     * there's no AI set up. Returns how many sessions were saved.
+     */
+    suspend fun planStarterWeek(profile: Profile, start: LocalDate): Int {
+        val block = (0L until 7).map { start.plusDays(it) }
+        val dates = TrainingDays.dates(start, profile.workoutDaysPerWeek)
+        val sessions = StarterWorkouts.week(profile.workoutRules(library), profile.goal, dates)
+        if (sessions.isNotEmpty()) savePlan(profile.id, block, sessions)
+        return sessions.size
     }
 
     /** Replaces a day with a changed version, keeping the first plan so it can be restored. */
