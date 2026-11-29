@@ -69,7 +69,9 @@ object StarterMeals {
     fun days(dishes: StarterDishes, rules: MealRules, cuisines: Set<Cuisine>, dates: List<LocalDate>): Map<LocalDate, MealDay> {
         val allowed = allowedBySlot(dishes, rules, cuisines)
         return dates.mapIndexedNotNull { i, date ->
-            day(allowed, rules, date, offset = date.toEpochDay().toInt() + i)?.let { date to it }
+            // If a day's mix can't pass, try the next few rotations before giving up on it.
+            val base = date.toEpochDay().toInt() + i
+            (0 until ROTATIONS).firstNotNullOfOrNull { day(allowed, rules, date, offset = base + it) }?.let { date to it }
         }.toMap()
     }
 
@@ -129,7 +131,7 @@ object StarterMeals {
 
         repeat(MAX_TRIES) {
             if (protein() >= target) return@repeat
-            if (!shiftShare(slots, picks, shares)) swapWeakest(slots, picks, allowed)
+            if (!shiftShare(slots, picks, shares, rules)) swapWeakest(slots, picks, allowed)
         }
         val meals = slots.indices.map { i -> MealRepeat.scale(picks[i].toMeal(slots[i]), factor(picks[i], shares[i], rules)) }
         val day = MealDay(date.toString(), meals)
@@ -140,13 +142,16 @@ object StarterMeals {
     private fun factor(dish: StarterDish, share: Double, rules: MealRules): Double =
         (share * rules.dailyKcal / dish.kcal).coerceIn(MIN_FACTOR, MAX_FACTOR)
 
-    /** Moves a step of the day's calories from the least to the most protein-dense dish. */
-    private fun shiftShare(slots: List<MealSlot>, picks: List<StarterDish>, shares: MutableList<Double>): Boolean {
+    /** Moves a step of the day's calories from the least to the most protein-dense dish,
+     *  never past a dish's portion limits (or the day would fall short of its calories). */
+    private fun shiftShare(slots: List<MealSlot>, picks: List<StarterDish>, shares: MutableList<Double>, rules: MealRules): Boolean {
         val order = picks.indices.sortedBy { picks[it].proteinDensity }
         for (from in order) for (to in order.reversed()) {
             if (from == to || picks[to].proteinDensity <= picks[from].proteinDensity) continue
             val step = SHARE_STEP
             if (shares[from] - step < bounds(slots[from]).start || shares[to] + step > bounds(slots[to]).endInclusive) continue
+            if ((shares[to] + step) * rules.dailyKcal / picks[to].kcal > MAX_FACTOR) continue
+            if ((shares[from] - step) * rules.dailyKcal / picks[from].kcal < MIN_FACTOR) continue
             shares[from] -= step
             shares[to] += step
             return true
@@ -167,4 +172,5 @@ object StarterMeals {
     }
 
     private const val MAX_TRIES = 40
+    private const val ROTATIONS = 7
 }
