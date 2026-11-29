@@ -15,13 +15,14 @@ There are two ways to connect, chosen in **Settings → AI** (or in the welcome 
 ## Own key (two minutes)
 
 1. Sign in at **platform.claude.com → API keys → Create key**, and copy it.
-2. Under **Limits**, set a monthly spend limit. A week of plans usually costs under a dollar.
+2. Under **Limits**, set a monthly spend limit. On the default model (Haiku), a week of plans costs about a cent.
 3. In the app: **Settings → AI → My own key**, paste it, and tap **Save and check key**.
    "Connected" means you're done.
 
 The app sends the same requests the proxy would (same model, limits and JSON Schemas)
-and keeps to 30 requests an hour and 150 a day. Opus 5.5 is the default; Sonnet 5.5
-costs half as much per token.
+and keeps to 30 requests an hour and 150 a day. Haiku 5.5 is the default and costs about
+a cent for a week's plans; Sonnet 5.5 (about 20¢) and Opus 5.5 (about 40¢) give more varied
+plans. Every plan is checked in the app whichever model writes it.
 
 ## Proxy
 
@@ -95,7 +96,10 @@ Each friend has their own hourly and daily limits, like every phone on the proxy
 
 - Each phone gets 30 requests an hour and 150 a day (`worker/wrangler.toml`). A week
   plan uses 1–3 requests, because rejected days are retried; a swap uses 1–3.
-- A week plan is roughly 15–25k output tokens on `claude-opus-5-5`.
+- A week plan is roughly 15–25k output tokens. The proxy uses `claude-haiku-5-5` (about a
+  cent a week). To change it, add a repository **variable** (not secret) `AI_MODEL` set to
+  `claude-sonnet-5-5` or `claude-opus-5-5`, and re-run **Actions → AI proxy**. A model that
+  gets a plan wrong only costs a retry: every plan is checked in the app before it's saved.
 - What's sent for meals: calorie and macro targets, diet type, exclusions (with
   synonyms), allergies, cook-time limit, cuisines and the profile's health notes.
 - What's sent for workouts: goal, training days and minutes, equipment, areas to

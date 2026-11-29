@@ -291,7 +291,7 @@ fun ColumnScope.OwnKeySetup(viewModel: AiSettingsViewModel) {
                     RadioButton(selected = cfg.model == m, onClick = null)
                     Column(Modifier.weight(1f)) {
                         Text(m.label, style = MaterialTheme.typography.bodyLarge)
-                        Text(m.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${m.blurb} ${m.weekCost.replaceFirstChar { it.uppercase() }}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/auth";
-import { type ClientFactory, type Env, handle, MODEL } from "../src/index";
+import { type ClientFactory, DEFAULT_MODEL, type Env, handle } from "../src/index";
 import {
   CHECK_IN_SCHEMA,
   MEAL_ITEM_SCHEMA,
@@ -67,7 +67,7 @@ describe("handler", () => {
     const { factory, calls } = fakeClient(() => new Response("x"));
     const res = await handle(req("/v1/ping"), await env(), { client: factory, now: Date.now });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, model: MODEL, admin: false });
+    expect(await res.json()).toEqual({ ok: true, model: DEFAULT_MODEL, admin: false });
     expect(calls).toHaveLength(0);
   });
 
@@ -78,11 +78,29 @@ describe("handler", () => {
     expect(res.headers.get("content-type")).toBe("text/event-stream");
     expect(await res.text()).toContain("event: ping");
     const p = calls[0]!;
-    expect(p.model).toBe(MODEL);
+    expect(p.model).toBe(DEFAULT_MODEL);
     expect(p.stream).toBe(true);
     expect(p.system).toBe(body.system);
     expect(p.output_config).toEqual({ effort: "medium", format: { type: "json_schema", schema: MEAL_PLAN_SCHEMA } });
-    expect(p.fallbacks).toBe("default");
+    // Haiku has no server-side fallback, so none is asked for.
+    expect(p).not.toHaveProperty("fallbacks");
+    expect(p).not.toHaveProperty("betas");
+  });
+
+  it("uses the model the owner set, with the fallback where the model has one", async () => {
+    const { factory, calls } = fakeClient(() => new Response(""));
+    const e = { ...(await env()), AI_MODEL: "claude-opus-5-5" };
+    await handle(req("/v1/plan/meals", { body }), e, { client: factory, now: Date.now });
+    expect(calls[0]!.model).toBe("claude-opus-5-5");
+    expect(calls[0]!.fallbacks).toBe("default");
+    expect(calls[0]!.betas).toEqual(["server-side-fallback-2026-07-01"]);
+  });
+
+  it("ignores an unknown model name and uses the default", async () => {
+    const { factory, calls } = fakeClient(() => new Response(""));
+    const e = { ...(await env()), AI_MODEL: "gpt-whatever" };
+    await handle(req("/v1/plan/meals", { body }), e, { client: factory, now: Date.now });
+    expect(calls[0]!.model).toBe(DEFAULT_MODEL);
   });
 
   it("uses the single-meal schema for swaps", async () => {

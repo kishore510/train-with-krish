@@ -11,14 +11,20 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Models a person with their own key can choose. The first is the default. */
-enum class AiModel(val id: String, val label: String, val blurb: String) {
-    OPUS("claude-opus-5-5", "Claude Opus 5.5", "Best plans. The default."),
-    SONNET("claude-sonnet-5-5", "Claude Sonnet 5.5", "Half the price per token of Opus."),
+/**
+ * Models a person with their own key can choose. The first is the default: plans are
+ * checked in code and retried, so a cheaper model costs a retry now and then, not a bad
+ * plan. [weekCost] is a rough price for a week of meals (about 20k output tokens).
+ */
+enum class AiModel(val id: String, val label: String, val blurb: String, val weekCost: String, val serverFallback: Boolean) {
+    HAIKU("claude-haiku-5-5", "Claude Haiku 5.5", "Fast and very cheap. Recommended.", "about 1¢ a week's plan", serverFallback = false),
+    SONNET("claude-sonnet-5-5", "Claude Sonnet 5.5", "More varied dishes and sessions.", "about 20¢ a week's plan", serverFallback = true),
+    OPUS("claude-opus-5-5", "Claude Opus 5.5", "The most thorough plans.", "about 40¢ a week's plan", serverFallback = true),
     ;
 
     companion object {
-        fun fromId(id: String?): AiModel = entries.firstOrNull { it.id == id } ?: OPUS
+        val DEFAULT = HAIKU
+        fun fromId(id: String?): AiModel = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
 
@@ -56,7 +62,8 @@ object DirectApi {
             put("effort", EFFORT)
             put("format", buildJsonObject { put("type", "json_schema"); put("schema", schema) })
         })
-        put("fallbacks", "default")
+        // Opus and Sonnet can hand a declined request to another model; Haiku can't.
+        if (model.serverFallback) put("fallbacks", "default")
     }
 }
 

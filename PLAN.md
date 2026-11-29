@@ -20,7 +20,7 @@ packages and identifiers never contain it, so a rename is a one-line change.
 | Local data | Room (exported schemas, real `Migration`s, **never** `fallbackToDestructiveMigration`) and DataStore Preferences for settings |
 | Background | WorkManager for periodic and deferred work; `AlarmManager.setExactAndAllowWhileIdle` for reminders that must fire on time |
 | JSON | kotlinx.serialization |
-| LLM | Claude (`claude-opus-5-5`; own-key users may pick `claude-sonnet-5-5`). Optional: built-in plans work without it. Two ways in: the person's own API key, straight to the API, or a Cloudflare Worker proxy, where the APK holds only a per-user token. |
+| LLM | Claude Haiku 5.5 by default (`claude-haiku-5-5`, about a cent a week's plans); Sonnet 5.5 and Opus 5.5 can be chosen (own key: in the app; proxy: the `AI_MODEL` repository variable). Optional: built-in plans work without it. Two ways in: the person's own API key, straight to the API, or a Cloudflare Worker proxy, where the APK holds only a per-user token. |
 | Patterns reused from Plotwise | Theme *structure* (`Color.kt` is the only file with colour values, plus an app colour holder and a swappable accent), the type-scale structure, a pill-shaped bottom nav with a hairline, Room exported schemas with migration tests, and the CI release-and-prune flow. Plotwise's colours and serif are **not** reused (see §6). |
 | Git flow | Feature branch, then a PR to `main` that you merge. Every push to `main` produces a downloadable Release. |
 
@@ -716,6 +716,15 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      run right then left; voice names poses and says "switch sides".
    - **Where:** a "Yoga & breathe" card on Today and Workout ("Take a breath" / "Yoga").
      Separate from the training plan: nothing is logged.
+
+13. **Haiku by default** *(done)*. Opus cost about 40¢ a week's plans, and more while
+   testing. Every plan is checked in code (exclusions, allergies, calories and protein,
+   equipment, protected areas) and wrong days are retried, so a cheaper model costs an
+   occasional retry rather than a bad plan. Haiku 5.5 is the default for both ways in:
+   about 1¢ a week's plans. Own key: Settings → AI lists Haiku, Sonnet and Opus with a
+   rough cost each. Proxy: `AI_MODEL` in `worker/wrangler.toml`, overridden by the
+   `AI_MODEL` repository variable; unknown names fall back to Haiku. Haiku has no
+   server-side refusal fallback, so its requests don't ask for one.
 
 ## 9. Backlog
 

@@ -10,6 +10,8 @@
 #   ANTHROPIC_API_KEY      pushed to the Worker as a Worker secret
 #   USER_TOKEN_HASHES      comma-separated hashes shown in the app (Settings → AI)
 #   ADMIN_TOKEN_HASHES     optional: hashes of phones that may make invite codes
+# Repository variable (optional, not secret):
+#   AI_MODEL               claude-haiku-5-5 (default), claude-sonnet-5-5 or claude-opus-5-5
 
 name: AI proxy
 
@@ -82,9 +84,14 @@ jobs:
 
       - name: Deploy
         if: steps.cf.outputs.deploy == 'true'
+        env:
+          AI_MODEL: ${{ vars.AI_MODEL }}
         run: |
           set -euo pipefail
-          npx wrangler deploy | tee "$RUNNER_TEMP/deploy.log"
+          # The model: wrangler.toml's AI_MODEL (Haiku), unless the AI_MODEL repository variable says otherwise.
+          EXTRA=()
+          if [ -n "$AI_MODEL" ]; then EXTRA=(--var "AI_MODEL:$AI_MODEL"); fi
+          npx wrangler deploy "${EXTRA[@]}" | tee "$RUNNER_TEMP/deploy.log"
           URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)"
           {
             echo "### AI proxy deployed"

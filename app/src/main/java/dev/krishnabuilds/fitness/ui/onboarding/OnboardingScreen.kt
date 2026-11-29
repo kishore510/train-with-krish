@@ -261,7 +261,7 @@ private fun ColumnScope.AiStep(config: AiConfig) {
     }
     var choice by rememberSaveable { mutableStateOf(initial) }
     val options = listOf(
-        Triple(AiChoice.OWN_KEY, "Use my own Claude API key", "You pay Anthropic directly for what you use; a week of plans is usually under a dollar."),
+        Triple(AiChoice.OWN_KEY, "Use my own Claude API key", "You pay Anthropic directly for what you use: on the default model, a week of plans costs about a cent."),
         Triple(AiChoice.PROXY, "Use an invite", "A friend sent you an invite link. They cover the AI; you just paste it."),
         Triple(AiChoice.SKIP, "Not now", "Built-in plans. You can add AI any time in Settings → AI."),
     )

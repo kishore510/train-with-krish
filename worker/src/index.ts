@@ -23,9 +23,25 @@ export interface Env {
   RATE_LIMIT: KVNamespace;
   LIMIT_PER_HOUR?: string;
   LIMIT_PER_DAY?: string;
+  /** One of MODELS; anything else falls back to DEFAULT_MODEL. */
+  AI_MODEL?: string;
 }
 
-export const MODEL = "claude-opus-5-5";
+/**
+ * Models the proxy may use, cheapest first. The default is Haiku: plans are checked in
+ * code and retried, so a cheaper model costs a retry now and then, not a bad plan.
+ * Set AI_MODEL (wrangler.toml [vars], or the AI_MODEL repository variable) to change it.
+ */
+export const MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"] as const;
+export const DEFAULT_MODEL = "claude-haiku-5-5";
+
+/** Opus and Sonnet can hand a declined request to another model; Haiku can't. */
+const SERVER_FALLBACK = new Set<string>(["claude-sonnet-5-5", "claude-opus-5-5"]);
+
+export function modelFor(env: Env): string {
+  const wanted = env.AI_MODEL?.trim();
+  return wanted && (MODELS as readonly string[]).includes(wanted) ? wanted : DEFAULT_MODEL;
+}
 
 interface Route {
   schema: Record<string, unknown>;
@@ -86,7 +102,7 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
   if (!tokenHash) return error(401, "unauthorized", "Unknown or missing token. Check Settings → AI in the app.");
   const admin = parseHashes(env.ADMIN_TOKEN_HASHES).includes(tokenHash);
 
-  if (pathname === "/v1/ping" && request.method === "GET") return json(200, { ok: true, model: MODEL, admin });
+  if (pathname === "/v1/ping" && request.method === "GET") return json(200, { ok: true, model: modelFor(env), admin });
 
   if (pathname.startsWith("/v1/admin/")) {
     if (!admin) return error(403, "forbidden", "Only the proxy's owner can manage invites.");
@@ -117,18 +133,20 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
   try {
     // Streamed, so a week-long plan never hits an HTTP timeout. The raw event stream
     // goes straight back to the app (no parsing here, so almost no Worker CPU).
+    const model = modelFor(env);
+    const fallback = SERVER_FALLBACK.has(model);
     const upstream = await deps
       .client(env.ANTHROPIC_API_KEY)
       .beta.messages.create({
-        model: MODEL,
+        model,
         max_tokens: route.maxTokens,
         system: parsed.system,
         messages: parsed.messages,
         stream: true,
         output_config: { effort: "medium", format: { type: "json_schema", schema: route.schema } },
-        // If a safety classifier declines, the API retries on a suitable model itself.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // If a safety classifier declines, the API retries on a suitable model itself
+        // (Opus and Sonnet only).
+        ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       })
       .asResponse();
     return new Response(upstream.body, {
