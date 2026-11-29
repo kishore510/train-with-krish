@@ -423,11 +423,24 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    `files/progress` (no backup, deleted with the profile). Compare two dates of a pose
    side by side or with a draggable divider, with days apart and weight change.
    Room v6 adds `progress_photos`.
-6. **Check-in and polish** *(check-in done)*: a weekly check-in in Journal for last
+6. **Check-in and polish** *(done)*: a weekly check-in in Journal for last
    Monday–Sunday (see §4, "Weekly check-in"): the trend, adherence, sleep and mood tiles,
    the rules' decision with old → new target, the built-in or Claude's write-up, and
    Apply or Keep; earlier check-ins listed below. Room v7 adds `check_ins` (one per
    profile and week; facts and write-up stored as JSON so they read the same later)
    and `profiles.kcalAdjustment`.
-   Still to do: animations, haptics, empty states, R8 minification (APK is about
-   50 MB until then, mostly the icon set), backup/export.
+   **Backup and restore** (Profiles → Backup, `data/backup/BackupManager.kt`): one zip
+   with a `VACUUM INTO` copy of the database, the progress photos and the portable
+   settings, never the AI token (it's encrypted with this phone's keystore). Restore
+   unpacks to a private folder and checks entry names, sizes, the manifest, the
+   database version (older ones migrate on open; newer ones are refused) and
+   `PRAGMA integrity_check` before it replaces anything, then restarts the app. Cloud
+   backup and device transfer stay off.
+   **Design pass:** a calmer type scale (bold, not black; little negative tracking;
+   every role defined in Inter; tabular digits for numbers), the Today hero at
+   headline size with two lines at most, the week grid with icon row labels and
+   rings/icons in the cells (no wrapping at large font sizes), haptics on every
+   confirming action, cards that resize smoothly, and list items that animate.
+   **R8** with resource shrinking: the release APK went from about 50 MB to 6.5 MB.
+   Keep rules in `app/proguard-rules.pro` (serializers, and enum names, which are
+   stored in the database and JSON); `mapping.txt` decodes crash traces.

@@ -34,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -119,7 +121,7 @@ private fun Ready(s: CheckInUiState.Ready, actions: CheckInActions) {
         item { DecisionButtons(s, actions) }
         if (s.history.isNotEmpty()) {
             item { Text("Earlier check-ins", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp).semantics { heading() }) }
-            items(s.history, key = { it.entity.id }) { HistoryRow(it) }
+            items(s.history, key = { it.entity.id }) { HistoryRow(it, Modifier.animateItem()) }
         }
     }
 }
@@ -223,6 +225,9 @@ private fun SuggestionsCard(s: CheckInUiState.Ready) {
 @Composable
 private fun DecisionButtons(s: CheckInUiState.Ready, actions: CheckInActions) {
     val f = s.facts
+    val haptics = LocalHapticFeedback.current
+    val apply = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); actions.apply() }
+    val keep = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); actions.keep() }
     when {
         s.decided -> Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -236,21 +241,21 @@ private fun DecisionButtons(s: CheckInUiState.Ready, actions: CheckInActions) {
             )
         }
         s.canApply -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = actions.apply, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Button(onClick = apply, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Apply new target: ${FallbackAdvice.fmt(f.kcalAfter)} kcal")
             }
-            OutlinedButton(onClick = actions.keep, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(onClick = keep, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Keep ${FallbackAdvice.fmt(f.kcalBefore)} kcal")
             }
         }
-        else -> Button(onClick = actions.keep, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
+        else -> Button(onClick = keep, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
     }
 }
 
 @Composable
-private fun HistoryRow(c: CheckIn) {
+private fun HistoryRow(c: CheckIn, modifier: Modifier = Modifier) {
     val f = c.facts
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(weekLabel(f), style = MaterialTheme.typography.titleMedium)

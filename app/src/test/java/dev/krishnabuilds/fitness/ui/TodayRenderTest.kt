@@ -16,6 +16,11 @@ import dev.krishnabuilds.fitness.domain.profile.Equipment
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.domain.today.NextUp
+import dev.krishnabuilds.fitness.domain.today.PlannedMeal
+import dev.krishnabuilds.fitness.domain.plan.MealSlot
+import java.time.LocalTime
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import dev.krishnabuilds.fitness.ui.theme.FitnessTheme
 import dev.krishnabuilds.fitness.ui.today.TodayActions
 import dev.krishnabuilds.fitness.ui.today.TodayContent
@@ -52,11 +57,12 @@ class TodayRenderTest {
         todayEntries = listOf(JournalEntry(profileId = 1, day = LocalDate.of(2026, 11, 28), loggedAt = Instant.EPOCH, mood = 4, energy = 3, note = "Good sleep")),
     )
 
-    private fun render(name: String, dark: Boolean, accent: Int) {
+    private fun render(name: String, dark: Boolean, accent: Int, next: NextUp? = null) {
         compose.setContent {
             FitnessTheme(darkTheme = dark, accentIndex = accent) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    TodayContent(state(profile.copy(colorIndex = accent)), TodayActions())
+                    val s = state(profile.copy(colorIndex = accent))
+                    TodayContent(if (next != null) s.copy(nextUp = next) else s, TodayActions())
                 }
             }
         }
@@ -71,4 +77,13 @@ class TodayRenderTest {
     @Test fun today_dark_volt() = render("today_dark_volt", dark = true, accent = 0)
     @Test fun today_dark_coral() = render("today_dark_coral", dark = true, accent = 1)
     @Test fun today_light_violet() = render("today_light_violet", dark = false, accent = 3)
+
+    /** A long dish name stays at two lines in the hero card, ending in "…". */
+    @Test fun today_dark_meal() {
+        val name = "Paneer beans poriyal with toor dal sambar, basmati rice and salad"
+        val meal = PlannedMeal(1, MealSlot.LUNCH, name, kcal = 768, proteinG = 38, eaten = false)
+        render("today_dark_meal", dark = true, accent = 2, next = NextUp.Meal(MealSlot.LUNCH, LocalTime.of(13, 0), meal))
+        compose.onNodeWithText(name).assertIsDisplayed()
+        compose.onNodeWithText("Eaten").assertIsDisplayed()
+    }
 }

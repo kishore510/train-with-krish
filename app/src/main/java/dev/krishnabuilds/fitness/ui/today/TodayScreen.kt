@@ -57,6 +57,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -372,48 +373,53 @@ private fun NextUpCard(
         NextUp.WindDown -> Triple("Wind down", "All done for today", "Lights out on time is the cheapest recovery there is.")
     }
     val accent = AppTheme.accent
+    val onHero = MaterialTheme.colorScheme.onPrimaryContainer
+    val haptics = LocalHapticFeedback.current
+    fun confirm(action: () -> Unit) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); action() }
     val heroButton = ButtonDefaults.buttonColors(containerColor = accent.onContainer, contentColor = accent.container)
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(
-            Modifier.background(Brush.linearGradient(accent.gradient)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.background(Brush.linearGradient(accent.gradient)).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+            Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.75f))
             AnimatedContent(targetState = title, label = "nextUp") { t ->
-                Text(t, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(t, style = MaterialTheme.typography.headlineMedium, color = onHero, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = onHero.copy(alpha = 0.85f))
+            val heroOutline = ButtonDefaults.outlinedButtonColors(contentColor = onHero)
+            val heroBorder = BorderStroke(1.dp, onHero.copy(alpha = 0.4f))
             when (next) {
                 is NextUp.Water -> {
-                    Spacer(Modifier.height(4.dp))
-                    Button(onClick = onWater, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) { Text("+250 ml", style = MaterialTheme.typography.titleMedium) }
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = { confirm(onWater) }, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) { Text("+250 ml") }
                 }
                 is NextUp.Meal -> {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     val p = next.planned
                     if (p != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = { onEaten(p.id) }, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {
-                                Icon(Icons.Outlined.Check, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Eaten", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { confirm { onEaten(p.id) } }, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {
+                                Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Eaten")
                             }
                             OutlinedButton(
                                 onClick = { onOpenMeal(p.id) },
                                 modifier = Modifier.heightIn(min = TapTarget),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-                            ) { Text(if (p.title != null) "Details" else "Recipe", style = MaterialTheme.typography.titleMedium) }
+                                border = heroBorder,
+                                colors = heroOutline,
+                            ) { Text(if (p.title != null) "Details" else "Recipe") }
                         }
                     } else {
                         Button(onClick = onOpenMeals, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) {
-                            Text(if (hasPlanToday) "Open meals" else "Plan my meals", style = MaterialTheme.typography.titleMedium)
+                            Text(if (hasPlanToday) "Open meals" else "Plan my meals")
                         }
                     }
                 }
                 NextUp.Journal -> {
-                    Spacer(Modifier.height(4.dp))
-                    Button(onClick = onJournal, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) { Text("Open journal", style = MaterialTheme.typography.titleMedium) }
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = onJournal, modifier = Modifier.heightIn(min = TapTarget), colors = heroButton) { Text("Open journal") }
                 }
                 else -> Unit
             }
