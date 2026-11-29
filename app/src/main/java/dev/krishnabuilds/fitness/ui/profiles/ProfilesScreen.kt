@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -73,13 +74,14 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, onOpenGuides: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
+fun ProfilesScreen(onEdit: (Long) -> Unit, onBack: () -> Unit, onOpenReminders: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Profiles & settings", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Settings", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -120,16 +122,6 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, onO
                         Icon(Icons.Outlined.NotificationsActive, null)
                         Text("  Set up reminders")
                     }
-                }
-            }
-            item {
-                SectionCard(title = "Health guides") {
-                    Text(
-                        "Short reads on protein, iron, sleep, strength, your waist and more, with sources. They work offline.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedButton(onClick = onOpenGuides, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) { Text("Browse guides") }
                 }
             }
             item { AiSettingsCard() }

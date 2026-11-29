@@ -70,8 +70,8 @@ import dev.krishnabuilds.fitness.domain.plan.ExerciseItem
 import dev.krishnabuilds.fitness.domain.workout.SessionCompressor
 import dev.krishnabuilds.fitness.domain.workout.SessionTiming
 import dev.krishnabuilds.fitness.ui.components.EmptyState
-import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
 import dev.krishnabuilds.fitness.ui.components.SectionCard
+import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import dev.krishnabuilds.fitness.work.PlanJob
@@ -162,7 +162,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header(s.profile) }
+        item { Header(s.profile, actions.openSettings) }
         if (s.profile.needsCaution) item { CautionCard() }
         if (!s.aiReady) item { SetupCard(actions.openSettings) }
         when (val job = s.job) {
@@ -234,7 +234,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.blockItems(title: Str
 }
 
 @Composable
-private fun Header(profile: Profile) {
+private fun Header(profile: Profile, onOpenSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Workout", style = MaterialTheme.typography.headlineLarge)
@@ -247,7 +247,7 @@ private fun Header(profile: Profile) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        ProfileAvatar(profile, AppTheme.isDark, size = 40.dp)
+        SettingsAvatar(profile, AppTheme.isDark, onOpenSettings)
     }
 }
 

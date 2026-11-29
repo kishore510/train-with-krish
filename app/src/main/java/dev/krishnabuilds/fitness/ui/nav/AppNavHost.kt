@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.HorizontalDivider
@@ -67,7 +66,6 @@ private val TOP_LEVEL = listOf(
     TopLevel(MealsRoute, MealsRoute::class, "Meals", Icons.Outlined.RestaurantMenu),
     TopLevel(WorkoutRoute, WorkoutRoute::class, "Workout", Icons.Outlined.FitnessCenter),
     TopLevel(JournalRoute, JournalRoute::class, "Journal", Icons.AutoMirrored.Outlined.MenuBook),
-    TopLevel(ProfilesRoute, ProfilesRoute::class, "Profiles", Icons.Outlined.Person),
 )
 
 @Composable
@@ -89,7 +87,8 @@ fun AppNavHost(
         }
     }
 
-    val openProfiles = { goTopLevel(ProfilesRoute) }
+    // Settings is a screen on top of the current tab, reached from the avatar on each tab.
+    val openProfiles = { navController.navigate(ProfilesRoute) { launchSingleTop = true } }
     val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
     val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
     val openSession = { id: Long -> navController.navigate(WorkoutSessionRoute(id)) }
@@ -187,6 +186,8 @@ fun AppNavHost(
                     onOpenCheckIn = { navController.navigate(CheckInRoute) },
                     onOpenBody = { navController.navigate(BodyRoute) },
                     onOpenCycle = { navController.navigate(CycleRoute) },
+                    onOpenGuides = { navController.navigate(GuidesRoute) },
+                    onOpenSettings = openProfiles,
                 )
             }
             composable<CheckInRoute> {
@@ -218,7 +219,11 @@ fun AppNavHost(
             composable<PhotoCaptureRoute> { PhotoCaptureScreen(onDone = { navController.popBackStack() }) }
             composable<PhotoCompareRoute> { PhotoCompareScreen(onBack = { navController.popBackStack() }) }
             composable<ProfilesRoute> {
-                ProfilesScreen(onEdit = editProfile, onOpenReminders = { navController.navigate(RemindersRoute) }, onOpenGuides = { navController.navigate(GuidesRoute) })
+                ProfilesScreen(
+                    onEdit = editProfile,
+                    onBack = { navController.popBackStack() },
+                    onOpenReminders = { navController.navigate(RemindersRoute) },
+                )
             }
             composable<RemindersRoute> {
                 RemindersScreen(onBack = { navController.popBackStack() }, onOpenBatteryGuide = { navController.navigate(BatteryGuideRoute) })

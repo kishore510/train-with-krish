@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.WaterDrop
@@ -68,6 +69,7 @@ import dev.krishnabuilds.fitness.ui.components.ChoiceChips
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.SectionCard
+import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.photos.LocalPhotoLoader
 import dev.krishnabuilds.fitness.ui.photos.PhotoThumb
@@ -92,6 +94,8 @@ data class JournalActions(
     val openCheckIn: () -> Unit = {},
     val openBody: () -> Unit = {},
     val openCycle: () -> Unit = {},
+    val openGuides: () -> Unit = {},
+    val openSettings: () -> Unit = {},
 )
 
 @Composable
@@ -102,6 +106,8 @@ fun JournalScreen(
     onOpenCheckIn: () -> Unit,
     onOpenBody: () -> Unit,
     onOpenCycle: () -> Unit = {},
+    onOpenGuides: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -121,6 +127,8 @@ fun JournalScreen(
                 openCheckIn = onOpenCheckIn,
                 openBody = onOpenBody,
                 openCycle = onOpenCycle,
+                openGuides = onOpenGuides,
+                openSettings = onOpenSettings,
             ),
         )
     }
@@ -169,6 +177,8 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
                     Spacer(Modifier.width(6.dp))
                     Text("New entry")
                 }
+                Spacer(Modifier.width(8.dp))
+                SettingsAvatar(s.profile, AppTheme.isDark, actions.openSettings)
             }
         }
         s.checkIn?.let { c -> item { CheckInCard(c, actions) } }
@@ -180,6 +190,7 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
         s.cycle?.let { c -> item { CycleCard(c, actions) } }
         item { FeelCard(s) }
         item { PhotosCard(s, actions) }
+        item { GuidesCard(actions.openGuides) }
         item { Text("Recent entries", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
         if (s.entries.isEmpty()) {
             item {
@@ -582,6 +593,21 @@ private fun StreakCard(s: JournalUiState.Ready) {
 }
 
 // ── Progress photos ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun GuidesCard(onOpen: () -> Unit) {
+    SectionCard(title = "Health guides") {
+        Text(
+            "Short reads on protein, iron, sleep, strength, your waist and more, with sources. They work offline.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+            Icon(Icons.Outlined.LocalLibrary, null)
+            Text("  Browse guides")
+        }
+    }
+}
 
 @Composable
 private fun PhotosCard(s: JournalUiState.Ready, actions: JournalActions) {
