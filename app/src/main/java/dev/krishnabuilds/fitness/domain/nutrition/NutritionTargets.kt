@@ -34,6 +34,8 @@ object NutritionTargets {
         activity: ActivityLevel,
         goal: Goal,
         proteinOverrideG: Int? = null,
+        /** The weekly check-ins' change, added before the safety floor. */
+        kcalAdjustment: Int = 0,
     ): Targets {
         val bmr = bmr(sex, weightKg, heightCm, age)
         val tdee = bmr * activity.multiplier
@@ -41,7 +43,7 @@ object NutritionTargets {
             Goal.LOSE_FAT -> tdee - minOf(tdee * 0.20, 500.0)
             Goal.BUILD_MUSCLE -> tdee + minOf(tdee * 0.10, 300.0)
             Goal.MAINTAIN -> tdee
-        }.coerceAtLeast(bmr * 1.1)
+        }.plus(kcalAdjustment).coerceAtLeast(bmr * 1.1)
         val proteinPerKg = when (goal) {
             Goal.LOSE_FAT, Goal.BUILD_MUSCLE -> 1.6
             Goal.MAINTAIN -> 1.2

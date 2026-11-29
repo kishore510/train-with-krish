@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/auth";
 import { type ClientFactory, type Env, handle, MODEL } from "../src/index";
 import {
+  CHECK_IN_SCHEMA,
   MEAL_ITEM_SCHEMA,
   MEAL_PLAN_SCHEMA,
   NUTRITIONIST_DISHES_SCHEMA,
@@ -96,6 +97,7 @@ describe("handler", () => {
     ["/v1/plan/nutritionist-import", NUTRITIONIST_IMPORT_SCHEMA],
     ["/v1/plan/workout", WORKOUT_PLAN_SCHEMA],
     ["/v1/plan/workout-item", WORKOUT_ITEM_SCHEMA],
+    ["/v1/checkin", CHECK_IN_SCHEMA],
   ])("uses its own schema for %s", async (path, schema) => {
     const { factory, calls } = fakeClient(() => new Response(""));
     const res = await handle(req(path, { body }), await env(), { client: factory, now: Date.now });
@@ -103,8 +105,8 @@ describe("handler", () => {
     expect((calls[0]!.output_config as { format: { schema: unknown } }).format.schema).toBe(schema);
   });
 
-  it("sends nutritionist schemas without annotation keys and with their definitions", () => {
-    for (const s of [NUTRITIONIST_SECTIONS_SCHEMA, NUTRITIONIST_DISHES_SCHEMA, NUTRITIONIST_IMPORT_SCHEMA]) {
+  it("sends nutritionist and check-in schemas without annotation keys and with their definitions", () => {
+    for (const s of [NUTRITIONIST_SECTIONS_SCHEMA, NUTRITIONIST_DISHES_SCHEMA, NUTRITIONIST_IMPORT_SCHEMA, CHECK_IN_SCHEMA]) {
       expect(s).not.toHaveProperty("$schema");
       expect(s).not.toHaveProperty("title");
       expect(s.additionalProperties).toBe(false);

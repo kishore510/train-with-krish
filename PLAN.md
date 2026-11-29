@@ -225,12 +225,30 @@ Fields: `id, name, kind (WARMUP|MAIN|COOLDOWN), muscleGroups, equipment, difficu
 20 warm-up, 60 main and 20 cool-down/stretch moves.
 
 ### Weekly check-in (phase 6)
-Inputs: 7–14 day weight trend (EMA), meal and workout adherence %, and mood, energy
-and sleep averages and notes. The deterministic rules run first: for example, for
-fat loss, if the trend is flat for 2 weeks and adherence is above 80 %, cut
-100–150 kcal. The LLM only writes the explanation and suggestions, and its numbers
-are clamped to safe bounds (never below BMR × 1.1, and no more than −0.75 % of body
-weight per week).
+Inputs: the smoothed weight trend over the two weeks to last Sunday, last week's meal
+and workout adherence, and mood, energy and sleep averages and notes. The rules in
+code (`domain/checkin/CheckInRules.kt`) decide first; the target never changes
+unless the person taps Apply.
+- **Fat loss:** losing faster than 0.75 % of body weight a week → +150 kcal (at once,
+  whatever the adherence). Otherwise, below 80 % adherence → hold. Flat for two weeks
+  (> −0.1 %/week) → −100 kcal; gaining (> +0.1 %/week) → −150 kcal.
+- **Muscle gain:** above +0.5 %/week → −100 kcal. Flat (< +0.1 %) → +100; losing
+  (< −0.1 %) → +150; both need two weeks and 80 % adherence.
+- **Maintain:** drift beyond ±0.25 %/week for two weeks → ±100 kcal.
+- "Two weeks" means readings spanning at least 13 days; under a week of readings is
+  "not enough data". Adherence is the mean of calories-on-target days and workouts done.
+- **Bounds:** never below BMR × 1.1 or the target a 0.75 %/week loss would need
+  (TDEE − weight × 0.75 % × 7,700 kcal ÷ 7), never more than TDEE + 500. A cut that
+  would cross the floor stops at it, or becomes "at the safe minimum".
+- **Nutritionist plans:** the change is shown but never applied ("share this with
+  your nutritionist").
+- An applied change goes into `profiles.kcalAdjustment`, which `NutritionTargets`
+  adds before its own floor, so it follows weight changes. A new goal clears it, and
+  Profiles shows it with Reset.
+- Claude only writes the words, on request (`/v1/checkin`, `checkin.v1.json`):
+  a headline, 2–4 sentences and 1–4 suggestions. `AdviceValidator` checks lengths and
+  rejects any calorie figure the rules didn't produce, with up to three tries. A
+  built-in write-up (`FallbackAdvice`) works offline and always passes the same checks.
 
 ## 4b. Nutritionist plans (phase 2)
 
@@ -405,6 +423,11 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    `files/progress` (no backup, deleted with the profile). Compare two dates of a pose
    side by side or with a draggable divider, with days apart and weight change.
    Room v6 adds `progress_photos`.
-6. **Check-in and polish**: weekly check-in, animations, haptics, empty states,
-   R8 minification (APK is about 50 MB until then, mostly the icon set),
-   backup/export.
+6. **Check-in and polish** *(check-in done)*: a weekly check-in in Journal for last
+   Monday–Sunday (see §4, "Weekly check-in"): the trend, adherence, sleep and mood tiles,
+   the rules' decision with old → new target, the built-in or Claude's write-up, and
+   Apply or Keep; earlier check-ins listed below. Room v7 adds `check_ins` (one per
+   profile and week; facts and write-up stored as JSON so they read the same later)
+   and `profiles.kcalAdjustment`.
+   Still to do: animations, haptics, empty states, R8 minification (APK is about
+   50 MB until then, mostly the icon set), backup/export.

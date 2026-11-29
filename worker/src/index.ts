@@ -3,6 +3,7 @@ import { authorize } from "./auth";
 import { takeRequest } from "./ratelimit";
 import { parsePlanRequest } from "./request";
 import {
+  CHECK_IN_SCHEMA,
   MEAL_ITEM_SCHEMA,
   MEAL_PLAN_SCHEMA,
   NUTRITIONIST_DISHES_SCHEMA,
@@ -27,7 +28,7 @@ interface Route {
   maxTokens: number;
 }
 
-/** Endpoints that reach Claude. The check-in route arrives in a later phase. */
+/** Endpoints that reach Claude. */
 export const ROUTES: Record<string, Route> = {
   "/v1/plan/meals": { schema: MEAL_PLAN_SCHEMA, maxTokens: 64_000 },
   "/v1/plan/meal-item": { schema: MEAL_ITEM_SCHEMA, maxTokens: 16_000 },
@@ -36,6 +37,7 @@ export const ROUTES: Record<string, Route> = {
   "/v1/plan/nutritionist-import": { schema: NUTRITIONIST_IMPORT_SCHEMA, maxTokens: 32_000 },
   "/v1/plan/workout": { schema: WORKOUT_PLAN_SCHEMA, maxTokens: 32_000 },
   "/v1/plan/workout-item": { schema: WORKOUT_ITEM_SCHEMA, maxTokens: 16_000 },
+  "/v1/checkin": { schema: CHECK_IN_SCHEMA, maxTokens: 8_000 },
 };
 
 /** The parts of the SDK client the handler uses, so tests can swap in a fake. */

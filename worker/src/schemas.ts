@@ -1,5 +1,6 @@
 // The JSON Schemas live once, in the app's assets, and are bundled into the Worker
 // at deploy time. The app validates every answer again in code.
+import checkInFile from "../../app/src/main/assets/schemas/checkin.v1.json";
 import exercisesFile from "../../app/src/main/assets/exercises.json";
 import mealPlanFile from "../../app/src/main/assets/schemas/meal_plan.v1.json";
 import nutritionistDishesFile from "../../app/src/main/assets/schemas/nutritionist_dishes.v1.json";
@@ -49,3 +50,8 @@ export const WORKOUT_PLAN_SCHEMA: Schema = { ...forModel(workoutPlan), $defs: wo
 
 /** One session, for "swap this session": the session definition as the root, with its item definition. */
 export const WORKOUT_ITEM_SCHEMA: Schema = { ...workoutDefs.session!, $defs: { item: workoutDefs.item! } };
+
+// ── Weekly check-in ──
+
+/** The write-up around a check-in the app's rules already decided: words only, no numbers to set. */
+export const CHECK_IN_SCHEMA: Schema = forModel(checkInFile as unknown as Schema);

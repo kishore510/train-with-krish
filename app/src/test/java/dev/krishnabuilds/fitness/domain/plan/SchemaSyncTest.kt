@@ -1,6 +1,9 @@
 package dev.krishnabuilds.fitness.domain.plan
 
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.checkin.CheckInAdvice
+import dev.krishnabuilds.fitness.domain.checkin.Suggestion
+import dev.krishnabuilds.fitness.domain.checkin.SuggestionArea
 import dev.krishnabuilds.fitness.domain.nutritionist.Dish
 import dev.krishnabuilds.fitness.domain.nutritionist.DishesAnswer
 import dev.krishnabuilds.fitness.domain.nutritionist.ImportAnswer
@@ -91,5 +94,12 @@ class SchemaSyncTest {
             assertThat(s.obj("item", "properties", "unit").enumValues()).isEqualTo(setOf("g", "ml", "piece", "tbsp", "tsp", "cup"))
         }
         assertThat(schema("nutritionist_dishes.v1.json").obj("\$defs", "dish", "properties", "section").enumValues()).isEqualTo(sectionNames)
+    }
+
+    @Test fun `check-in schema matches the Kotlin model`() {
+        val s = schema("checkin.v1.json")
+        assertMatches(s, CheckInAdvice.serializer().descriptor)
+        assertMatches(s.obj("\$defs", "suggestion"), Suggestion.serializer().descriptor)
+        assertThat(s.obj("\$defs", "suggestion", "properties", "area").enumValues()).isEqualTo(SuggestionArea.entries.map { it.name }.toSet())
     }
 }

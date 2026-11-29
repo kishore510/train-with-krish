@@ -76,6 +76,7 @@ data class JournalActions(
     val openPhotos: () -> Unit = {},
     val takePhotos: () -> Unit = {},
     val compare: () -> Unit = {},
+    val openCheckIn: () -> Unit = {},
 )
 
 @Composable
@@ -83,6 +84,7 @@ fun JournalScreen(
     onOpenPhotos: () -> Unit,
     onTakePhotos: () -> Unit,
     onCompare: () -> Unit,
+    onOpenCheckIn: () -> Unit,
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,6 +101,7 @@ fun JournalScreen(
                 openPhotos = onOpenPhotos,
                 takePhotos = onTakePhotos,
                 compare = onCompare,
+                openCheckIn = onOpenCheckIn,
             ),
         )
     }
@@ -149,6 +152,7 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
                 }
             }
         }
+        s.checkIn?.let { c -> item { CheckInCard(c, actions) } }
         item { WeekCard(s, actions) }
         item { StreakCard(s) }
         item { ChoiceChips(ChartRange.entries, s.range, { it.label }, actions.setRange) }
@@ -166,6 +170,40 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
             }
         }
         items(s.entries, key = { it.id }) { EntryCard(it, onClick = { actions.editEntry(it) }) }
+    }
+}
+
+// ── Weekly check-in ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun CheckInCard(c: CheckInBanner, actions: JournalActions) {
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+    val week = "${c.weekStart.format(fmt)} – ${c.weekStart.plusDays(6).format(fmt)}"
+    SectionCard(container = if (c.pending) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (c.pending) "Your weekly check-in is ready" else "Weekly check-in done",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (c.pending) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    when {
+                        c.pending -> "How $week went, and whether your calories should change"
+                        c.kcalChange != 0 -> "$week · ${if (c.kcalChange > 0) "+" else "−"}${abs(c.kcalChange)} kcal a day"
+                        else -> "$week · target unchanged"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (c.pending) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            if (c.pending) {
+                Button(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+            } else {
+                OutlinedButton(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("View") }
+            }
+        }
     }
 }
 

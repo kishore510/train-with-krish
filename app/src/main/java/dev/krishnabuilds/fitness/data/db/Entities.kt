@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -42,6 +43,8 @@ data class Profile(
     /** 0 means "use the default from body weight". */
     val waterTargetMlOverride: Int,
     val createdAt: Instant,
+    /** The weekly check-ins' running change to the calorie target, in kcal a day. */
+    @ColumnInfo(defaultValue = "0") val kcalAdjustment: Int = 0,
 ) {
     fun age(today: LocalDate): Int = today.year - birthYear
 
@@ -55,7 +58,7 @@ data class Profile(
     }
 
     fun targets(today: LocalDate): Targets {
-        val t = NutritionTargets.compute(sex, weightKg, heightCm, age(today), activityLevel, goal, diet.proteinTargetG)
+        val t = NutritionTargets.compute(sex, weightKg, heightCm, age(today), activityLevel, goal, diet.proteinTargetG, kcalAdjustment)
         return if (waterTargetMlOverride > 0) t.copy(waterMl = waterTargetMlOverride) else t
     }
 }

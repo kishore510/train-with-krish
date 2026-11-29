@@ -36,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.krishnabuilds.fitness.ReminderLink
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
+import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCaptureScreen
@@ -165,8 +166,10 @@ fun AppNavHost(
                     onOpenPhotos = { navController.navigate(ProgressPhotosRoute) },
                     onTakePhotos = { navController.navigate(PhotoCaptureRoute) },
                     onCompare = { navController.navigate(PhotoCompareRoute) },
+                    onOpenCheckIn = { navController.navigate(CheckInRoute) },
                 )
             }
+            composable<CheckInRoute> { CheckInScreen(onBack = { navController.popBackStack() }) }
             composable<ProgressPhotosRoute> {
                 ProgressPhotosScreen(
                     onBack = { navController.popBackStack() },
