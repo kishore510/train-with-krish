@@ -27,7 +27,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "0.4.$buildNumber"
+        versionName = "0.5.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Default proxy URL (repository variable AI_PROXY_URL in CI); editable in the app.
         buildConfigField("String", "AI_PROXY_URL", "\"${System.getenv("AI_PROXY_URL").orEmpty().filter { it.isLetterOrDigit() || it in ":/.-_" }}\"")
@@ -128,6 +128,12 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Progress photos: an in-app camera so the last photo can be overlaid to line up the pose.
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

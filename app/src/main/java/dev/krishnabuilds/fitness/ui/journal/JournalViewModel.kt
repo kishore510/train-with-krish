@@ -1,0 +1,168 @@
+package dev.krishnabuilds.fitness.ui.journal
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.db.Profile
+import dev.krishnabuilds.fitness.data.db.ProgressPhoto
+import dev.krishnabuilds.fitness.data.photos.PhotoStore
+import dev.krishnabuilds.fitness.data.repo.JournalRepository
+import dev.krishnabuilds.fitness.data.repo.MealRepository
+import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
+import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.data.repo.StreakInfo
+import dev.krishnabuilds.fitness.data.repo.WaterRepository
+import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
+import dev.krishnabuilds.fitness.domain.progress.Adherence
+import dev.krishnabuilds.fitness.domain.progress.DailyValue
+import dev.krishnabuilds.fitness.domain.progress.DayMarks
+import dev.krishnabuilds.fitness.domain.progress.MealTally
+import dev.krishnabuilds.fitness.domain.progress.PhotoSchedule
+import dev.krishnabuilds.fitness.domain.progress.Reading
+import dev.krishnabuilds.fitness.domain.progress.Summary
+import dev.krishnabuilds.fitness.domain.progress.TrendPoint
+import dev.krishnabuilds.fitness.domain.progress.WeightTrend
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import javax.inject.Inject
+
+/** How far back the trend charts look. */
+enum class ChartRange(val days: Long, val label: String) { MONTH(30, "30 days"), QUARTER(90, "90 days"), YEAR(365, "1 year") }
+
+data class WeightCard(
+    /** Readings and trend inside the chosen range, oldest first. */
+    val points: List<TrendPoint>,
+    val latest: TrendPoint?,
+    val change: WeightTrend.Change?,
+)
+
+data class PhotoCard(
+    /** The newest photo of each pose, newest set first. */
+    val latest: List<ProgressPhoto>,
+    val count: Int,
+    /** Null when no photo was ever taken. */
+    val daysUntilDue: Long?,
+)
+
+sealed interface JournalUiState {
+    data object Loading : JournalUiState
+    data object NoProfile : JournalUiState
+    data class Ready(
+        val profile: Profile,
+        val today: LocalDate,
+        val range: ChartRange,
+        val weight: WeightCard,
+        val mood: List<DailyValue>,
+        val energy: List<DailyValue>,
+        val sleep: List<DailyValue>,
+        val weekStart: LocalDate,
+        val week: List<DayMarks>,
+        val summary: Summary,
+        val streak: StreakInfo,
+        val photos: PhotoCard,
+        val entries: List<JournalEntry>,
+    ) : JournalUiState {
+        val isThisWeek: Boolean get() = !weekStart.plusDays(6).isBefore(today)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class JournalViewModel @Inject constructor(
+    profiles: ProfileRepository,
+    private val journal: JournalRepository,
+    private val water: WaterRepository,
+    private val meals: MealRepository,
+    private val nutritionist: NutritionistPlanRepository,
+    private val workouts: WorkoutRepository,
+    private val photos: PhotoStore,
+    private val clock: Clock,
+) : ViewModel() {
+    private val range = MutableStateFlow(ChartRange.MONTH)
+    /** 0 is this week, -1 last week, and so on. */
+    private val weekOffset = MutableStateFlow(0L)
+
+    val state: StateFlow<JournalUiState> = combine(profiles.activeProfile, range, weekOffset) { p, r, w -> Triple(p, r, w) }
+        .flatMapLatest { (profile, range, offset) ->
+            if (profile == null) flowOf(JournalUiState.NoProfile) else ready(profile, range, offset)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalUiState.Loading)
+
+    private fun ready(profile: Profile, range: ChartRange, offset: Long): Flow<JournalUiState> {
+        val today = LocalDate.now(clock)
+        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(offset)
+        val weekEnd = weekStart.plusDays(6)
+        val chartFrom = today.minusDays(range.days)
+        val readFrom = minOf(chartFrom, weekStart)
+        val week = combine(
+            meals.mealsBetween(profile.id, weekStart, weekEnd),
+            water.dailyTotals(profile.id, weekStart, weekEnd),
+            workouts.sessionsBetween(profile.id, weekStart, weekEnd),
+            nutritionist.template(profile.id),
+        ) { m, w, s, template ->
+            val targets = profile.targets(today).let { base -> template?.takeIf { it.active }?.applyGoals(base) ?: base }
+            Triple(
+                m.groupBy { it.day }.mapValues { (_, ms) -> MealTally(ms.size, ms.count { it.eaten }, ms.filter { it.eaten }.sumOf { it.kcal }) },
+                w.associate { it.day to it.totalMl },
+                s.groupBy { it.day }.mapValues { (_, ss) -> ss.any { it.completedAt != null } },
+            ) to targets
+        }
+        return combine(
+            journal.entriesSince(profile.id, readFrom),
+            journal.weights(profile.id),
+            journal.streaks(profile.id, today),
+            photos.observe(profile.id),
+            week,
+        ) { entries, weights, streak, allPhotos, (weekData, targets) ->
+            val (mealTally, waterByDay, sessions) = weekData
+            val readings = entries.map { Reading(it.day, it.mood, it.energy, it.sleepHours) }
+            val trend = WeightTrend.of(weights)
+            val marks = Adherence.days(weekStart, weekEnd, today, mealTally, waterByDay, sessions, readings, targets.kcal, targets.waterMl)
+            val inRange = readings.filter { !it.day.isBefore(chartFrom) }
+            val newestPerPose = allPhotos.groupBy { it.pose }.values.map { it.first() }.sortedWith(compareByDescending<ProgressPhoto> { it.day }.thenBy { it.pose })
+            JournalUiState.Ready(
+                profile = profile,
+                today = today,
+                range = range,
+                weight = WeightCard(
+                    points = trend.filter { !it.day.isBefore(chartFrom) },
+                    latest = trend.lastOrNull(),
+                    change = WeightTrend.change(trend, today, ChartRange.MONTH.days),
+                ),
+                mood = Adherence.daily(inRange) { it.mood },
+                energy = Adherence.daily(inRange) { it.energy },
+                sleep = Adherence.daily(inRange) { it.sleepHours },
+                weekStart = weekStart,
+                week = marks,
+                summary = Adherence.summary(marks),
+                streak = streak,
+                photos = PhotoCard(newestPerPose, allPhotos.size, PhotoSchedule.daysUntilDue(allPhotos.maxOfOrNull { it.day }, today)),
+                entries = entries.filter { !it.day.isBefore(today.minusDays(RECENT_DAYS)) },
+            )
+        }
+    }
+
+    fun setRange(r: ChartRange) { range.value = r }
+
+    fun shiftWeek(by: Long) { weekOffset.value = (weekOffset.value + by).coerceAtMost(0) }
+
+    fun save(entry: JournalEntry) = viewModelScope.launch { journal.save(entry) }
+
+    fun delete(entry: JournalEntry) = viewModelScope.launch { journal.delete(entry) }
+
+    private companion object {
+        const val RECENT_DAYS = 30L
+    }
+}

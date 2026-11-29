@@ -4,6 +4,9 @@
 
     <!-- Only plan generation goes online, and only to the app's own proxy. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Progress photos are taken in the app; they stay in app-private storage. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- A week plan takes a few minutes; it runs as a foreground job with a progress notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
