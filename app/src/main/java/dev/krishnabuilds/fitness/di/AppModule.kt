@@ -23,6 +23,7 @@ import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.notify.CheckInWeeklyReviewSource
 import dev.krishnabuilds.fitness.notify.WeeklyReviewSource
 import dev.krishnabuilds.fitness.data.db.BodyMeasurementDao
+import dev.krishnabuilds.fitness.data.db.CycleDao
 import dev.krishnabuilds.fitness.data.db.CheckInDao
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
@@ -61,6 +62,7 @@ object AppModule {
     @Provides fun progressPhotoDao(db: AppDatabase): ProgressPhotoDao = db.progressPhotoDao()
     @Provides fun checkInDao(db: AppDatabase): CheckInDao = db.checkInDao()
     @Provides fun bodyMeasurementDao(db: AppDatabase): BodyMeasurementDao = db.bodyMeasurementDao()
+    @Provides fun cycleDao(db: AppDatabase): CycleDao = db.cycleDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)

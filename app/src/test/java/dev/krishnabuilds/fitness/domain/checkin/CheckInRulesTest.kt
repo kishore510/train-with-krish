@@ -24,6 +24,25 @@ class CheckInRulesTest {
     private fun input(goal: Goal, kgPerWeek: Double, week: Summary = goodWeek, kcal: Int = 1900, nutritionist: Boolean = false, points: List<WeightPoint> = weights(kgPerWeek)) =
         CheckInInput(monday, goal, 76.0, bmr = 1600, tdee = 2400, kcalTarget = kcal, nutritionistSetsKcal = nutritionist, trend = WeightTrend.of(points), week = week)
 
+    @Test fun `likely premenstrual water holds a cut for a week, but never a raise`() {
+        val held = CheckInRules.decide(input(Goal.LOSE_FAT, 0.3).copy(waterRetentionLikely = true))
+        assertThat(held.decision).isEqualTo(Decision.ON_TRACK)
+        assertThat(held.waterHold).isTrue()
+        assertThat(FallbackAdvice.of(held).headline).isEqualTo("Holding steady: likely water, not fat")
+        val fast = CheckInRules.decide(input(Goal.LOSE_FAT, -0.9).copy(waterRetentionLikely = true))
+        assertThat(fast.decision).isEqualTo(Decision.ADD)
+        assertThat(fast.waterHold).isFalse()
+        val muscle = CheckInRules.decide(input(Goal.BUILD_MUSCLE, 0.6).copy(waterRetentionLikely = true))
+        assertThat(muscle.decision).isEqualTo(Decision.CUT)
+    }
+
+    @Test fun `Claude's prompt never mentions the cycle`() {
+        val held = CheckInRules.decide(input(Goal.LOSE_FAT, 0.3).copy(waterRetentionLikely = true))
+        val prompt = dev.krishnabuilds.fitness.ai.CheckInPrompts.prompt(dev.krishnabuilds.fitness.ai.CheckInContext(held, "", emptyList())).lowercase()
+        listOf("period", "cycle", "menstrua", "luteal").forEach { assertThat(prompt).doesNotContain(it) }
+        assertThat(prompt).contains("water")
+    }
+
     @Test fun `a shrinking waist holds the cut on fat loss`() {
         val f = CheckInRules.decide(input(Goal.LOSE_FAT, 0.0).copy(waistChangeCm = -1.5))
         assertThat(f.decision).isEqualTo(Decision.ON_TRACK)

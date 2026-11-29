@@ -10,6 +10,10 @@ import dev.krishnabuilds.fitness.data.photos.PhotoStore
 import dev.krishnabuilds.fitness.data.prefs.SettingsStore
 import dev.krishnabuilds.fitness.data.repo.BodyRepository
 import dev.krishnabuilds.fitness.data.repo.CheckInRepository
+import dev.krishnabuilds.fitness.data.repo.CycleRepository
+import dev.krishnabuilds.fitness.domain.cycle.CycleNotes
+import dev.krishnabuilds.fitness.domain.cycle.Cycles
+import java.time.temporal.ChronoUnit
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.domain.health.InsightKind
 import dev.krishnabuilds.fitness.domain.progress.PhotoSchedule
@@ -39,6 +43,7 @@ class UpdatesViewModel @Inject constructor(
     body: BodyRepository,
     photos: PhotoStore,
     reminders: ReminderDao,
+    cycle: CycleRepository,
     private val settings: SettingsStore,
     private val notifier: ReminderNotifier,
     private val clock: Clock,
@@ -59,7 +64,11 @@ class UpdatesViewModel @Inject constructor(
             val anyOn = rows.configs().values.any { it.enabled }
             (if (pending) week else null) to (anyOn && !allowed)
         }
-        combine(review, body.measurements(profile.id), photos.observe(profile.id), settings.settings) { (pendingWeek, blocked), measured, pics, s ->
+        val cycleLogs = if (profile.tracksCycle) cycle.logs(profile.id) else flowOf(null)
+        val reviewAndCycle = combine(review, cycleLogs) { r, logs -> r to logs }
+        combine(reviewAndCycle, body.measurements(profile.id), photos.observe(profile.id), settings.settings) { (r, logs), measured, pics, s ->
+            val (pendingWeek, blocked) = r
+            val cycleStatus = logs?.let { l -> Cycles.status(l.map { it.toDay() }, today) }
             val lastMeasured = measured.firstOrNull()?.day
             val lastPhotos = pics.maxOfOrNull { it.day }
             val input = UpdateInput(
@@ -71,6 +80,9 @@ class UpdatesViewModel @Inject constructor(
                 photosDueInDays = PhotoSchedule.daysUntilDue(lastPhotos, today),
                 gpCheckIds = BodyRepository.report(profile, measured, today).insights.filter { it.kind == InsightKind.CHECK }.map { it.id },
                 notificationsBlocked = blocked,
+                periodExpected = cycleStatus?.nextStart?.takeIf { !cycleStatus.onPeriod && ChronoUnit.DAYS.between(today, it) <= 2 },
+                cycleCheckIds = cycleStatus?.let { st -> CycleNotes.of(st, null).filter { it.check }.map { it.id } }.orEmpty(),
+                lastPeriodStart = cycleStatus?.periods?.lastOrNull()?.start,
             )
             val prefix = "${profile.id}|"
             val all = Updates.of(input, emptySet())

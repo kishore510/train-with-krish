@@ -114,6 +114,7 @@ Later phases:
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (v5): profileId, type WATER/MEAL/WORKOUT/JOURNAL (unique together), enabled, atMinute, untilMinute, everyMinutes, leadMinutes, days (bit set, Monday = bit 0). Quiet hours live in DataStore
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
+- **cycle_logs** (v9): id, profileId, day (unique with profileId), flow, symptoms (JSON set), loggedAt. `profiles.cycleTracking` (v9), default off.
 - **body_measurements** (v8): id, profileId, day (unique with profileId), loggedAt, and optional waistCm, hipCm, chestCm, neckCm, armLeftCm, armRightCm, thighLeftCm, thighRightCm, calfCm, bodyFatPct. `profiles.ethnicity` (v8) is an optional enum name.
 - **progress_photos** (v6): id, profileId, day, pose FRONT/SIDE/BACK, fileName (in app-private `files/progress`), takenAt, weightKg?. Never uploaded, and excluded from backup.
 
@@ -526,20 +527,45 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      occurrence's key (e.g. `review:2026-11-23`) in DataStore, per profile, pruned to keys
      still live. So next week's review shows again. Future features add an item here
      rather than a new table.
-   **8c. Cycle tracking** (female profiles, opt-in, Room v9).
-   - `cycle_logs`: day, flow (none, spotting, light, medium, heavy) and symptoms
-     (cramps, bloating, headache, cravings, low mood, tender breasts, poor sleep).
-     Predictions use the average of the last 3–6 cycles (28 days by default); the
-     phases are labelled as estimates.
-   - What it changes: weight trend and the check-in note likely water retention in
-     the late luteal phase, and a calorie cut is not based on a premenstrual spike.
-     Iron-rich food suggestions during a period. The workout card offers "easier today"
-     on days logged with strong symptoms. It is guided by what the person logs, not
-     by fixed phase rules, because the evidence on training by phase is mixed.
-   - Cycles shorter than 21 days or longer than 35, or very heavy flow, show "worth
-     raising with your GP". It is not a contraception or fertility tool.
-   - The data is never sent to Claude unless the person turns that on. It is included
-     in the backup (it lives in the database).
+   **8c. Cycle tracking** *(done; Room v9)*.
+   - **Opt-in:** a "Track my cycle" switch in the profile editor (Injuries & health), shown
+     only for female profiles (`profiles.cycleTracking`; `Profile.tracksCycle` also requires
+     FEMALE, so changing sex hides it without deleting logs).
+   - **Data:** `cycle_logs`, one row per profile and day: flow (none, spotting, light,
+     medium, heavy) and symptoms (cramps, bloating, headache, cravings, low mood, tender
+     breasts, poor sleep, low energy, back pain). A day with nothing logged is deleted.
+   - **Maths** (`domain/cycle/Cycle.kt`):
+     - A period is a run of light-or-heavier days; a gap of one day still joins them, and
+       spotting never starts one.
+     - The cycle length is the average of the last 6 start-to-start gaps between 15 and
+       60 days (longer usually means a missed log). It is 28 until two cycles exist.
+     - Phases are estimates: period; after your period; mid-cycle (counted 14 days back
+       from the next start); second half; and "before your period", the last 5 days.
+       No fertile window is shown.
+     - Late counts days past the predicted start.
+   - **Cycle screen** (Journal → Cycle): the cycle day and phase with a one-line note, the
+     next period and its average, "Period started today" and "Log today", and a month
+     calendar. On the calendar, period days are filled, predicted days are rings and
+     symptom days have a dot; tap a day to edit it. Below are notes and recent cycles
+     (lengths outside 21–35 days in red).
+   - **Notes:**
+     - GP checks: recent cycles under 21 or over 35 days, and periods over 7 days or with
+       3+ heavy days.
+     - Good to know: 7+ days late (stress, illness, travel or training; see a GP or
+       pharmacist if unusual); iron foods during a period; "go easier" on a rough day
+       (heavy flow with cramps, or 3+ symptoms); "the scales may jump" before a period.
+   - **Weekly review:** a week ending in the 5 days before a period or its first 2 days sets
+     `waterRetentionLikely`. A cut for fat loss or maintenance is then held for a week
+     ("Holding steady: likely water, not fat"). A raise for losing too fast, and muscle-gain
+     cuts, are never held.
+   - **Today:** on a rough day, the workout card suggests going easier and links to the
+     Workout tab's "Easier today".
+   - **Bell:** "Period expected around …" from 2 days before the predicted start, and cycle
+     notes worth a GP check.
+   - **Privacy:** cycle data is never sent to Claude. When the review holds a cut for
+     water, Claude's prompt only says the weight "may be temporarily high from water", and
+     a test checks the prompt mentions no period or cycle. Logs are in the database, so
+     they're in the backup, and they're deleted with the profile.
    **8d. Health guides** (offline, bundled).
    - Short articles in `assets/guides/*.md` (3–5 minutes each, with sources) in these
      groups: Nutrition (protein on a vegetarian diet, iron, B12, vitamin D, reading

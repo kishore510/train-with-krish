@@ -48,8 +48,13 @@ data class Profile(
     @ColumnInfo(defaultValue = "0") val kcalAdjustment: Int = 0,
     /** Optional family background; null is "prefer not to say". Used for BMI and waist cut-offs. */
     val ethnicity: Ethnicity? = null,
+    /** Cycle tracking, opt-in and only offered for female profiles. */
+    @ColumnInfo(defaultValue = "0") val cycleTracking: Boolean = false,
 ) {
     fun age(today: LocalDate): Int = today.year - birthYear
+
+    /** Tracking is on and still applies (switching sex to male hides it without deleting logs). */
+    val tracksCycle: Boolean get() = cycleTracking && sex == Sex.FEMALE
 
     val needsCaution: Boolean get() = limitations.isNotEmpty() || healthNotes.isNotBlank()
 

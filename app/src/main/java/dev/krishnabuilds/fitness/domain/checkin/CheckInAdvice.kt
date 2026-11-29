@@ -73,7 +73,11 @@ object FallbackAdvice {
                 "There are only ${f.weighIns} weigh-ins in the last two weeks, so the trend can't tell yet whether your target is right. Weigh in three or four mornings a week, after the toilet and before breakfast."
             Decision.LOW_ADHERENCE -> "Keep your target; focus on the plan" to
                 "$rate You followed about ${f.adherencePct ?: 0} % of the plan last week. Changing the numbers won't help until the plan is followed on most days, so your target stays at ${fmt(f.kcalBefore)} kcal."
-            Decision.ON_TRACK -> if (f.recomposition) {
+            Decision.ON_TRACK -> if (f.waterHold) {
+                "Holding steady: likely water, not fat" to
+                    "$rate This week ended just before or at the start of your period, when the scales often read 0.5–2 kg high from water. " +
+                    "So there's no cut: your target stays at ${fmt(f.kcalBefore)} kcal, and next week's trend will show the real picture."
+            } else if (f.recomposition) {
                 "Working: your waist is shrinking" to
                     "$rate The scales look flat, but your waist is down ${"%.1f".format(Locale.ROOT, -(f.waistChangeCm ?: 0.0))} cm in ${f.waistChangeDays} days. " +
                     "That's fat going while muscle stays or grows, so there's no cut: your target stays at ${fmt(f.kcalBefore)} kcal."

@@ -12,6 +12,7 @@ import dev.krishnabuilds.fitness.domain.checkin.CheckInInput
 import dev.krishnabuilds.fitness.domain.checkin.CheckInRules
 import dev.krishnabuilds.fitness.domain.checkin.SetRecord
 import dev.krishnabuilds.fitness.domain.checkin.WeekStats
+import dev.krishnabuilds.fitness.domain.cycle.Cycles
 import dev.krishnabuilds.fitness.domain.exercise.ExerciseKind
 import dev.krishnabuilds.fitness.domain.progress.Adherence
 import dev.krishnabuilds.fitness.domain.progress.MealTally
@@ -45,6 +46,7 @@ class CheckInRepository @Inject constructor(
     private val nutritionist: NutritionistPlanRepository,
     private val workouts: WorkoutRepository,
     private val body: BodyRepository,
+    private val cycle: CycleRepository,
     private val clock: Clock,
 ) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -85,6 +87,8 @@ class CheckInRepository @Inject constructor(
         val bests = WeekStats.personalBests(sets, weekStart, weekEnd).map { id -> workouts.library[id]?.name ?: id }
         val waists = body.measurements(profile.id).first().mapNotNull { m -> m.waistCm?.let { m.day to it } }
         val waist = WeekStats.waistChange(waists, weekEnd)
+        val waterLikely = profile.tracksCycle &&
+            Cycles.waterRetentionLikely(weekEnd, Cycles.status(cycle.all(profile.id).map { it.toDay() }, today))
 
         val facts = CheckInRules.decide(
             CheckInInput(
@@ -98,6 +102,7 @@ class CheckInRepository @Inject constructor(
                 trend = WeightTrend.of(journal.weights(profile.id).first()),
                 week = Adherence.summary(days),
                 waistChangeCm = waist?.first,
+                waterRetentionLikely = waterLikely,
             ),
         ).copy(
             proteinOnTargetDays = proteinHit,

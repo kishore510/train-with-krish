@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -330,6 +331,20 @@ private fun HealthSection(vm: ProfileEditViewModel) {
             minLines = 2,
         )
         if (d.needsCaution) CautionNote()
+        if (d.sex == Sex.FEMALE) {
+            Row(Modifier.fillMaxWidth().heightIn(min = TapTarget), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Track my cycle", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Log periods and symptoms in Journal. The weekly review won't cut calories for water before a period. Stays on this phone; never sent to Claude.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = d.cycleTracking, onCheckedChange = { on -> vm.update { it.copy(cycleTracking = on) } })
+            }
+        }
     }
 }
 

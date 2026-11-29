@@ -42,4 +42,14 @@ class UpdatesTest {
         val fresh = quiet.copy(lastMeasured = null, measurementsDueInDays = null, lastPhotos = null, photosDueInDays = null)
         assertThat(Updates.of(fresh, emptySet()).map { it.key }).containsExactly("measure:first")
     }
+
+    @Test fun `a period expected soon and cycle GP notes link to the cycle screen`() {
+        val items = Updates.of(
+            quiet.copy(periodExpected = today.plusDays(2), cycleCheckIds = listOf("cycle_irregular"), lastPeriodStart = today.minusDays(26)),
+            emptySet(),
+        )
+        assertThat(items.map { it.target }).containsExactly(UpdateTarget.CYCLE, UpdateTarget.CYCLE)
+        assertThat(items.first().title).isEqualTo("Period expected around 1 Dec")
+        assertThat(items.first().key).isEqualTo("period:2026-12-01")
+    }
 }

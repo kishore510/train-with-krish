@@ -5,7 +5,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Where an update's button goes. */
-enum class UpdateTarget { CHECK_IN, BODY, PHOTOS, REMINDERS }
+enum class UpdateTarget { CHECK_IN, BODY, PHOTOS, REMINDERS, CYCLE }
 
 /**
  * Something waiting for the person, shown under the bell on Today. [key] names this
@@ -35,6 +35,11 @@ data class UpdateInput(
     val gpCheckIds: List<String>,
     /** Whether any reminder is on but Android won't show notifications. */
     val notificationsBlocked: Boolean,
+    /** Cycle tracking: the predicted next period start, when it's within two days or past. */
+    val periodExpected: LocalDate? = null,
+    /** Ids of cycle notes worth raising with a GP, and the period they're about. */
+    val cycleCheckIds: List<String> = emptyList(),
+    val lastPeriodStart: LocalDate? = null,
 )
 
 /**
@@ -71,6 +76,26 @@ object Updates {
                     if (n == 1) "A health note worth a look" else "$n health notes worth a look",
                     "From your measurements and profile: something worth raising with your GP.",
                     UpdateTarget.BODY, "See why",
+                ),
+            )
+        }
+        input.periodExpected?.let { d ->
+            add(
+                UpdateItem(
+                    "period:$d", "🌸",
+                    if (d.isAfter(input.today)) "Period expected around ${d.format(dayFmt)}" else "Period expected ${d.format(dayFmt)}",
+                    "Log it on the day it starts, so the estimates and the weekly review stay right.",
+                    UpdateTarget.CYCLE, "Open cycle",
+                ),
+            )
+        }
+        if (input.cycleCheckIds.isNotEmpty()) {
+            add(
+                UpdateItem(
+                    "cycle:${input.lastPeriodStart}:" + input.cycleCheckIds.sorted().joinToString(","), "🩺",
+                    "A cycle note worth a look",
+                    "Something in your recent cycles is worth raising with your GP.",
+                    UpdateTarget.CYCLE, "See why",
                 ),
             )
         }

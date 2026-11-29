@@ -11,6 +11,8 @@ import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.photos.PhotoStore
 import dev.krishnabuilds.fitness.data.repo.BodyRepository
 import dev.krishnabuilds.fitness.data.repo.CheckInRepository
+import dev.krishnabuilds.fitness.data.repo.CycleRepository
+import dev.krishnabuilds.fitness.domain.cycle.Cycles
 import dev.krishnabuilds.fitness.domain.health.InsightKind
 import dev.krishnabuilds.fitness.data.repo.JournalRepository
 import dev.krishnabuilds.fitness.data.repo.MealRepository
@@ -82,6 +84,9 @@ data class BodyBanner(
     val daysUntilDue: Long?,
 )
 
+/** The Journal's link to cycle tracking, for profiles that track. */
+data class CycleBanner(val cycleDay: Int?, val phase: String?, val nextStart: LocalDate?, val daysLate: Int)
+
 sealed interface JournalUiState {
     data object Loading : JournalUiState
     data object NoProfile : JournalUiState
@@ -102,6 +107,7 @@ sealed interface JournalUiState {
         /** Null when the profile is newer than last week. */
         val checkIn: CheckInBanner? = null,
         val body: BodyBanner? = null,
+        val cycle: CycleBanner? = null,
     ) : JournalUiState {
         val isThisWeek: Boolean get() = !weekStart.plusDays(6).isBefore(today)
     }
@@ -119,6 +125,7 @@ class JournalViewModel @Inject constructor(
     private val photos: PhotoStore,
     private val checkIns: CheckInRepository,
     private val body: BodyRepository,
+    private val cycle: CycleRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val range = MutableStateFlow(ChartRange.MONTH)
@@ -151,7 +158,8 @@ class JournalViewModel @Inject constructor(
         }
         val reviewed = CheckInRepository.reviewedWeek(today)
         val profileStart = profile.createdAt.atZone(clock.zone).toLocalDate()
-        val weekAndCheckIn = combine(week, checkIns.observe(profile.id, reviewed), body.measurements(profile.id)) { w, row, measured ->
+        val cycleLogs = if (profile.tracksCycle) cycle.logs(profile.id) else flowOf(null)
+        val weekAndCheckIn = combine(week, checkIns.observe(profile.id, reviewed), body.measurements(profile.id), cycleLogs) { w, row, measured, logs ->
             val banner = if (profileStart.isAfter(reviewed.plusDays(6))) null else CheckInBanner(reviewed, row?.status, row?.kcalChange ?: 0)
             val report = BodyRepository.report(profile, measured, today)
             val bodyBanner = BodyBanner(
@@ -161,7 +169,11 @@ class JournalViewModel @Inject constructor(
                 insightCount = report.insights.count { it.kind != InsightKind.INFO },
                 daysUntilDue = PhotoSchedule.daysUntilDue(measured.firstOrNull()?.day, today),
             )
-            w to (banner to bodyBanner)
+            val cycleBanner = logs?.let { l ->
+                val st = Cycles.status(l.map { it.toDay() }, today)
+                CycleBanner(st.cycleDay, st.phase?.label, st.nextStart, st.daysLate)
+            }
+            w to Triple(banner, bodyBanner, cycleBanner)
         }
         return combine(
             journal.entriesSince(profile.id, readFrom),
@@ -170,7 +182,7 @@ class JournalViewModel @Inject constructor(
             photos.observe(profile.id),
             weekAndCheckIn,
         ) { entries, weights, streak, allPhotos, (weekAndTargets, banners) ->
-            val (banner, bodyBanner) = banners
+            val (banner, bodyBanner, cycleBanner) = banners
             val (weekData, targets) = weekAndTargets
             val (mealTally, waterByDay, sessions) = weekData
             val readings = entries.map { Reading(it.day, it.mood, it.energy, it.sleepHours) }
@@ -198,6 +210,7 @@ class JournalViewModel @Inject constructor(
                 entries = entries.filter { !it.day.isBefore(today.minusDays(RECENT_DAYS)) },
                 checkIn = banner,
                 body = bodyBanner,
+                cycle = cycleBanner,
             )
         }
     }

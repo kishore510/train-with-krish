@@ -66,6 +66,8 @@ data class CheckInFacts(
     val waistChangeDays: Long = 0,
     /** Weight flat or up but waist down: losing fat while keeping or building muscle, so no cut. */
     val recomposition: Boolean = false,
+    /** The week ended just before or at the start of a period: a cut for a weight rise is held, as it's likely water. */
+    val waterHold: Boolean = false,
 ) {
     val kcalChange: Int get() = kcalAfter - kcalBefore
     val weekStartDate: LocalDate get() = LocalDate.parse(weekStart)
@@ -90,6 +92,8 @@ data class CheckInInput(
     val week: Summary,
     /** Waist change over about two weeks up to the week's end, if measured. */
     val waistChangeCm: Double? = null,
+    /** From cycle tracking: the week ended where water retention is likely. */
+    val waterRetentionLikely: Boolean = false,
 )
 
 /**
@@ -125,7 +129,10 @@ object CheckInRules {
         // scales hide fat lost while muscle is gained, and cutting then costs muscle.
         val recomposition = input.goal == Goal.LOSE_FAT && ruled == Decision.CUT && ruledChange < 0 &&
             (input.waistChangeCm ?: 0.0) <= -RECOMP_WAIST_CM
-        val (decision, wanted) = if (recomposition) Decision.ON_TRACK to 0 else ruled to ruledChange
+        // Before a period the scales often read 0.5–2 kg high from water; a cut then would
+        // chase water, so it waits a week. Only cuts are held, never a raise.
+        val waterHold = !recomposition && input.waterRetentionLikely && ruled == Decision.CUT && ruledChange < 0 && input.goal != Goal.BUILD_MUSCLE
+        val (decision, wanted) = if (recomposition || waterHold) Decision.ON_TRACK to 0 else ruled to ruledChange
         val (floor, ceiling) = bounds(input)
         val kcal = input.kcalTarget
         val (finalDecision, after) = when {
@@ -159,6 +166,7 @@ object CheckInRules {
             advisoryOnly = input.nutritionistSetsKcal,
             waistChangeCm = input.waistChangeCm,
             recomposition = recomposition && finalDecision == Decision.ON_TRACK,
+            waterHold = waterHold && finalDecision == Decision.ON_TRACK,
         )
     }
 

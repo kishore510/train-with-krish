@@ -207,7 +207,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
             )
         }
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
-        item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession) }
+        item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession, s.roughDay) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
     }
 
@@ -318,7 +318,7 @@ private fun MacroRow(label: String, eaten: Int, target: Int, color: androidx.com
 }
 
 @Composable
-private fun WorkoutCard(profile: Profile, session: WorkoutSessionEntity?, onOpen: () -> Unit, onStart: (Long) -> Unit) {
+private fun WorkoutCard(profile: Profile, session: WorkoutSessionEntity?, onOpen: () -> Unit, onStart: (Long) -> Unit, roughDay: Boolean = false) {
     SectionCard {
         Text("TODAY'S WORKOUT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
@@ -341,6 +341,16 @@ private fun WorkoutCard(profile: Profile, session: WorkoutSessionEntity?, onOpen
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (roughDay && !session.done) {
+                    Text(
+                        "You've logged a rough day. Go easier: lighter weights, or open Workout and choose \"Easier today\". A walk counts too.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Text("Make it easier", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
                 if (session.done) {
                     OutlinedButton(onClick = { onStart(session.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
                         Text("Done ✓  See your sets", style = MaterialTheme.typography.titleMedium)

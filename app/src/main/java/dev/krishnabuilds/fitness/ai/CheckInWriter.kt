@@ -126,7 +126,9 @@ object CheckInPrompts {
     private fun decisionLine(f: CheckInFacts): String = when (f.decision) {
         Decision.NOT_ENOUGH_DATA -> "Not enough weigh-ins to judge; the target stays at ${f.kcalBefore} kcal. Encourage weighing in 3–4 mornings a week."
         Decision.LOW_ADHERENCE -> "Adherence was below ${CheckInRules.ADHERENCE_MIN_PCT} %, so the target stays at ${f.kcalBefore} kcal: changing numbers won't help until the plan is followed."
-        Decision.ON_TRACK -> if (f.recomposition) {
+        Decision.ON_TRACK -> if (f.waterHold) {
+            "Weight may be temporarily high from water this week, so the rules hold the target at ${f.kcalBefore} kcal for a week. Say the scales can swing with water; don't speculate about why."
+        } else if (f.recomposition) {
             "Weight is flat but the waist is down, which means fat loss with muscle kept or gained (recomposition). No cut; the target stays at ${f.kcalBefore} kcal. Reassure them the scales don't tell the whole story."
         } else {
             "Progress matches the goal; the target stays at ${f.kcalBefore} kcal."
