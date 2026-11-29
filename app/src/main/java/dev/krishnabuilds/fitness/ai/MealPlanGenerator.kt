@@ -4,6 +4,7 @@ import dev.krishnabuilds.fitness.domain.plan.Meal
 import dev.krishnabuilds.fitness.domain.plan.MealDay
 import dev.krishnabuilds.fitness.domain.plan.MealPlan
 import dev.krishnabuilds.fitness.domain.plan.MealPlanValidator
+import dev.krishnabuilds.fitness.domain.plan.MealPreferenceRules
 import dev.krishnabuilds.fitness.domain.plan.PlanJson
 import dev.krishnabuilds.fitness.domain.plan.Validated
 import dev.krishnabuilds.fitness.domain.plan.Violation
@@ -34,8 +35,11 @@ class MealPlanGenerator(private val client: PlanClient) {
         var failed: Map<LocalDate, List<Violation>> = emptyMap()
         val conversation = mutableListOf(ChatMessage.user(MealPrompts.weekPrompt(input, dates, current)))
 
+        // Kept days the week-level taste check asked to redo; they stay kept until a
+        // better version passes, so a failed redo never loses a good day.
+        val redo = mutableSetOf<LocalDate>()
         for (attempt in 1..MAX_ATTEMPTS) {
-            val wanted = dates.filterNot { it in kept }
+            val wanted = dates.filter { it !in kept || it in redo }
             val counter = DayCounter { onProgress(it.coerceAtMost(wanted.size), wanted.size, attempt) }
             onProgress(0, wanted.size, attempt)
             val text = client.complete(Endpoint.MEAL_PLAN, PlanRequest(MealPrompts.SYSTEM, conversation), counter::feed)
@@ -55,9 +59,14 @@ class MealPlanGenerator(private val client: PlanClient) {
                             continue
                         }
                         when (val v = MealPlanValidator.validateDay(day, date, input.rules)) {
-                            is Validated.Valid -> kept[date] = v.value
+                            is Validated.Valid -> { kept[date] = v.value; redo -= date }
                             is Validated.Invalid -> problems[date] = v.violations
                         }
+                    }
+                    if (problems.isEmpty() && attempt < MAX_ATTEMPTS && !input.rules.userInstructed) {
+                        val unbalanced = MealPreferenceRules.rebalance(dates.associateWith { kept.getValue(it) }, input.rules.preferences)
+                        redo += unbalanced.keys
+                        problems.putAll(unbalanced)
                     }
                     failed = problems
                     if (problems.isEmpty()) break

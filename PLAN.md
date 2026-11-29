@@ -602,3 +602,33 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    - **Links:**
      - Body insights and cycle notes have "Read the guide".
      - In the weekly review, each "Next week's focus" item links to its guide with "Read why".
+
+9. **Likes & dislikes, and repeating a week** *(done; no schema change)*.
+   - **Likes:** `DietRules.likings` (JSON inside the profile row, so no migration; older
+     rows load with none) marks foods Love or Avoid; unmarked is Fine. About 60 foods in
+     four groups (`domain/diet/FoodPreferences.kt`): meat, fish and eggs; paneer, tofu and
+     pulses; vegetables; fruit. Foods the diet already rules out are hidden and ignored.
+     Each has synonyms and safe phrases ("patta gobi" isn't cauliflower, "chicken
+     drumstick" isn't moringa).
+   - **Avoid** goes into the same `ExclusionChecker` as exclusions, so every dish, swap
+     and repeated day is checked in code; it's listed apart from allergies. With any meat
+     marked Avoid, a dish must name its meat ("chicken keema", not "keema")
+     (`MealPreferenceRules.unnamedMeat`).
+   - **Love** is in the prompt for every food. For meat and fish it's also checked across
+     the week: at least 60 % of meat and fish meals use a loved one. If not, the generator
+     asks for the fewest days to be redone and keeps the first version if the redo fails.
+     Skipped when the person gave their own instructions.
+   - **Profile editor:** a "Likes & dislikes" card; a tap cycles Fine → Love → Avoid.
+     "Only my loved meats" avoids every other meat and fish, then single ones can be set
+     back to Fine. A warning shows when fewer than 10 vegetables are left.
+   - **Repeat these 7 days** (Meals and Workout, next to "Plan the next 7 days"; offline):
+     - Meals (`MealRepeat`): the last 7 days move on a week; portions (amounts, kcal and
+       macros) scale to today's target within ±15 % and round to kitchen sizes; each day
+       goes through `MealPlanValidator`. Days that fail, or would need more scaling, are
+       planned by the AI (`MealPlanScheduler.fillDays`), or left to "Generate this day".
+     - Workouts (`WorkoutRepeat`): the same sessions on the same weekdays, each checked
+       against today's equipment, protected areas and minutes. Main moves progress from the
+       logs: every set at the top of the range and RPE ≤ 8 → +2.5 kg (barbell, gym),
+       +2 kg (+1 kg under 10 kg), or 2 more reps for bodyweight; holds +5 s; a set under
+       the range → "stay at" this weight. A changed day count or a move that no longer
+       fits means a fresh AI week instead.

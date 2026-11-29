@@ -18,6 +18,7 @@ import dev.krishnabuilds.fitness.data.repo.profileId
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
+import dev.krishnabuilds.fitness.data.repo.WeekRepeater
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
 import dev.krishnabuilds.fitness.ui.today.toPlanned
@@ -25,6 +26,7 @@ import dev.krishnabuilds.fitness.work.MealPlanScheduler
 import dev.krishnabuilds.fitness.work.PlanJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -99,10 +101,14 @@ class MealsViewModel @Inject constructor(
     private val nutritionist: NutritionistPlanRepository,
     private val instructionStore: PlanInstructionsStore,
     private val nutriAi: NutritionistAiService,
+    private val repeater: WeekRepeater,
     private val clock: Clock,
 ) : ViewModel() {
 
     private val selected = MutableStateFlow<LocalDate?>(null)
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** One-line results, e.g. what repeating last week changed. */
+    val messages: SharedFlow<String> = _messages
 
     val swapEvents: SharedFlow<SwapEvent> = swapper.events
 
@@ -175,6 +181,20 @@ class MealsViewModel @Inject constructor(
         val s = state.value as? MealsUiState.Ready
         val start = s?.lastDay?.plusDays(1) ?: LocalDate.now(clock)
         scheduler.planDays(p.id, start, DAYS)
+    }
+
+    /**
+     * The last 7 planned days again from the day after, with portions scaled to
+     * today's targets and every day re-checked. Days that no longer pass are planned
+     * by the AI when it's set up; otherwise they're left to "Generate this day".
+     */
+    fun repeatLastWeek() = withProfile { p ->
+        val s = state.value as? MealsUiState.Ready ?: return@withProfile
+        val last = s.lastDay ?: return@withProfile
+        val out = repeater.repeatMeals(p, last)
+        if (out.copiedDays > 0 && out.toPlan.isNotEmpty() && s.aiReady) scheduler.fillDays(p.id, out.toPlan)
+        else if (out.copiedDays == 0 && s.aiReady) scheduler.planDays(p.id, out.start, DAYS)
+        _messages.emit(out.message + if (out.copiedDays == 0 && s.aiReady) " · planning a fresh week" else "")
     }
 
     fun generateDay(day: LocalDate) = withProfile { scheduler.planDays(it.id, day, 1, singleDay = true) }

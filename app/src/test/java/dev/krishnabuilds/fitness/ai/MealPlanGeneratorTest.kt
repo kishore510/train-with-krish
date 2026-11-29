@@ -1,7 +1,14 @@
 package dev.krishnabuilds.fitness.ai
 
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.diet.DietType
+import dev.krishnabuilds.fitness.domain.diet.FoodItem
+import dev.krishnabuilds.fitness.domain.diet.Liking
+import dev.krishnabuilds.fitness.domain.diet.checker
+import dev.krishnabuilds.fitness.domain.diet.withLiking
 import dev.krishnabuilds.fitness.domain.plan.Aisle
+import dev.krishnabuilds.fitness.domain.plan.MealDay
+import dev.krishnabuilds.fitness.domain.plan.mealPreferences
 import dev.krishnabuilds.fitness.domain.plan.Ingredient
 import dev.krishnabuilds.fitness.domain.plan.MealPlan
 import dev.krishnabuilds.fitness.domain.plan.MealSlot
@@ -104,5 +111,42 @@ class MealPlanGeneratorTest {
         assertThrows(InvalidPlanException::class.java) {
             kotlinx.coroutines.runBlocking { MealPlanGenerator(client).swapMeal(input, LocalDate.parse(PlanFixtures.WEEK_START), current, day.meals - current) }
         }
+    }
+
+    @Test fun `a week short on loved meat has the fewest days redone, the rest kept`() = runTest {
+        val diet = PlanFixtures.vegNoEgg.copy(dietType = DietType.NON_VEGETARIAN, exclusions = emptySet())
+            .withLiking(FoodItem.CHICKEN, Liking.LOVE)
+        val prefs = diet.mealPreferences()
+        val meaty = MealPlanInput(PlanFixtures.mealRules.copy(checker = diet.checker(), preferences = prefs), diet, carbsG = 250, fatG = 55)
+        val plan = PlanFixtures.validPlan()
+        fun withDinner(day: MealDay, name: String, ingredient: String) =
+            day.copy(meals = day.meals.map { if (it.slot == MealSlot.DINNER) it.copy(name = name, ingredients = listOf(Ingredient(ingredient, 150.0, QuantityUnit.G))) else it })
+        // Every dinner is lamb: 0 of 7 loved, so 5 days must change.
+        val lamb = plan.copy(days = plan.days.map { withDinner(it, "Lamb curry", "lamb") })
+        val first = json(lamb)
+        val redoDays = lamb.days.take(5).map { withDinner(it, "Chicken curry", "chicken") }
+        val fix = json(plan.copy(weekStart = redoDays.first().date, days = redoDays))
+        val client = FakeClient(first, fix)
+
+        val result = MealPlanGenerator(client).generateDays(meaty, dates)
+
+        assertThat(client.requests).hasSize(2)
+        assertThat(client.requests[1].second.messages.last().content).contains("loves chicken")
+        assertThat(result.complete).isTrue()
+        assertThat(result.days.values.count { d -> d.meals.any { it.name == "Chicken curry" } }).isEqualTo(5)
+        assertThat(result.days.getValue(dates[6]).meals.last().name).isEqualTo("Lamb curry")
+    }
+
+    @Test fun `if the redo never comes back right, the first good days are kept`() = runTest {
+        val diet = PlanFixtures.vegNoEgg.copy(dietType = DietType.NON_VEGETARIAN, exclusions = emptySet())
+            .withLiking(FoodItem.CHICKEN, Liking.LOVE)
+        val meaty = MealPlanInput(PlanFixtures.mealRules.copy(checker = diet.checker(), preferences = diet.mealPreferences()), diet, carbsG = 250, fatG = 55)
+        val plan = PlanFixtures.validPlan()
+        val lamb = plan.copy(days = plan.days.map { d -> d.copy(meals = d.meals.map { if (it.slot == MealSlot.DINNER) it.copy(name = "Lamb curry") else it }) })
+        val client = FakeClient(json(lamb), "nope", "still nope")
+        val result = MealPlanGenerator(client).generateDays(meaty, dates)
+        assertThat(client.requests).hasSize(3)
+        assertThat(result.complete).isTrue()
+        assertThat(result.days).hasSize(7)
     }
 }

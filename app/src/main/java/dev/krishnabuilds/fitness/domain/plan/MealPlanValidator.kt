@@ -18,6 +18,8 @@ data class MealRules(
      *  meal count: a day may drop or add snacks (e.g. "add a whey shake in the
      *  evening"), but still has one breakfast, lunch and dinner. */
     val userInstructed: Boolean = false,
+    /** Loves and the "name the meat" rule; Avoids are already in [checker]. */
+    val preferences: MealPreferences = MealPreferences.NONE,
 ) {
     val allowedMealCount: IntRange
         get() = if (userInstructed) 3..maxOf(mealsPerDay, 3) + MealPlanValidator.MAX_EXTRA_MEALS else mealsPerDay..mealsPerDay
@@ -130,6 +132,7 @@ object MealPlanValidator {
         rules.checker.checkDish(meal.name, meal.ingredients.map { it.name }, meal.steps).forEach { hit ->
             v.violations += Violation(p, "\"${meal.name}\": $hit, which this profile never eats. Replace the dish.")
         }
+        MealPreferenceRules.unnamedMeat(meal, rules.preferences)?.let { v.violations += Violation("$p.name", it) }
     }
 
     private fun parseDate(s: String): LocalDate? = try {

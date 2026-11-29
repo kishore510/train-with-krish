@@ -3,6 +3,7 @@ package dev.krishnabuilds.fitness.ai
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.diet.DietType
 import dev.krishnabuilds.fitness.domain.plan.Meal
+import dev.krishnabuilds.fitness.domain.plan.MealPreferenceRules
 import dev.krishnabuilds.fitness.domain.plan.MealPlanValidator
 import dev.krishnabuilds.fitness.domain.plan.MealRules
 import java.time.LocalDate
@@ -142,6 +143,10 @@ object MealPrompts {
         appendLine("- ${MealPlanValidator.INGREDIENT_COUNT.first}–${MealPlanValidator.INGREDIENT_COUNT.last} ingredients, each with a quantity above 0, a unit (g, ml, piece, tbsp, tsp or cup) and an aisle. Name ingredients plainly, e.g. \"moong dal\", \"paneer\", \"tomato\".")
         appendLine("- ${MealPlanValidator.STEP_COUNT.first}–${MealPlanValidator.STEP_COUNT.last} short steps. servings is 1 unless the recipe is meant to be batch-cooked.")
         if (d.cuisines.isNotEmpty()) appendLine("- Cuisines to draw from: ${d.cuisines.joinToString { it.label }}. Set cuisine to one of these names.")
+        MealPreferenceRules.promptLines(r.preferences).takeIf { it.isNotEmpty() }?.let { lines ->
+            appendLine()
+            lines.forEach { appendLine(it) }
+        }
         if (input.healthNotes.isNotBlank()) {
             appendLine()
             appendLine("The person wrote these health notes. Keep meals conservative and sensible for them; don't give medical advice:")

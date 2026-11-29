@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -91,6 +92,7 @@ class MealsActions(
     val select: (LocalDate) -> Unit = {},
     val planWeek: () -> Unit = {},
     val planNextWeek: () -> Unit = {},
+    val repeatLastWeek: () -> Unit = {},
     val generateDay: (LocalDate) -> Unit = {},
     val cancel: () -> Unit = {},
     val dismiss: () -> Unit = {},
@@ -141,6 +143,9 @@ fun MealsScreen(
     }
 
     LaunchedEffect(viewModel) {
+        viewModel.messages.collect { snackbar.showSnackbar(it, duration = SnackbarDuration.Long) }
+    }
+    LaunchedEffect(viewModel) {
         viewModel.swapEvents.collect { e ->
             when (e) {
                 is SwapEvent.Done -> snackbar.showSnackbar("Swapped in ${e.newName}", duration = SnackbarDuration.Short)
@@ -161,6 +166,7 @@ fun MealsScreen(
                     select = viewModel::select,
                     planWeek = { withNotifications(viewModel::planWeekFromToday) },
                     planNextWeek = { withNotifications(viewModel::planNextWeek) },
+                    repeatLastWeek = { withNotifications(viewModel::repeatLastWeek) },
                     generateDay = { d -> withNotifications { viewModel.generateDay(d) } },
                     cancel = viewModel::cancelPlanning,
                     dismiss = viewModel::dismissJob,
@@ -245,7 +251,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                         )
                     }
                 }
-                item { PlanMoreCard(s, enabled = s.aiReady && !running, onNext = actions.planNextWeek, onRedo = actions.planWeek) }
+                item { PlanMoreCard(s, enabled = s.aiReady && !running, canRepeat = !running, onNext = actions.planNextWeek, onRepeat = actions.repeatLastWeek, onRedo = actions.planWeek) }
                 item { NutritionistPrompt(actions.openNutritionistPlan) }
             }
         }
@@ -578,7 +584,7 @@ private fun EmptyDayCard(day: LocalDate, enabled: Boolean, onGenerate: () -> Uni
 }
 
 @Composable
-private fun PlanMoreCard(s: MealsUiState.Ready, enabled: Boolean, onNext: () -> Unit, onRedo: () -> Unit) {
+private fun PlanMoreCard(s: MealsUiState.Ready, enabled: Boolean, canRepeat: Boolean, onNext: () -> Unit, onRepeat: () -> Unit, onRedo: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (s.offerNextWeek) {
             Button(onClick = onNext, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
@@ -586,6 +592,16 @@ private fun PlanMoreCard(s: MealsUiState.Ready, enabled: Boolean, onNext: () -> 
                 Spacer(Modifier.width(8.dp))
                 Text("Plan the next 7 days", style = MaterialTheme.typography.titleMedium)
             }
+            OutlinedButton(onClick = onRepeat, enabled = canRepeat, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                Icon(Icons.Outlined.Repeat, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Repeat these 7 days", style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                "Same dishes, portions fitted to today's targets and re-checked against your rules. Anything that no longer fits is re-planned.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         TextButton(onClick = onRedo, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("Start a fresh plan from today")

@@ -121,6 +121,7 @@ fun ProfileEditScreen(onDone: () -> Unit, viewModel: ProfileEditViewModel = hilt
             item { GoalSection(viewModel) }
             item { TrainingSection(viewModel) }
             item { DietSection(viewModel) }
+            item { FoodLikesSection(viewModel.draft.diet, viewModel::updateDiet) }
             item { HealthSection(viewModel) }
             item { TargetsPreview(viewModel) }
         }
