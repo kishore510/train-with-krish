@@ -632,3 +632,13 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
        +2 kg (+1 kg under 10 kg), or 2 more reps for bodyweight; holds +5 s; a set under
        the range → "stay at" this weight. A changed day count or a move that no longer
        fits means a fresh AI week instead.
+
+## 9. Backlog
+
+- **Repeat: drop disliked meals.** When repeating a week, leave out (and re-plan) dishes
+  that were swapped away or given a bad note, instead of copying them.
+- **Repeat: suggest a fresh plan.** Count weeks repeated in a row per profile; after about
+  4, suggest a fresh AI plan (meals for variety, workouts for a new stimulus or a lighter
+  week).
+- **Learn Avoids from use.** If a dish is swapped away or noted badly twice, offer to mark
+  its main ingredient Avoid.
