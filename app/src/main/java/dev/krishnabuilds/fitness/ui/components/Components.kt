@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -59,6 +60,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -139,6 +143,16 @@ fun ProfileAvatar(profile: Profile?, dark: Boolean, modifier: Modifier = Modifie
     ) {
         Text(profile?.avatarEmoji ?: "🙂", style = MaterialTheme.typography.titleLarge)
     }
+}
+
+/** The avatar at the top of the Meals, Workout and Journal tabs: one tap opens settings. */
+@Composable
+fun SettingsAvatar(profile: Profile?, dark: Boolean, onClick: () -> Unit, size: Dp = 40.dp) {
+    Box(
+        Modifier.size(TapTarget).clip(CircleShape).clickable(onClickLabel = "Open settings", onClick = onClick)
+            .semantics { contentDescription = "Settings" },
+        contentAlignment = Alignment.Center,
+    ) { ProfileAvatar(profile, dark, Modifier.clearAndSetSemantics {}, size = size) }
 }
 
 /** One-of-many choice as large chips. */

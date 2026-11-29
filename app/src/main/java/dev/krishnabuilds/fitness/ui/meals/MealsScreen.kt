@@ -75,8 +75,8 @@ import dev.krishnabuilds.fitness.data.repo.NutriProposal
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
 import dev.krishnabuilds.fitness.ui.components.ChoiceChips
 import dev.krishnabuilds.fitness.ui.components.EmptyState
-import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
 import dev.krishnabuilds.fitness.ui.components.SectionCard
+import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import dev.krishnabuilds.fitness.work.PlanJob
@@ -201,7 +201,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { Header(s) }
+            item { Header(s, actions.openSettings) }
             if (s.followsNutritionist) {
                 nutritionistDay(s, actions, view = dayView, onView = { dayView = it }, onAskAi = { askNutriAi = true }, onSwap = { swapTarget = it })
                 return@LazyColumn
@@ -348,7 +348,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.nutritionistDay(
 }
 
 @Composable
-private fun Header(s: MealsUiState.Ready) {
+private fun Header(s: MealsUiState.Ready, onOpenSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Meals", style = MaterialTheme.typography.headlineLarge)
@@ -358,7 +358,7 @@ private fun Header(s: MealsUiState.Ready) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ProfileAvatar(s.profile, AppTheme.isDark, size = 40.dp)
+        SettingsAvatar(s.profile, AppTheme.isDark, onOpenSettings)
     }
 }
 

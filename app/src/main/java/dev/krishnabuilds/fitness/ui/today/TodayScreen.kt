@@ -203,7 +203,11 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header(s, updates.size, onSwitch = { showSwitcher = true }, onUpdates = { showUpdates = true }) }
+        item {
+            // With one profile there is nobody to switch to, so the avatar goes straight to settings.
+            val single = s.profiles.size <= 1
+            Header(s, updates.size, single, onTap = { if (single) actions.openProfiles() else showSwitcher = true }, onUpdates = { showUpdates = true })
+        }
         item { NutritionRings(s.targets, s.eaten) }
         if (s.profile.needsCaution) item { CautionNote() }
         item {
@@ -245,18 +249,19 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
 }
 
 @Composable
-private fun Header(s: TodayUiState.Ready, updateCount: Int, onSwitch: () -> Unit, onUpdates: () -> Unit) {
+private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit) {
     Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Avatar + name + chevron is the profile switcher: one tap to change person.
+            // With a single profile it's the way into settings instead.
             Row(
-                Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onSwitch).heightIn(min = TapTarget).padding(end = 8.dp),
+                Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = if (single) "Open settings" else "Switch profile", onClick = onTap).heightIn(min = TapTarget).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProfileAvatar(s.profile, dark = AppTheme.isDark)
                 Spacer(Modifier.width(12.dp))
                 Text(s.profile.name, style = MaterialTheme.typography.headlineMedium)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Switch profile")
+                if (!single) Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Switch profile")
             }
             Spacer(Modifier.weight(1f))
             if (s.streakDays > 0) StreakChip(s.streakDays)

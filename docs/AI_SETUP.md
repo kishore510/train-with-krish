@@ -37,7 +37,7 @@ new APK builds have it filled in already.
 
 ## 5. Each phone
 
-1. In the app: **Profiles → AI**. Paste the proxy URL and tap **Save URL**.
+1. In the app: tap your avatar at the top of any tab to open **Settings**, then go to **AI**. Paste the proxy URL and tap **Save URL**.
 2. Tap **Create token**. The app shows the token's hash. Tap **Copy hash**.
 3. Put the hash in the `USER_TOKEN_HASHES` secret. Two phones: both hashes,
    comma-separated (`abc…,def…`).

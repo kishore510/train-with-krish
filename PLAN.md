@@ -289,8 +289,10 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
   press for a custom amount), a streak chip and quick journal chips (mood and energy
   in one tap).
 - Thumb zone: primary actions sit in the bottom half. Tap targets are ≥ 56 dp, and
-  the bottom nav has 5 tabs (Today, Meals, Workout, Journal, Profiles). Tapping
-  avatar + name + ⌄ at the top of Today switches profile in one tap.
+  the bottom nav has 4 tabs (Today, Meals, Workout, Journal). Settings (profiles,
+  reminders, AI, backup, appearance) is a screen opened from the avatar on each tab,
+  not a tab of its own. On Today, avatar + name + ⌄ switches profile in one tap when
+  there is more than one; with a single profile it opens Settings.
 - Profile switch: each profile has its own accent and gradient, so it is obvious
   whose day you are looking at.
 - Haptics on log actions, animated rings, dark mode (System/Light/Dark), no
@@ -393,7 +395,7 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    summary (sets, kg lifted, minutes, a note). Room v4 adds `workout_plans`,
    `workout_sessions` and `set_logs`; logged sets belong to the profile, so they
    survive a re-planned week.
-4. **Reminders** *(done)*: per profile, in Profiles → Reminders, all off until switched
+4. **Reminders** *(done)*: per profile, in Settings → Reminders, all off until switched
    on. Water every 1–3 h within a window; meals a set time before each meal time from
    the plan (a nutritionist's sections keep their own times); workout at a set time on
    training days only; journal each evening. Each picks its days of the week, and quiet
@@ -431,7 +433,7 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    Apply or Keep; earlier check-ins listed below. Room v7 adds `check_ins` (one per
    profile and week; facts and write-up stored as JSON so they read the same later)
    and `profiles.kcalAdjustment`.
-   **Backup and restore** (Profiles → Backup, `data/backup/BackupManager.kt`): one zip
+   **Backup and restore** (Settings → Backup, `data/backup/BackupManager.kt`): one zip
    with a `VACUUM INTO` copy of the database, the progress photos and the portable
    settings, never the AI token (it's encrypted with this phone's keystore). Restore
    unpacks to a private folder and checks entry names, sizes, the manifest, the
@@ -498,7 +500,7 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      Saturday it reviews last Monday–Sunday. So Sunday evening and the Monday after show the
      same week (`CheckInRepository.reviewedWeek`).
    - **Notification:** a new reminder type, `WEEKLY_REVIEW`, the only one on by default:
-     Sundays at 19:00, with time and days changeable in Profiles → Reminders. It skips a
+     Sundays at 19:00, with time and days changeable in Settings → Reminders. It skips a
      profile created after that week and a week already reviewed. The text is the week in
      one line ("3/4 workouts · protein 3/7 days · +0.02 kg a week · waist −1.4 cm · 2
      personal bests"), behind `WeeklyReviewSource`. Tapping it opens the review. The
@@ -589,7 +591,7 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      `GuidesTest` parses every file. It checks that each id matches its file name, each
      guide has sources and headings, no Markdown is left over, and every guide the app
      links to exists.
-   - **Library:** Profiles → Health guides, grouped by category, with read ones ticked.
+   - **Library:** Journal → Health guides, grouped by category, with read ones ticked.
    - **Guide for you:** a card at the bottom of Today. `GuideRecommender` ranks guides from
      the person's own data: body insights (a diabetes check → diabetes risk; waist → waist;
      iron, vitamin D, B12, BMI, bones), sleep averaging under 6.5 h over the last two weeks,

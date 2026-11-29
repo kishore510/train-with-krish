@@ -81,7 +81,7 @@ fun ProfileSwitcherSheet(
                 modifier = Modifier.heightIn(min = TapTarget).clickableRow(onAdd),
             )
             ListItem(
-                headlineContent = { Text("Profiles & settings") },
+                headlineContent = { Text("Settings") },
                 leadingContent = { Icon(Icons.Outlined.Settings, null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.heightIn(min = TapTarget).clickableRow(onManage),
