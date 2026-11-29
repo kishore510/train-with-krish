@@ -84,8 +84,9 @@ val MAKER_TIPS = listOf(
 /** The tips for this phone's maker first, the rest after. */
 fun tipsFor(manufacturer: String): List<MakerTips> {
     val m = manufacturer.lowercase()
-    val mine = MAKER_TIPS.firstOrNull { tips -> tips.makers.any { m.contains(it) } }
-    return listOfNotNull(mine) + MAKER_TIPS.filter { it != mine }
+    // No specific tips for this maker: the general steps come first.
+    val mine = MAKER_TIPS.firstOrNull { tips -> tips.makers.any { m.contains(it) } } ?: MAKER_TIPS.first { it.makers.isEmpty() }
+    return listOf(mine) + MAKER_TIPS.filter { it != mine }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

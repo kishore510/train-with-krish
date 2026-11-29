@@ -189,9 +189,9 @@ fun RemindersContent(state: RemindersUiState.Ready, actions: RemindersActions) {
 @Composable
 private fun Banner(icon: ImageVector, title: String, body: String, button: String, onClick: () -> Unit) {
     SectionCard(container = MaterialTheme.colorScheme.tertiaryContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-            Text("  $title", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
         }
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
         FilledTonalButton(onClick = onClick, modifier = Modifier.heightIn(min = TapTarget)) { Text(button) }
