@@ -262,7 +262,7 @@ private fun ColumnScope.AiStep(config: AiConfig) {
     var choice by rememberSaveable { mutableStateOf(initial) }
     val options = listOf(
         Triple(AiChoice.OWN_KEY, "Use my own Claude API key", "You pay Anthropic directly for what you use; a week of plans is usually under a dollar."),
-        Triple(AiChoice.PROXY, "Use a proxy", "Someone runs one for you and gives you its address."),
+        Triple(AiChoice.PROXY, "Use an invite", "A friend sent you an invite link. They cover the AI; you just paste it."),
         Triple(AiChoice.SKIP, "Not now", "Built-in plans. You can add AI any time in Settings → AI."),
     )
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

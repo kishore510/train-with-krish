@@ -19,6 +19,7 @@ import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
 import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
+import dev.krishnabuilds.fitness.ai.ProxyInviteClient
 import dev.krishnabuilds.fitness.ai.WorkoutPlanGenerator
 import dev.krishnabuilds.fitness.data.db.AppDatabase
 import dev.krishnabuilds.fitness.notify.CheckInWeeklyReviewSource
@@ -79,6 +80,9 @@ object AppModule {
         )
         return HttpPlanClient(settings::credentials, Dispatchers.IO, schemas, settings.limiter)
     }
+
+    @Provides @Singleton
+    fun proxyInviteClient(settings: AiSettingsStore): ProxyInviteClient = ProxyInviteClient(settings::proxyCredentials, Dispatchers.IO)
 
     @Provides fun mealPlanGenerator(client: PlanClient): MealPlanGenerator = MealPlanGenerator(client)
 

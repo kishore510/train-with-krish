@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { authorize } from "./auth";
+import { authorize, parseHashes, sha256Hex, tokenFrom } from "./auth";
+import { cancelInvite, cleanLabel, createInvite, isMember, listAll, normalizeCode, redeem, removeMember } from "./invites";
+import { joinPage } from "./join";
 import { takeRequest } from "./ratelimit";
 import { parsePlanRequest } from "./request";
 import {
@@ -16,6 +18,8 @@ import {
 export interface Env {
   ANTHROPIC_API_KEY: string;
   USER_TOKEN_HASHES: string;
+  /** Token hashes of phones that may make invites and remove members. Optional. */
+  ADMIN_TOKEN_HASHES?: string;
   RATE_LIMIT: KVNamespace;
   LIMIT_PER_HOUR?: string;
   LIMIT_PER_DAY?: string;
@@ -61,13 +65,33 @@ function error(status: number, code: string, message: string, headers: Record<st
   return json(status, { error: { code, message } }, headers);
 }
 
+/** Guessing invite codes is hopeless (60 bits), but cap tries per address anyway. */
+const REDEEM_LIMITS = { perHour: 10, perDay: 30 };
+
 export async function handle(request: Request, env: Env, deps: Deps = defaultDeps): Promise<Response> {
-  const { pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname } = url;
 
-  const tokenHash = await authorize(request.headers.get("authorization"), env.USER_TOKEN_HASHES);
+  // The link a friend is sent: a page saying what to do with it. Never says whether the code is live.
+  const join = /^\/join\/([A-Za-z0-9-]{1,40})$/.exec(pathname);
+  if (join && request.method === "GET") {
+    return new Response(joinPage(url.toString(), normalizeCode(join[1]!) !== null), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" },
+    });
+  }
+
+  if (pathname === "/v1/redeem" && request.method === "POST") return redeemInvite(request, env, deps);
+
+  const tokenHash = await authorize(request.headers.get("authorization"), env.USER_TOKEN_HASHES, (h) => isMember(env.RATE_LIMIT, h));
   if (!tokenHash) return error(401, "unauthorized", "Unknown or missing token. Check Settings → AI in the app.");
+  const admin = parseHashes(env.ADMIN_TOKEN_HASHES).includes(tokenHash);
 
-  if (pathname === "/v1/ping" && request.method === "GET") return json(200, { ok: true, model: MODEL });
+  if (pathname === "/v1/ping" && request.method === "GET") return json(200, { ok: true, model: MODEL, admin });
+
+  if (pathname.startsWith("/v1/admin/")) {
+    if (!admin) return error(403, "forbidden", "Only the proxy's owner can manage invites.");
+    return adminRoute(request, pathname, url.origin, env, deps);
+  }
 
   const route = ROUTES[pathname];
   if (!route) return error(404, "not_found", `No endpoint ${pathname}`);
@@ -128,6 +152,41 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
     }
     return error(500, "internal", "Unexpected proxy error");
   }
+}
+
+async function redeemInvite(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const token = tokenFrom(request.headers.get("authorization"));
+  if (!token) return error(400, "bad_request", "Send this phone's token as a Bearer header.");
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rate = await takeRequest(env.RATE_LIMIT, `redeem${await sha256Hex(ip)}`, REDEEM_LIMITS, deps.now());
+  if (!rate.ok) return error(429, "rate_limited", "Too many tries. Wait a while and try again.", { "retry-after": String(rate.retryAfterSec) });
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return error(400, "bad_request", "Body is not valid JSON");
+  }
+  const code = (body as { code?: unknown } | null)?.code;
+  if (typeof code !== "string") return error(400, "bad_request", "code must be a string");
+  const result = await redeem(env.RATE_LIMIT, code, await sha256Hex(token), deps.now());
+  if (!result.ok) return error(404, "invite_not_found", "This invite has been used or has expired. Ask for a new one.");
+  return json(200, { ok: true, label: result.label });
+}
+
+async function adminRoute(request: Request, pathname: string, origin: string, env: Env, deps: Deps): Promise<Response> {
+  const kv = env.RATE_LIMIT;
+  if (pathname === "/v1/admin/invites" && request.method === "GET") return json(200, await listAll(kv, deps.now()));
+  if (pathname === "/v1/admin/invites" && request.method === "POST") {
+    const body = (await request.json().catch(() => null)) as { label?: unknown } | null;
+    const invite = await createInvite(kv, cleanLabel(body?.label), deps.now());
+    return json(200, { ...invite, link: `${origin}/join/${invite.code}` });
+  }
+  const one = /^\/v1\/admin\/(invites|members)\/([0-9a-f]{64})$/.exec(pathname);
+  if (one && request.method === "DELETE") {
+    const done = one[1] === "invites" ? await cancelInvite(kv, one[2]!) : await removeMember(kv, one[2]!);
+    return done ? json(200, { ok: true }) : error(400, "bad_request", "Unknown id");
+  }
+  return error(404, "not_found", `No endpoint ${pathname}`);
 }
 
 export default {

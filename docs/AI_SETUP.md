@@ -5,10 +5,10 @@ With it, Claude writes plans around each person and can change them on request.
 
 There are two ways to connect, chosen in **Settings → AI** (or in the welcome tour):
 
-| | My own key | A proxy |
+| | My own key | Invite / proxy |
 |---|---|---|
 | Who pays | Each person, on their own Anthropic account | Whoever runs the proxy |
-| Setup | Paste a key into the app | Cloudflare, GitHub secrets, a token hash per phone (below) |
+| Setup | Paste a key into the app | A friend pastes the invite link you send them (the proxy itself is set up once, below) |
 | Key on the phone | Yes, encrypted with the phone's Keystore, never in backups | No, only a random token |
 | Best for | Friends you share the APK with | A household sharing one key |
 
@@ -72,6 +72,25 @@ new APK builds have it filled in already.
 The token is stored encrypted with a key in the phone's Keystore and is never shown
 or uploaded. To revoke a phone, remove its hash from the secret and re-run the workflow.
 
+## Invite friends (no GitHub steps per friend)
+
+Once, on your own phone:
+1. Set up the proxy for your phone (steps 1–5 above).
+2. Settings → AI → Invite / proxy → **Set up a proxy by hand** → **Copy hash**.
+3. On GitHub, add a repository secret `ADMIN_TOKEN_HASHES` with that hash (several phones:
+   comma-separated), then **Actions → AI proxy → Run workflow**.
+4. Back in the app, tap **Test connection**. An **Invite friends** section appears.
+
+For each friend:
+1. Type their name and tap **Create invite link**, then **Share** (WhatsApp, SMS, …)
+   along with the APK.
+2. They install the app and, in the welcome tour (or Settings → AI → Invite / proxy),
+   copy the link and tap **Paste invite**. That's it.
+
+An invite works once, on one phone, and runs out after 7 days. Opening the link in a
+browser shows the same steps. "Joined" lists who's in; **Remove** stops a phone at once.
+Each friend has their own hourly and daily limits, like every phone on the proxy.
+
 ## Limits and costs
 
 - Each phone gets 30 requests an hour and 150 a day (`worker/wrangler.toml`). A week
@@ -92,7 +111,9 @@ or uploaded. To revoke a phone, remove its hash from the secret and re-run the w
 | "Anthropic didn't accept this API key" | Own key: check it was copied whole, and hasn't been deleted in the Console. |
 | "out of credit" | Own key: add credit in the Claude Console (Billing). |
 | "Your API key's rate limit was reached" | Own key: wait a few minutes; new accounts have low limits at first. |
-| "didn't accept this phone's token" | The hash isn't in `USER_TOKEN_HASHES`, or the workflow hasn't run since you added it. |
+| "didn't accept this phone's token" | The hash isn't in `USER_TOKEN_HASHES`, or the workflow hasn't run since you added it. For a friend: they were removed; send a new invite. |
+| "This invite has been used or has expired" | Make a new invite. Each works once, for 7 days. |
+| No "Invite friends" section | Your phone's hash isn't in `ADMIN_TOKEN_HASHES`, or the workflow hasn't run since. |
 | "Plan limit reached" | Wait for the time it shows. |
 | "No connection to the AI proxy" | Check the URL and that the phone is online. |
 | A day shows "isn't planned yet" | Its meals failed the diet checks three times. Tap **Generate this day**. |

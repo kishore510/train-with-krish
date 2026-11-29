@@ -118,6 +118,14 @@ class AiSettingsStore @Inject constructor(
         }
     }
 
+    /** The proxy's URL and this phone's token, whatever the mode: for joining and invites. */
+    suspend fun proxyCredentials(): AiCredentials.Proxy? {
+        val p = store.data.first()
+        val url = p[PROXY_URL]?.takeIf { it.isNotBlank() } ?: BuildConfig.AI_PROXY_URL
+        val token = p[TOKEN]?.let(cipher::decrypt) ?: return null
+        return if (url.isBlank()) null else AiCredentials.Proxy(url, token)
+    }
+
     suspend fun setMode(mode: AiMode) {
         store.edit { it[MODE] = mode.name }
     }

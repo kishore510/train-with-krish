@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.border
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Add
@@ -145,14 +148,37 @@ fun ProfileAvatar(profile: Profile?, dark: Boolean, modifier: Modifier = Modifie
     }
 }
 
-/** The avatar at the top of the Meals, Workout and Journal tabs: one tap opens settings. */
+/**
+ * The avatar at the top of the Meals, Workout and Journal tabs: one tap opens settings.
+ * A small gear on its corner says so, so nobody has to guess the avatar is a button.
+ */
 @Composable
 fun SettingsAvatar(profile: Profile?, dark: Boolean, onClick: () -> Unit, size: Dp = 40.dp) {
     Box(
         Modifier.size(TapTarget).clip(CircleShape).clickable(onClickLabel = "Open settings", onClick = onClick)
             .semantics { contentDescription = "Settings" },
         contentAlignment = Alignment.Center,
-    ) { ProfileAvatar(profile, dark, Modifier.clearAndSetSemantics {}, size = size) }
+    ) {
+        Box(Modifier.size(size)) {
+            ProfileAvatar(profile, dark, Modifier.clearAndSetSemantics {}, size = size)
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** A plain gear button that opens settings (next to the bell on Today). */
+@Composable
+fun SettingsButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(TapTarget)) {
+        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+    }
 }
 
 /** One-of-many choice as large chips. */
