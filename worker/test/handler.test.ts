@@ -67,7 +67,7 @@ describe("handler", () => {
     const { factory, calls } = fakeClient(() => new Response("x"));
     const res = await handle(req("/v1/ping"), await env(), { client: factory, now: Date.now });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, model: MODEL });
+    expect(await res.json()).toEqual({ ok: true, model: MODEL, admin: false });
     expect(calls).toHaveLength(0);
   });
 

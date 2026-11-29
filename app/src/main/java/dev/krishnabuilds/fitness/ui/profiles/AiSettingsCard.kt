@@ -2,6 +2,19 @@ package dev.krishnabuilds.fitness.ui.profiles
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import dev.krishnabuilds.fitness.ai.Member
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -45,7 +58,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.ai.AiException
 import dev.krishnabuilds.fitness.ai.AiModel
+import dev.krishnabuilds.fitness.ai.InviteLink
+import dev.krishnabuilds.fitness.ai.InviteList
+import dev.krishnabuilds.fitness.ai.NewInvite
 import dev.krishnabuilds.fitness.ai.PlanClient
+import dev.krishnabuilds.fitness.ai.ProxyInviteClient
 import dev.krishnabuilds.fitness.data.prefs.AiConfig
 import dev.krishnabuilds.fitness.data.prefs.AiMode
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
@@ -56,6 +73,7 @@ import dev.krishnabuilds.fitness.ui.components.TapTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -68,7 +86,11 @@ sealed interface PingState {
 }
 
 @HiltViewModel
-class AiSettingsViewModel @Inject constructor(private val store: AiSettingsStore, private val client: PlanClient) : ViewModel() {
+class AiSettingsViewModel @Inject constructor(
+    private val store: AiSettingsStore,
+    private val client: PlanClient,
+    private val invites: ProxyInviteClient,
+) : ViewModel() {
     val config: StateFlow<AiConfig?> = store.config.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _ping = MutableStateFlow<PingState>(PingState.Idle)
@@ -121,6 +143,69 @@ class AiSettingsViewModel @Inject constructor(private val store: AiSettingsStore
         } catch (e: AiException) {
             PingState.Failed(e.message ?: "Couldn't reach Claude")
         }
+        if (_ping.value == PingState.Ok && store.config.first().mode == AiMode.PROXY) refreshInvites()
+    }
+
+    // ── Invites ──
+
+    private val _joining = MutableStateFlow(false)
+    val joining: StateFlow<Boolean> = _joining
+
+    /** Joins the proxy in [text] (an invite link, or a bare code for a known proxy). Returns an error, or null. */
+    fun join(text: String, onResult: (String?) -> Unit) = viewModelScope.launch {
+        val link = InviteLink.parse(text, store.config.first().proxyUrl.ifBlank { null })
+        if (link == null) {
+            onResult("That isn't an invite link. It looks like https://…/join/ABCD-EFGH-JKLM.")
+            return@launch
+        }
+        _joining.value = true
+        val error = try {
+            store.setProxyUrl(link.baseUrl)
+            if (!store.config.first().hasToken) store.createToken()
+            invites.redeem(link.code)
+            store.setMode(AiMode.PROXY)
+            null
+        } catch (e: AiException) {
+            e.message ?: "Couldn't join"
+        } finally {
+            _joining.value = false
+        }
+        onResult(error)
+        if (error == null) test()
+    }
+
+    /** Null until known; then whether this phone may make invites, and what's out there. */
+    private val _admin = MutableStateFlow<InviteList?>(null)
+    val admin: StateFlow<InviteList?> = _admin
+
+    private val _newInvite = MutableStateFlow<NewInvite?>(null)
+    val newInvite: StateFlow<NewInvite?> = _newInvite
+
+    private val _inviteError = MutableStateFlow<String?>(null)
+    val inviteError: StateFlow<String?> = _inviteError
+
+    fun refreshInvites() = viewModelScope.launch {
+        _admin.value = runCatching { if (invites.isAdmin()) invites.list() else null }.getOrNull()
+    }
+
+    fun createInvite(label: String) = invitesCall { _newInvite.value = invites.create(label.trim()) }
+
+    fun dismissNewInvite() {
+        _newInvite.value = null
+    }
+
+    fun cancelInvite(id: String) = invitesCall { invites.cancel(id) }
+
+    fun removeMember(id: String) = invitesCall { invites.remove(id) }
+
+    private fun invitesCall(block: suspend () -> Unit) = viewModelScope.launch {
+        _inviteError.value = try {
+            block()
+            null
+        } catch (e: AiException) {
+            e.message
+        }
+        _admin.value = runCatching { invites.list() }.getOrNull() ?: _admin.value
     }
 }
 
@@ -146,7 +231,7 @@ fun AiSettingsCard(viewModel: AiSettingsViewModel = hiltViewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiModeChooser(mode: AiMode, onChange: (AiMode) -> Unit) {
-    val modes = listOf(AiMode.OWN_KEY to "My own key", AiMode.PROXY to "A proxy")
+    val modes = listOf(AiMode.OWN_KEY to "My own key", AiMode.PROXY to "Invite / proxy")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         modes.forEachIndexed { i, (m, label) ->
             SegmentedButton(
@@ -247,11 +332,179 @@ private fun PingResult(ping: PingState) {
     }
 }
 
-/** The household Worker: its URL and this phone's token (docs/AI_SETUP.md). */
+
+/**
+ * Invite / proxy. A friend pastes the invite link they were sent; that's all. Setting a
+ * proxy up by hand (URL, token, hash) is still there, folded away (docs/AI_SETUP.md).
+ * On a phone the Worker lists as admin, "Invite friends" makes and manages invites.
+ */
 @Composable
 fun ColumnScope.ProxySetup(viewModel: AiSettingsViewModel) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     val ping by viewModel.ping.collectAsStateWithLifecycle()
+    val cfg = config ?: return
+    var byHand by rememberSaveable { mutableStateOf(false) }
+    // Find out whether this phone can invite, once it's connected.
+    LaunchedEffect(cfg.ready) { if (cfg.ready) viewModel.refreshInvites() }
+
+    if (!cfg.ready || ping is PingState.Failed) JoinWithInvite(viewModel)
+    if (cfg.ready) {
+        PingResult(ping)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = viewModel::test,
+                enabled = ping != PingState.Checking,
+                modifier = Modifier.weight(1f).heightIn(min = TapTarget),
+            ) { Text(if (ping == PingState.Checking) "Checking…" else "Test connection") }
+        }
+        InviteFriends(viewModel)
+    }
+    TextButton(onClick = { byHand = !byHand }) { Text(if (byHand) "Hide manual setup" else "Set up a proxy by hand") }
+    if (byHand) ManualProxySetup(viewModel)
+}
+
+@Composable
+private fun ColumnScope.JoinWithInvite(viewModel: AiSettingsViewModel) {
+    val context = LocalContext.current
+    val joining by viewModel.joining.collectAsStateWithLifecycle()
+    var text by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    fun join(value: String) = viewModel.join(value) { e -> error = e; if (e == null) text = "" }
+
+    Text("Join with an invite", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Got an invite link from a friend? Copy it, then tap Paste invite. They pay for the AI; nothing to set up.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Button(
+        onClick = {
+            val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+            val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            if (pasted.isBlank()) error = "Nothing copied yet. Copy the invite link, then tap again." else { text = pasted.trim(); join(pasted) }
+        },
+        enabled = !joining,
+        modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget),
+    ) {
+        Icon(Icons.Outlined.ContentPaste, null)
+        Spacer(Modifier.width(8.dp))
+        Text(if (joining) "Joining…" else "Paste invite", style = MaterialTheme.typography.titleMedium)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it; error = null },
+        label = { Text("Or type the invite link or code") },
+        singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+    )
+    if (text.isNotBlank()) {
+        OutlinedButton(onClick = { join(text) }, enabled = !joining, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) { Text("Join") }
+    }
+}
+
+/** On the owner's phone: make an invite, share it, see who joined, remove someone. */
+@Composable
+private fun ColumnScope.InviteFriends(viewModel: AiSettingsViewModel) {
+    val list by viewModel.admin.collectAsStateWithLifecycle()
+    val created by viewModel.newInvite.collectAsStateWithLifecycle()
+    val error by viewModel.inviteError.collectAsStateWithLifecycle()
+    val state = list ?: return
+    val context = LocalContext.current
+    var name by rememberSaveable { mutableStateOf("") }
+    var removing by remember { mutableStateOf<Member?>(null) }
+
+    HorizontalDivider()
+    Text("Invite friends", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Make a link for each friend. It works once, on one phone, for 7 days. Their plans then use this proxy and its limits.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.take(40) },
+        label = { Text("Their name") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+    )
+    Button(onClick = { viewModel.createInvite(name); name = "" }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+        Text("Create invite link")
+    }
+    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+
+    if (state.invites.isNotEmpty()) {
+        Text("Waiting to join", style = MaterialTheme.typography.titleSmall)
+        state.invites.forEach { i ->
+            PersonRow(i.label, "Link runs out ${shortDate(i.expiresAt)}") { TextButton(onClick = { viewModel.cancelInvite(i.id) }) { Text("Cancel") } }
+        }
+    }
+    if (state.members.isNotEmpty()) {
+        Text("Joined", style = MaterialTheme.typography.titleSmall)
+        state.members.forEach { m ->
+            PersonRow(m.label, "Since ${shortDate(m.joinedAt)}") { TextButton(onClick = { removing = m }) { Text("Remove") } }
+        }
+    }
+
+    created?.let { invite ->
+        val message = "Join me for AI meal and workout plans in the fitness app. Install the app, then open this link for the steps:\n${invite.link}"
+        AlertDialog(
+            onDismissRequest = viewModel::dismissNewInvite,
+            title = { Text("Invite ready") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Send this link with the app. It works once, for 7 days.")
+                    SelectionContainer { Text(invite.link, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message)
+                    context.startActivity(Intent.createChooser(send, "Send invite"))
+                    viewModel.dismissNewInvite()
+                }) { Text("Share") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Invite", invite.link))
+                    viewModel.dismissNewInvite()
+                }) { Text("Copy") }
+            },
+        )
+    }
+    removing?.let { m ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove ${m.label}?") },
+            text = { Text("Their phone stops getting AI plans from this proxy. Plans already on it stay. You can invite them again later.") },
+            confirmButton = { TextButton(onClick = { viewModel.removeMember(m.id); removing = null }) { Text("Remove") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Keep") } },
+        )
+    }
+}
+
+@Composable
+private fun PersonRow(name: String, detail: String, action: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = TapTarget), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        action()
+    }
+}
+
+private fun shortDate(epochSec: Long): String =
+    Instant.ofEpochSecond(epochSec).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+
+/** The manual way: the proxy's URL and this phone's token, whose hash the owner adds on GitHub. */
+@Composable
+private fun ColumnScope.ManualProxySetup(viewModel: AiSettingsViewModel) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
     val cfg = config ?: return
     val context = LocalContext.current
     var url by rememberSaveable { mutableStateOf("") }
@@ -260,7 +513,7 @@ fun ColumnScope.ProxySetup(viewModel: AiSettingsViewModel) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Text(
-        "Plans go through a proxy someone runs for you, so the API key stays off this phone. A request sends targets, diet rules and health notes, never names. Nothing is stored on the proxy.",
+        "For whoever runs the proxy. The API key stays on the proxy; this phone holds only a random token. Requests send targets, diet rules and health notes, never names.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -282,23 +535,17 @@ fun ColumnScope.ProxySetup(viewModel: AiSettingsViewModel) {
 
     val hash = cfg.tokenHash
     if (hash == null) {
-        Text("This phone has no token yet.", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Create one here. Only its hash leaves the phone: send it to whoever runs the proxy, to add to USER_TOKEN_HASHES.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = viewModel::createToken, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Create token") }
             OutlinedButton(onClick = { pasting = true }, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Enter a token") }
         }
     } else {
-        Text("Token hash (safe to share)", style = MaterialTheme.typography.titleMedium)
+        Text("Token hash (safe to share)", style = MaterialTheme.typography.titleSmall)
         SelectionContainer {
             Text(hash, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
         }
         Text(
-            "It goes in the USER_TOKEN_HASHES secret on GitHub (comma-separated if there are several phones), then the “AI proxy” workflow is re-run.",
+            "Added to USER_TOKEN_HASHES (or ADMIN_TOKEN_HASHES, to make invites) on GitHub, then the “AI proxy” workflow is re-run.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -309,14 +556,8 @@ fun ColumnScope.ProxySetup(viewModel: AiSettingsViewModel) {
                 },
                 modifier = Modifier.weight(1f).heightIn(min = TapTarget),
             ) { Text("Copy hash") }
-            Button(
-                onClick = viewModel::test,
-                enabled = cfg.ready && ping != PingState.Checking,
-                modifier = Modifier.weight(1f).heightIn(min = TapTarget),
-            ) { Text(if (ping == PingState.Checking) "Checking…" else "Test") }
+            TextButton(onClick = { confirmRemove = true }, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Remove token") }
         }
-        PingResult(ping)
-        TextButton(onClick = { confirmRemove = true }) { Text("Remove token from this phone") }
     }
 
     if (pasting) {
@@ -347,7 +588,7 @@ fun ColumnScope.ProxySetup(viewModel: AiSettingsViewModel) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text("Remove the token?") },
-            text = { Text("Plans already on this phone stay. New AI plans need a token again, and a new token's hash must be added to the proxy.") },
+            text = { Text("Plans already on this phone stay. New AI plans need a new invite or token.") },
             confirmButton = { TextButton(onClick = { viewModel.removeToken(); confirmRemove = false }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Keep") } },
         )

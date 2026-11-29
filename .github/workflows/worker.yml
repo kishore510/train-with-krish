@@ -9,6 +9,7 @@
 #   CLOUDFLARE_ACCOUNT_ID  optional; needed only if the token sees several accounts
 #   ANTHROPIC_API_KEY      pushed to the Worker as a Worker secret
 #   USER_TOKEN_HASHES      comma-separated hashes shown in the app (Settings → AI)
+#   ADMIN_TOKEN_HASHES     optional: hashes of phones that may make invite codes
 
 name: AI proxy
 
@@ -95,6 +96,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           USER_TOKEN_HASHES: ${{ secrets.USER_TOKEN_HASHES }}
+          ADMIN_TOKEN_HASHES: ${{ secrets.ADMIN_TOKEN_HASHES }}
         run: |
           set -euo pipefail
           for name in ANTHROPIC_API_KEY USER_TOKEN_HASHES; do
@@ -105,3 +107,10 @@ jobs:
               echo "::warning title=$name missing::Add the $name repository secret, then re-run this workflow."
             fi
           done
+          # Optional: phones allowed to make invite codes (docs/AI_SETUP.md, "Invite friends").
+          if [ -n "$ADMIN_TOKEN_HASHES" ]; then
+            printf '%s' "$ADMIN_TOKEN_HASHES" | npx wrangler secret put ADMIN_TOKEN_HASHES > /dev/null
+            echo "Updated ADMIN_TOKEN_HASHES"
+          else
+            echo "No ADMIN_TOKEN_HASHES: invite codes are off until it's added."
+          fi

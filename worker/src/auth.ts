@@ -22,12 +22,26 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Returns the caller's token hash, or null when the header is missing or unknown. */
-export async function authorize(header: string | null, hashesCsv: string | undefined): Promise<string | null> {
-  const match = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(header ?? "");
-  if (!match?.[1]) return null;
-  const hash = await sha256Hex(match[1]);
+/** The token from a `Bearer` header, or null when it's missing or malformed. */
+export function tokenFrom(header: string | null): string | null {
+  return /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(header ?? "")?.[1] ?? null;
+}
+
+/**
+ * Returns the caller's token hash, or null when the header is missing or unknown.
+ * A token is known when its hash is in the secret list or, for phones that joined
+ * with an invite, when [isMember] finds it.
+ */
+export async function authorize(
+  header: string | null,
+  hashesCsv: string | undefined,
+  isMember: (hash: string) => Promise<boolean> = async () => false,
+): Promise<string | null> {
+  const token = tokenFrom(header);
+  if (!token) return null;
+  const hash = await sha256Hex(token);
   let found = false;
   for (const known of parseHashes(hashesCsv)) found = timingSafeEqual(hash, known) || found;
-  return found ? hash : null;
+  if (found) return hash;
+  return (await isMember(hash)) ? hash : null;
 }

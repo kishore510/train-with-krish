@@ -665,11 +665,30 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      things are, with an offer to set up reminders. "Skip tour" is always there. Phones that
      already had a profile never see it; Settings has "Replay the welcome tour".
 
+11. **Invite codes for the proxy, and a visible way into Settings** *(done; no schema change)*.
+   - **Why:** for friends whose AI the owner pays for, adding a phone meant a hash, a
+     GitHub secret and a workflow run. Now the owner makes a link in the app and sends it.
+   - **Worker** (`worker/src/invites.ts`): `invite:<sha256(code)>` (7-day TTL) and
+     `member:<sha256(token)>` in the rate-limit KV, details in metadata; codes are never
+     stored. Codes are 12 characters with no 0/O/1/I (60 bits), shown as `ABCD-EFGH-JKLM`.
+     `POST /v1/redeem` (the phone's token as Bearer, `{code}`) uses the invite up and adds
+     the phone; 10 tries an hour per address. A token is accepted if its hash is in
+     `USER_TOKEN_HASHES` or is a member. Phones in the optional `ADMIN_TOKEN_HASHES`
+     secret get `admin: true` from `/v1/ping` and `/v1/admin/invites` (list, create),
+     `DELETE /v1/admin/invites/{id}` and `DELETE /v1/admin/members/{id}`.
+     `GET /join/{code}` is a small page with the steps and a copy button; it never says
+     whether a code is live.
+   - **App:** Settings → AI → "Invite / proxy" leads with **Paste invite** (reads the
+     clipboard; a whole chat message is fine), which makes a token if needed, saves the
+     proxy URL and redeems. Manual URL/token setup is folded under "Set up a proxy by
+     hand". On an admin phone, **Invite friends**: name → link → Share/Copy; lists who
+     hasn't joined yet (Cancel) and who has (Remove). The tour's AI step offers "Use an
+     invite".
+   - **Settings, easier to find:** a gear button beside the bell on Today, and a small gear
+     badge on the avatar on Meals, Workout and Journal.
+
 ## 9. Backlog
 
-- **Invite codes for the proxy.** For friends whose AI the owner pays for: the owner makes
-  one-time codes; the Worker swaps a code for the phone's token hash in KV. No more
-  editing secrets or re-running the workflow, and each phone can still be revoked.
 - **More built-in dishes.** Grow `dishes.json` (and cuisines beyond Indian and
   Continental) so built-in weeks repeat less.
 

@@ -76,6 +76,7 @@ import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.ScalePill
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
+import dev.krishnabuilds.fitness.ui.components.SettingsButton
 import dev.krishnabuilds.fitness.ui.components.ProgressRing
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
@@ -206,7 +207,12 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
         item {
             // With one profile there is nobody to switch to, so the avatar goes straight to settings.
             val single = s.profiles.size <= 1
-            Header(s, updates.size, single, onTap = { if (single) actions.openProfiles() else showSwitcher = true }, onUpdates = { showUpdates = true })
+            Header(
+                s, updates.size, single,
+                onTap = { if (single) actions.openProfiles() else showSwitcher = true },
+                onUpdates = { showUpdates = true },
+                onSettings = actions.openProfiles,
+            )
         }
         item { NutritionRings(s.targets, s.eaten) }
         if (s.profile.needsCaution) item { CautionNote() }
@@ -249,7 +255,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
 }
 
 @Composable
-private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit) {
+private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit, onSettings: () -> Unit) {
     Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Avatar + name + chevron is the profile switcher: one tap to change person.
@@ -266,6 +272,8 @@ private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onT
             Spacer(Modifier.weight(1f))
             if (s.streakDays > 0) StreakChip(s.streakDays)
             UpdatesBell(updateCount, onUpdates)
+            // Settings in plain sight, not only behind the avatar.
+            SettingsButton(onSettings)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
