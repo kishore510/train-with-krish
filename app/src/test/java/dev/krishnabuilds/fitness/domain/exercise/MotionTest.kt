@@ -58,7 +58,8 @@ class MotionTest {
             assertThat(pts.maxOf { it.x }).isAtMost(Figure.SIZE + 1f)
             assertThat(s.head.y - Figure.HEAD_R).isAtLeast(-12f)
             when (m.anchor) {
-                Anchor.GROUND -> assertThat(maxOf(pts.maxOf { it.y }, s.head.y + Figure.HEAD_R)).isWithin(0.01f).of(Figure.FLOOR)
+                // The head shrinks with a figure that's scaled to fit.
+                Anchor.GROUND -> assertThat(maxOf(pts.maxOf { it.y }, s.head.y + Figure.HEAD_R * Figure.scale(m))).isWithin(0.01f).of(Figure.FLOOR)
                 Anchor.HANDS -> {
                     assertThat(minOf(s.nearHand.y, s.farHand.y)).isWithin(0.01f).of(Figure.BAR)
                     assertThat(pts.maxOf { it.y }).isAtMost(Figure.SIZE)

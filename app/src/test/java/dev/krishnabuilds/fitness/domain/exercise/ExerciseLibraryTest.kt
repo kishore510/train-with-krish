@@ -57,7 +57,9 @@ class ExerciseLibraryTest {
         val file = listOf("src/main/assets/${ExerciseLibrary.ASSET}", "app/src/main/assets/${ExerciseLibrary.ASSET}").map(::File).first { it.exists() }
         val raw = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()) as kotlinx.serialization.json.JsonArray
         raw.forEach { assertThat((it as kotlinx.serialization.json.JsonObject).keys).contains("motion") }
-        assertThat(library.all.map { it.motion }.toSet()).containsExactlyElementsIn(Motion.entries)
+        // Some figures are only for yoga poses (domain/yoga), not the workout library.
+        val used = library.all.map { it.motion }.toSet() + dev.krishnabuilds.fitness.domain.yoga.Yoga.POSES.map { it.motion }
+        assertThat(used).containsExactlyElementsIn(Motion.entries)
     }
 
     @Test fun `equipment and limitations filter the list`() {
