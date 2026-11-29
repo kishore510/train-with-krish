@@ -38,6 +38,7 @@ import dev.krishnabuilds.fitness.ReminderLink
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
+import dev.krishnabuilds.fitness.ui.body.BodyScreen
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCaptureScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCompareScreen
@@ -167,9 +168,11 @@ fun AppNavHost(
                     onTakePhotos = { navController.navigate(PhotoCaptureRoute) },
                     onCompare = { navController.navigate(PhotoCompareRoute) },
                     onOpenCheckIn = { navController.navigate(CheckInRoute) },
+                    onOpenBody = { navController.navigate(BodyRoute) },
                 )
             }
             composable<CheckInRoute> { CheckInScreen(onBack = { navController.popBackStack() }) }
+            composable<BodyRoute> { BodyScreen(onBack = { navController.popBackStack() }) }
             composable<ProgressPhotosRoute> {
                 ProgressPhotosScreen(
                     onBack = { navController.popBackStack() },

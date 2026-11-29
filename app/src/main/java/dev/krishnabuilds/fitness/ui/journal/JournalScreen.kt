@@ -90,6 +90,7 @@ data class JournalActions(
     val takePhotos: () -> Unit = {},
     val compare: () -> Unit = {},
     val openCheckIn: () -> Unit = {},
+    val openBody: () -> Unit = {},
 )
 
 @Composable
@@ -98,6 +99,7 @@ fun JournalScreen(
     onTakePhotos: () -> Unit,
     onCompare: () -> Unit,
     onOpenCheckIn: () -> Unit,
+    onOpenBody: () -> Unit,
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,6 +117,7 @@ fun JournalScreen(
                 takePhotos = onTakePhotos,
                 compare = onCompare,
                 openCheckIn = onOpenCheckIn,
+                openBody = onOpenBody,
             ),
         )
     }
@@ -170,6 +173,7 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
         item { StreakCard(s) }
         item { ChoiceChips(ChartRange.entries, s.range, { it.label }, actions.setRange) }
         item { WeightCard(s, actions) }
+        s.body?.let { b -> item { BodyCard(b, actions) } }
         item { FeelCard(s) }
         item { PhotosCard(s, actions) }
         item { Text("Recent entries", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
@@ -280,6 +284,39 @@ private fun LegendKey(color: Color, dot: Boolean, label: String) {
         ) {}
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// ── Body ────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun BodyCard(b: BodyBanner, actions: JournalActions) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Body & health", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "BMI ${"%.1f".format(b.bmi)}" + (b.waistToHeight?.let { " · waist ÷ height ${"%.2f".format(it)}" } ?: ""),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                val due = b.daysUntilDue
+                Text(
+                    listOfNotNull(
+                        b.bmiLabel,
+                        when {
+                            due == null -> "add your measurements"
+                            due <= 0 -> "measurements due"
+                            else -> null
+                        },
+                        if (b.insightCount > 0) "${b.insightCount} ${if (b.insightCount == 1) "suggestion" else "suggestions"}" else null,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(onClick = actions.openBody, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+        }
     }
 }
 

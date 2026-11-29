@@ -114,6 +114,7 @@ Later phases:
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (v5): profileId, type WATER/MEAL/WORKOUT/JOURNAL (unique together), enabled, atMinute, untilMinute, everyMinutes, leadMinutes, days (bit set, Monday = bit 0). Quiet hours live in DataStore
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
+- **body_measurements** (v8): id, profileId, day (unique with profileId), loggedAt, and optional waistCm, hipCm, chestCm, neckCm, armLeftCm, armRightCm, thighLeftCm, thighRightCm, calfCm, bodyFatPct. `profiles.ethnicity` (v8) is an optional enum name.
 - **progress_photos** (v6): id, profileId, day, pose FRONT/SIDE/BACK, fileName (in app-private `files/progress`), takenAt, weightKg?. Never uploaded, and excluded from backup.
 
 The exercise library is bundled as `assets/exercises.json`, read-only and loaded at
@@ -455,36 +456,42 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    `domain/workout/Announcer.kt`.
 8. **Health picture** *(proposed; nothing built yet)*. Four parts, in this order, because
    each one uses the one before it.
-   **8a. Body measurements, ethnicity and health insights** (Room v8).
-   - `body_measurements`: id, profileId, day, and each one optional: waist, hips,
-     chest, neck, upper arm (L/R), thigh (L/R), calf, body-fat % (from a scale or by
-     hand). Logged every 14 days alongside the progress photos, with a short guide to
-     each spot (waist halfway between the lowest rib and the top of the hip bone, as
-     WHO does it; same time of day, tape snug but not pressing in). Charts reuse
-     `TrendChart`.
-   - Optional fields on `profiles`: `ethnicity` (ONS-style groups plus "prefer not to
-     say"), and `menstrualTracking` (on/off, female profiles only).
-   - `domain/health/HealthInsights.kt`, pure Kotlin, each rule with its source shown in
-     the app:
-     - BMI bands that depend on ethnicity: for South Asian, Chinese, other Asian,
-       Middle Eastern, Black African and African-Caribbean backgrounds, overweight
-       starts at 23 and obesity at 27.5 instead of 25 and 30 (NICE 2022, WHO Asian
-       bands). With no ethnicity given, the standard bands are used and the alternative
-       is mentioned.
-     - Waist-to-height ratio: below 0.5 is healthy, 0.5–0.6 increased risk, 0.6 and
-       over high (NICE). This works for everyone, whatever their ethnicity.
-     - Waist-to-hip ratio (WHO: ≥ 0.90 men, ≥ 0.85 women) and waist alone (≥ 90 cm
-       for South Asian men, ≥ 94 cm for other men, ≥ 80 cm for women; IDF).
-     - Body-fat estimate (US Navy formula from neck, waist and, for women, hips),
-       labelled as an estimate.
-     - Lifestyle notes by age, sex and ethnicity, each one short and linked to a guide:
-       vitamin D all year for darker skin (NHS); type 2 diabetes risk starts earlier
-       for South Asian, Black African and African-Caribbean people (from 25, against
-       40 for others), so suggest a check; B12 and iron on vegetarian diets; strength
-       work and protein from 40 onwards (muscle loss); bones and calcium for women in
-       later life; caveats for muscular builds, where BMI says too much.
-     - These are never shown as diagnoses ("worth a check with your GP", never "you
-       have"), and they never change plan targets on their own.
+   **8a. Body measurements, ethnicity and health insights** *(done; Room v8)*.
+   - `profiles.ethnicity` (optional, nullable; null shows as "Prefer not to say"), picked in
+     the profile editor from plain labels: Asian – Indian / Pakistani / Bangladeshi /
+     Sri Lankan / Chinese / other, Black – African / Caribbean, Middle Eastern, White,
+     Hispanic / Latino, Mixed, Other. Nothing is prefixed with a nationality. Each group
+     carries four flags (`domain/profile/ProfileEnums.kt`): lower BMI bands, the Asian
+     men's waist cut-off, earlier type 2 diabetes risk, and darker skin (vitamin D).
+   - `body_measurements`: one row per profile and day (unique index; saving again that day
+     replaces it, and an emptied entry deletes it): waist, hips, chest, neck, upper arm
+     L/R, thigh L/R, calf (cm) and body fat % from a scale. Each value is optional and
+     range-checked so inches or typos are caught. The editor shows the last value as a
+     placeholder and has "How to measure" notes for every spot (waist halfway between
+     the lowest rib and the top of the hip bone, as WHO does it).
+   - **Body screen** (Journal → Body & health → Open): tiles for BMI, waist ÷ height,
+     waist ÷ hips and body fat (logged, or the US Navy estimate from neck, waist and, for
+     women, hips), coloured by level and always labelled in words; the healthy weight range
+     for the person's height under the bands that apply, and "keep your waist under
+     half your height"; insight cards, ordered GP check → suggestion → good to know, each
+     with its source; a trend chart per measure with change since the first reading; and
+     the logged days, tap to edit. Due every 14 days, like photos. Tape readings older than
+     90 days don't feed the ratios.
+   - `domain/health/BodyMetrics.kt` and `HealthInsights.kt`, pure Kotlin:
+     - BMI: for the flagged groups, overweight from 23 and obesity from 27.5 instead of 25
+       and 30 (NICE 2022, WHO Asian bands). So the same BMI of 24 is "healthy" for White and
+       "overweight" for Asian Indian. Bands use the value as shown (one decimal). With no
+       ethnicity, the standard bands are used and the note explains the lower ones.
+     - Waist-to-height (NICE): under 0.5 healthy, 0.5–0.59 increased, 0.6+ high.
+       Waist alone (IDF): men 90 cm (Asian) or 94 cm (others, high from 102), women 80 cm
+       (high from 88). Waist-to-hip (WHO): 0.90 men, 0.85 women.
+     - Notes: type 2 diabetes check (from 25 for South Asian and Black backgrounds, 40
+       otherwise, only with a raised BMI or waist); vitamin D all year for darker skin,
+       winter otherwise; B12 for vegans and vegetarians; iron for women up to 50 on
+       plant-based diets; strength training twice a week; muscle from 40, bones for women
+       from 50, balance from 65; underweight (stronger with a fat-loss goal) and obesity
+       point to a GP.
+     - Never worded as a diagnosis, and nothing changes plan targets.
    **8b. Sunday review** (builds on the phase 6 check-in).
    - A new reminder type `WEEKLY_REVIEW` (Sunday 19:00 by default, using the existing
      reminder chain): when it fires, the check-in for Mon–Sun is computed on the phone,

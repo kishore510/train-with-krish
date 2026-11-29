@@ -60,6 +60,7 @@ import dev.krishnabuilds.fitness.domain.diet.SelectableExclusions
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.BodyArea
 import dev.krishnabuilds.fitness.domain.profile.Equipment
+import dev.krishnabuilds.fitness.domain.profile.Ethnicity
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.ui.components.ChoiceChips
@@ -184,6 +185,8 @@ private fun AboutYou(vm: ProfileEditViewModel) {
         }
         FieldLabel("Sex", hint = "Used for calorie estimates")
         ChoiceChips(Sex.entries, d.sex, { it.label }, { s -> vm.update { it.copy(sex = s) } })
+        FieldLabel("Ethnicity (optional)", hint = "For some backgrounds, health risks start at a lower BMI and waist size, so this picks the right cut-offs. Stays on this phone.")
+        ChoiceChips(listOf<Ethnicity?>(null) + Ethnicity.entries, d.ethnicity, { it?.label ?: "Prefer not to say" }, { e -> vm.update { it.copy(ethnicity = e) } })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumberField(n.birthYear, { v -> vm.updateNumbers { it.copy(birthYear = v) } }, "Birth year", vm.errors["birthYear"], Modifier.weight(1f), decimal = false)
             NumberField(n.heightCm, { v -> vm.updateNumbers { it.copy(heightCm = v) } }, "Height cm", vm.errors["heightCm"], Modifier.weight(1f))

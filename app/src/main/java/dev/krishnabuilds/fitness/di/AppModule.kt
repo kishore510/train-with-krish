@@ -20,6 +20,7 @@ import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.ai.WorkoutPlanGenerator
 import dev.krishnabuilds.fitness.data.db.AppDatabase
+import dev.krishnabuilds.fitness.data.db.BodyMeasurementDao
 import dev.krishnabuilds.fitness.data.db.CheckInDao
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
@@ -57,6 +58,7 @@ object AppModule {
     @Provides fun reminderDao(db: AppDatabase): ReminderDao = db.reminderDao()
     @Provides fun progressPhotoDao(db: AppDatabase): ProgressPhotoDao = db.progressPhotoDao()
     @Provides fun checkInDao(db: AppDatabase): CheckInDao = db.checkInDao()
+    @Provides fun bodyMeasurementDao(db: AppDatabase): BodyMeasurementDao = db.bodyMeasurementDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)

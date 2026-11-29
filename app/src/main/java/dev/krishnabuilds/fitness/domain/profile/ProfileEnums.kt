@@ -44,3 +44,34 @@ enum class BodyArea(val label: String) {
     KNEE("Knee"),
     ANKLE("Ankle"),
 }
+
+/**
+ * Family background, optional. It matters because the same BMI or waist carries more
+ * health risk for some groups, so the body insights use lower cut-offs for them
+ * (see [dev.krishnabuilds.fitness.domain.health.HealthInsights]). Stored by name.
+ */
+enum class Ethnicity(
+    val label: String,
+    /** NICE: overweight from BMI 23 and obesity from 27.5, instead of 25 and 30. */
+    val lowerBmiBands: Boolean,
+    /** IDF: men's waist risk starts at 90 cm instead of 94 cm. */
+    val asianWaist: Boolean,
+    /** Diabetes UK: type 2 risk starts from age 25, not 40. */
+    val earlierDiabetesRisk: Boolean,
+    /** NHS: darker skin makes less vitamin D from sunlight, so take it all year. */
+    val darkerSkin: Boolean,
+) {
+    ASIAN_INDIAN("Asian – Indian", true, true, true, true),
+    ASIAN_PAKISTANI("Asian – Pakistani", true, true, true, true),
+    ASIAN_BANGLADESHI("Asian – Bangladeshi", true, true, true, true),
+    ASIAN_SRI_LANKAN("Asian – Sri Lankan", true, true, true, true),
+    ASIAN_CHINESE("Asian – Chinese", true, true, false, false),
+    ASIAN_OTHER("Asian – other", true, true, false, false),
+    BLACK_AFRICAN("Black – African", true, false, true, true),
+    BLACK_CARIBBEAN("Black – Caribbean", true, false, true, true),
+    MIDDLE_EASTERN("Middle Eastern", true, false, false, false),
+    WHITE("White", false, false, false, false),
+    HISPANIC("Hispanic / Latino", false, false, false, false),
+    MIXED("Mixed", false, false, false, false),
+    OTHER("Other", false, false, false, false),
+}
