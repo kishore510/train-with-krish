@@ -64,11 +64,12 @@ data class CheckInActions(
     val keep: () -> Unit = {},
     val dismissError: () -> Unit = {},
     val focus: (FocusAction) -> Unit = {},
+    val openGuide: (String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CheckInScreen(onBack: () -> Unit, onFocus: (FocusAction) -> Unit = {}, viewModel: CheckInViewModel = hiltViewModel()) {
+fun CheckInScreen(onBack: () -> Unit, onFocus: (FocusAction) -> Unit = {}, onOpenGuide: (String) -> Unit = {}, viewModel: CheckInViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -89,6 +90,7 @@ fun CheckInScreen(onBack: () -> Unit, onFocus: (FocusAction) -> Unit = {}, viewM
                     keep = { viewModel.decide(apply = false) },
                     dismissError = viewModel::dismissError,
                     focus = onFocus,
+                    openGuide = onOpenGuide,
                 ),
             )
         }
@@ -227,8 +229,11 @@ private fun FocusCard(items: List<Focus>, actions: CheckInActions) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}. ${item.title}", style = MaterialTheme.typography.titleMedium)
                     Text(item.text, style = MaterialTheme.typography.bodyLarge)
-                    item.action?.let { a ->
-                        OutlinedButton(onClick = { actions.focus(a) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(a.label) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        item.action?.let { a ->
+                            OutlinedButton(onClick = { actions.focus(a) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(a.label) }
+                        }
+                        item.guideId?.let { g -> TextButton(onClick = { actions.openGuide(g) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Read why") } }
                     }
                 }
             }

@@ -30,6 +30,9 @@ import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.krishnabuilds.fitness.domain.updates.UpdateItem
+import dev.krishnabuilds.fitness.domain.guides.Guide
+import dev.krishnabuilds.fitness.ui.guides.GuideForYouCard
+import dev.krishnabuilds.fitness.ui.guides.GuideForYouViewModel
 import dev.krishnabuilds.fitness.domain.updates.UpdateTarget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -94,9 +97,12 @@ fun TodayScreen(
     onOpenMeal: (Long) -> Unit = {},
     onStartSession: (Long) -> Unit = {},
     onOpenUpdate: (UpdateTarget) -> Unit = {},
+    onOpenGuide: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     updatesViewModel: UpdatesViewModel = hiltViewModel(),
+    guideViewModel: GuideForYouViewModel = hiltViewModel(),
 ) {
+    val guide by guideViewModel.guide.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates by updatesViewModel.items.collectAsStateWithLifecycle()
     LifecycleResumeEffect(updatesViewModel) {
@@ -141,8 +147,11 @@ fun TodayScreen(
                     startSession = onStartSession,
                     openUpdate = { onOpenUpdate(it.target) },
                     dismissUpdate = updatesViewModel::dismiss,
+                    openGuide = { onOpenGuide(it.id) },
+                    skipGuide = guideViewModel::skip,
                 ),
                 updates = updates,
+                guide = guide,
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -179,11 +188,13 @@ class TodayActions(
     val startSession: (Long) -> Unit = {},
     val openUpdate: (UpdateItem) -> Unit = {},
     val dismissUpdate: (UpdateItem) -> Unit = {},
+    val openGuide: (Guide) -> Unit = {},
+    val skipGuide: (Guide) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates: List<UpdateItem> = emptyList()) {
+internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates: List<UpdateItem> = emptyList(), guide: Guide? = null) {
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
     var showUpdates by rememberSaveable { mutableStateOf(false) }
 
@@ -209,6 +220,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
         item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession, s.roughDay) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
+        guide?.let { g -> item(key = "guide-${g.id}") { GuideForYouCard(g, onRead = { actions.openGuide(g) }, onSkip = { actions.skipGuide(g) }) } }
     }
 
     if (showUpdates) {

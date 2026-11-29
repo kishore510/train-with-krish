@@ -73,7 +73,18 @@ enum class FocusAction(val label: String) {
     JOURNAL("Log weight"),
 }
 
-data class Focus(val area: SuggestionArea, val title: String, val text: String, val action: FocusAction?)
+data class Focus(val area: SuggestionArea, val title: String, val text: String, val action: FocusAction?) {
+    /** The health guide that goes deeper, if there is one. */
+    val guideId: String? get() = when {
+        title.startsWith("More protein") -> "protein-vegetarian"
+        area == SuggestionArea.SLEEP -> "sleep"
+        title.startsWith("Weigh in") -> "scales"
+        title.startsWith("Take your measurements") -> "measure"
+        area == SuggestionArea.TRAINING -> "progressive-overload"
+        title.startsWith("Keep it going") || title.startsWith("Stick closer") -> "habits"
+        else -> null
+    }
+}
 
 /**
  * Next week's focus: at most three changes, picked by rules from the week's facts,

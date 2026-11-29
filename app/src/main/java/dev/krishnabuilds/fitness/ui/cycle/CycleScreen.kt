@@ -65,6 +65,7 @@ import dev.krishnabuilds.fitness.ui.components.FieldLabel
 import dev.krishnabuilds.fitness.ui.components.MultiChips
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
+import dev.krishnabuilds.fitness.ui.guides.GuideLinks
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -77,12 +78,13 @@ data class CycleActions(
     val back: () -> Unit = {},
     val shiftMonth: (Long) -> Unit = {},
     val set: (LocalDate, Flow, Set<Symptom>) -> Unit = { _, _, _ -> },
+    val openGuide: (String) -> Unit = {},
 )
 
 @Composable
-fun CycleScreen(onBack: () -> Unit, viewModel: CycleViewModel = hiltViewModel()) {
+fun CycleScreen(onBack: () -> Unit, onOpenGuide: (String) -> Unit = {}, viewModel: CycleViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CycleContent(state, CycleActions(back = onBack, shiftMonth = viewModel::shiftMonth, set = viewModel::set))
+    CycleContent(state, CycleActions(back = onBack, shiftMonth = viewModel::shiftMonth, set = viewModel::set, openGuide = onOpenGuide))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,7 +115,7 @@ fun CycleContent(state: CycleUiState, actions: CycleActions) {
             ) {
                 item { Summary(state, onLogToday = { editing = state.today.toEpochDay() }, actions) }
                 item { Calendar(state, actions, onDay = { editing = it.toEpochDay() }) }
-                items(state.notes, key = { it.id }) { NoteCard(it) }
+                items(state.notes, key = { it.id }) { NoteCard(it, actions.openGuide) }
                 if (state.status.cycleLengths.isNotEmpty()) item { History(state) }
                 item {
                     Text(
@@ -292,7 +294,7 @@ private fun DayCell(s: CycleUiState.Ready, d: LocalDate, onDay: (LocalDate) -> U
 }
 
 @Composable
-private fun NoteCard(n: CycleNote) {
+private fun NoteCard(n: CycleNote, openGuide: (String) -> Unit) {
     val tint = if (n.check) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -302,6 +304,7 @@ private fun NoteCard(n: CycleNote) {
         }
         Text(n.title, style = MaterialTheme.typography.titleMedium)
         Text(n.body, style = MaterialTheme.typography.bodyMedium)
+        GuideLinks.forCycleNote[n.id]?.let { g -> androidx.compose.material3.TextButton(onClick = { openGuide(g) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Read the guide") } }
     }
 }
 

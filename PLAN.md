@@ -566,13 +566,33 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      water, Claude's prompt only says the weight "may be temporarily high from water", and
      a test checks the prompt mentions no period or cycle. Logs are in the database, so
      they're in the backup, and they're deleted with the profile.
-   **8d. Health guides** (offline, bundled).
-   - Short articles in `assets/guides/*.md` (3–5 minutes each, with sources) in these
-     groups: Nutrition (protein on a vegetarian diet, iron, B12, vitamin D, reading
-     labels), Training (progressive overload, RPE, warm-ups, soreness, deloads),
-     Recovery (sleep, stress), Body (how to measure yourself, BMI and its limits, waist
-     size), Women's health (cycle and training, iron, menopause and strength), Habits.
-   - They are written and reviewed before release, never generated in the app. There
-     is no sixth tab: a "Guide for you" card on Today, chosen from the person's own data
-     (average sleep under 6.5 h → the sleep guide; protein short → protein guide), plus
-     links from insights and the Sunday review, and a library in Profiles → Guides.
+   **8d. Health guides** *(done)*.
+   - **Content:** 20 short articles in `assets/guides/*.md`, each 1–2 minutes with its sources
+     (NHS, NICE, WHO, IDF, Diabetes UK, BDA, the UK CMO activity guidelines, ACSM, the Royal
+     Osteoporosis Society and a few named studies):
+     - Nutrition: protein on a vegetarian diet, iron, B12, vitamin D, food labels.
+     - Training: progressive overload, RPE, warm-ups, soreness, deloads.
+     - Recovery: sleep, stress.
+     - Body: measuring yourself, BMI and ethnicity, waist, why the scales jump, type 2
+       diabetes risk.
+     - Women's health: cycle and training, menopause and strength.
+     - Habits.
+     They're written and reviewed with the code, never generated in the app, so they work
+     offline. Every article ends with "not medical advice".
+   - **Format:** a front-matter block (id, title, category, summary, sources separated by
+     " | ") and a small Markdown subset (`## ` headings, paragraphs, `- ` bullets and
+     `**bold**`), read by `domain/guides/GuideParser`. Reading time is words ÷ 200.
+     `GuidesTest` parses every file. It checks that each id matches its file name, each
+     guide has sources and headings, no Markdown is left over, and every guide the app
+     links to exists.
+   - **Library:** Profiles → Health guides, grouped by category, with read ones ticked.
+   - **Guide for you:** a card at the bottom of Today. `GuideRecommender` ranks guides from
+     the person's own data: body insights (a diabetes check → diabetes risk; waist → waist;
+     iron, vitamin D, B12, BMI, bones), sleep averaging under 6.5 h over the last two weeks,
+     protein short in the last review, never measured, cycle tracking, new to training
+     (first 3 weeks), a plant-based diet. Some general guides come after those. Today shows
+     the first unread one. Opening it or "Not now" marks it read for that profile
+     (DataStore), so the next one shows.
+   - **Links:**
+     - Body insights and cycle notes have "Read the guide".
+     - In the weekly review, each "Next week's focus" item links to its guide with "Read why".

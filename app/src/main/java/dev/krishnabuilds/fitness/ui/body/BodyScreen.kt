@@ -51,6 +51,8 @@ import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.journal.TrendChart
+import dev.krishnabuilds.fitness.ui.guides.GuideLinks
+import androidx.compose.material3.TextButton
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import dev.krishnabuilds.fitness.ui.journal.axisNumber
 import java.time.Instant
@@ -64,11 +66,12 @@ data class BodyActions(
     val select: (Measure) -> Unit = {},
     val log: () -> Unit = {},
     val edit: (BodyMeasurement) -> Unit = {},
+    val openGuide: (String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyScreen(onBack: () -> Unit, viewModel: BodyViewModel = hiltViewModel()) {
+fun BodyScreen(onBack: () -> Unit, onOpenGuide: (String) -> Unit = {}, viewModel: BodyViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<BodyMeasurement?>(null) }
     val s = state
@@ -83,6 +86,7 @@ fun BodyScreen(onBack: () -> Unit, viewModel: BodyViewModel = hiltViewModel()) {
                 }
             },
             edit = { editing = it },
+            openGuide = onOpenGuide,
         ),
     )
     val e = editing
@@ -126,7 +130,7 @@ private fun Ready(s: BodyUiState.Ready, actions: BodyActions, padding: PaddingVa
         item { Summary(s) }
         item { LogRow(s, actions) }
         item { Text("For you", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
-        items(s.report.insights, key = { it.id }) { InsightCard(it) }
+        items(s.report.insights, key = { it.id }) { InsightCard(it, actions.openGuide) }
         if (s.series.isNotEmpty()) item { Trends(s, actions) }
         if (s.entries.isNotEmpty()) {
             item { Text("Logged", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
@@ -258,7 +262,7 @@ private fun LogRow(s: BodyUiState.Ready, actions: BodyActions) {
 }
 
 @Composable
-private fun InsightCard(i: Insight) {
+private fun InsightCard(i: Insight, openGuide: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val (icon, tag, tint) = when (i.kind) {
         InsightKind.CHECK -> Triple(Icons.Outlined.LocalHospital, "Worth a check with your GP", cs.error)
@@ -274,6 +278,7 @@ private fun InsightCard(i: Insight) {
         Text(i.title, style = MaterialTheme.typography.titleMedium)
         Text(i.body, style = MaterialTheme.typography.bodyMedium)
         Text("Source: ${i.source}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        GuideLinks.forInsight[i.id]?.let { g -> TextButton(onClick = { openGuide(g) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Read the guide") } }
     }
 }
 

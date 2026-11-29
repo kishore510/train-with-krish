@@ -29,6 +29,8 @@ data class Settings(
     val voiceCoach: Boolean = false,
     /** Updates dismissed from the bell on Today, as "<profileId>|<key>". */
     val dismissedUpdates: Set<String> = emptySet(),
+    /** Guides opened (or put aside from Today), as "<profileId>|<guideId>". */
+    val readGuides: Set<String> = emptySet(),
 )
 
 @Singleton
@@ -41,6 +43,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             fullScreen = p[FULL_SCREEN] ?: true,
             voiceCoach = p[VOICE_COACH] ?: false,
             dismissedUpdates = p[DISMISSED_UPDATES] ?: emptySet(),
+            readGuides = p[READ_GUIDES] ?: emptySet(),
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -79,6 +82,10 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         }
     }
 
+    suspend fun markGuideRead(profileId: Long, guideId: String) {
+        store.edit { it[READ_GUIDES] = (it[READ_GUIDES] ?: emptySet()) + "$profileId|$guideId" }
+    }
+
     suspend fun setQuietHours(q: QuietHours) {
         store.edit {
             it[QUIET_ON] = q.enabled
@@ -96,5 +103,6 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val QUIET_START = intPreferencesKey("quiet_hours_start")
         val QUIET_END = intPreferencesKey("quiet_hours_end")
         val DISMISSED_UPDATES = stringSetPreferencesKey("dismissed_updates")
+        val READ_GUIDES = stringSetPreferencesKey("read_guides")
     }
 }
