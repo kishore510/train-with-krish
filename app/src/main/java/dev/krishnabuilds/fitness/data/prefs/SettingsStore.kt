@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.krishnabuilds.fitness.domain.reminders.QuietHours
 import dev.krishnabuilds.fitness.domain.reminders.minuteOfDay
 import dev.krishnabuilds.fitness.domain.reminders.minuteToTime
@@ -26,6 +27,10 @@ data class Settings(
     val quietHours: QuietHours = QuietHours(),
     /** The workout player reads moves, rests and countdowns out loud. */
     val voiceCoach: Boolean = false,
+    /** Updates dismissed from the bell on Today, as "<profileId>|<key>". */
+    val dismissedUpdates: Set<String> = emptySet(),
+    /** Guides opened (or put aside from Today), as "<profileId>|<guideId>". */
+    val readGuides: Set<String> = emptySet(),
 )
 
 @Singleton
@@ -37,6 +42,8 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             fullScreen = p[FULL_SCREEN] ?: true,
             voiceCoach = p[VOICE_COACH] ?: false,
+            dismissedUpdates = p[DISMISSED_UPDATES] ?: emptySet(),
+            readGuides = p[READ_GUIDES] ?: emptySet(),
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -63,6 +70,22 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         store.edit { it[VOICE_COACH] = enabled }
     }
 
+    /**
+     * Hides one update for one profile. Keys of that profile that are no longer live are
+     * dropped at the same time, so the set never grows past what's on screen.
+     */
+    suspend fun dismissUpdate(profileId: Long, key: String, liveKeys: Set<String>) {
+        val prefix = "$profileId|"
+        store.edit { p ->
+            val kept = (p[DISMISSED_UPDATES] ?: emptySet()).filter { !it.startsWith(prefix) || it.removePrefix(prefix) in liveKeys }
+            p[DISMISSED_UPDATES] = (kept + (prefix + key)).toSet()
+        }
+    }
+
+    suspend fun markGuideRead(profileId: Long, guideId: String) {
+        store.edit { it[READ_GUIDES] = (it[READ_GUIDES] ?: emptySet()) + "$profileId|$guideId" }
+    }
+
     suspend fun setQuietHours(q: QuietHours) {
         store.edit {
             it[QUIET_ON] = q.enabled
@@ -79,5 +102,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val QUIET_ON = booleanPreferencesKey("quiet_hours_on")
         val QUIET_START = intPreferencesKey("quiet_hours_start")
         val QUIET_END = intPreferencesKey("quiet_hours_end")
+        val DISMISSED_UPDATES = stringSetPreferencesKey("dismissed_updates")
+        val READ_GUIDES = stringSetPreferencesKey("read_guides")
     }
 }

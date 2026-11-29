@@ -21,3 +21,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object PhotoCaptureRoute
 @Serializable data object PhotoCompareRoute
 @Serializable data object CheckInRoute
+@Serializable data object BodyRoute
+@Serializable data object CycleRoute
+@Serializable data object GuidesRoute
+@Serializable data class GuideRoute(val id: String)

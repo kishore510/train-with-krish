@@ -11,6 +11,8 @@ import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
+import dev.krishnabuilds.fitness.data.repo.CycleRepository
+import dev.krishnabuilds.fitness.domain.cycle.Cycles
 import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUp
@@ -55,6 +57,8 @@ sealed interface TodayUiState {
         val hasPlanToday: Boolean = false,
         /** Today's training session; null on a rest day or with no workout plan. */
         val workout: WorkoutSessionEntity? = null,
+        /** Cycle tracking logged a rough day today (strong cramps, or several symptoms). */
+        val roughDay: Boolean = false,
     ) : TodayUiState
 }
 
@@ -73,6 +77,7 @@ class TodayViewModel @Inject constructor(
     private val meals: MealRepository,
     private val nutritionist: NutritionistPlanRepository,
     private val workouts: WorkoutRepository,
+    private val cycle: CycleRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -97,8 +102,12 @@ class TodayViewModel @Inject constructor(
             journal.entriesFor(profile.id, day),
             journal.streak(profile.id, day),
             nowFlow,
-            combine(meals.mealsOn(profile.id, day), nutritionist.template(profile.id), workouts.sessionOn(profile.id, day)) { m, t, w -> Triple(m, t, w) },
-        ) { waterMl, entries, streak, now, (todayMeals, template, workout) ->
+            combine(
+                meals.mealsOn(profile.id, day), nutritionist.template(profile.id), workouts.sessionOn(profile.id, day),
+                if (profile.tracksCycle) cycle.day(profile.id, day) else flowOf(null),
+            ) { m, t, w, c -> Triple(m, t, w) to Cycles.roughDay(c?.toDay()) },
+        ) { waterMl, entries, streak, now, (mtw, rough) ->
+            val (todayMeals, template, workout) = mtw
             val base = profile.targets(day)
             val targets = template?.takeIf { it.active }?.applyGoals(base) ?: base
             val planned = todayMeals.map { it.toPlanned() }
@@ -114,6 +123,7 @@ class TodayViewModel @Inject constructor(
                 eaten = Eaten.of(todayMeals.filter { it.eaten }),
                 hasPlanToday = todayMeals.isNotEmpty(),
                 workout = workout,
+                roughDay = rough,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState.Loading)

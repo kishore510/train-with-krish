@@ -25,6 +25,14 @@ import dev.krishnabuilds.fitness.ui.theme.FitnessTheme
 import dev.krishnabuilds.fitness.ui.today.TodayActions
 import dev.krishnabuilds.fitness.ui.today.TodayContent
 import dev.krishnabuilds.fitness.ui.today.TodayUiState
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.updates.UpdateInput
+import dev.krishnabuilds.fitness.domain.updates.UpdateItem
+import dev.krishnabuilds.fitness.domain.updates.UpdateTarget
+import dev.krishnabuilds.fitness.domain.updates.Updates
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,5 +93,36 @@ class TodayRenderTest {
         render("today_dark_meal", dark = true, accent = 2, next = NextUp.Meal(MealSlot.LUNCH, LocalTime.of(13, 0), meal))
         compose.onNodeWithText(name).assertIsDisplayed()
         compose.onNodeWithText("Eaten").assertIsDisplayed()
+    }
+
+    /** The bell shows a count; tapping it lists what's waiting, and the buttons work. */
+    @Test fun today_updates_sheet() {
+        var opened: UpdateItem? = null
+        var dismissed: UpdateItem? = null
+        val items = Updates.of(
+            UpdateInput(
+                today = LocalDate.of(2026, 11, 29), pendingReviewWeek = LocalDate.of(2026, 11, 23), lastMeasured = null,
+                measurementsDueInDays = null, lastPhotos = LocalDate.of(2026, 11, 10), photosDueInDays = -5, gpCheckIds = emptyList(), notificationsBlocked = false,
+            ),
+            emptySet(),
+        )
+        compose.setContent {
+            FitnessTheme(darkTheme = false, accentIndex = 0) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    TodayContent(state(profile), TodayActions(openUpdate = { opened = it }, dismissUpdate = { dismissed = it }), updates = items)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Updates: 3 waiting").performClick()
+        compose.onNodeWithText("Your weekly review is ready").assertIsDisplayed()
+        compose.onNodeWithText("Add your measurements").assertIsDisplayed()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        if (System.getProperty("screenshots") == "true") {
+            File(File("build/screenshots").apply { mkdirs() }, "today_updates.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        compose.onAllNodesWithText("Not now")[1].performClick()
+        assertThat(dismissed?.key).isEqualTo("measure:first")
+        compose.onNodeWithText("Open review").performClick()
+        assertThat(opened?.target).isEqualTo(UpdateTarget.CHECK_IN)
     }
 }

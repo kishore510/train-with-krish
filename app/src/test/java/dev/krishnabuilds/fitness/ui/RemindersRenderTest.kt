@@ -59,6 +59,7 @@ class RemindersRenderTest {
             ReminderRow(ReminderConfig.default(ReminderType.MEAL).copy(enabled = true), now.withHour(12).withMinute(50)),
             ReminderRow(ReminderConfig.default(ReminderType.WORKOUT).copy(enabled = true), now.plusDays(2).withHour(18).withMinute(0)),
             ReminderRow(ReminderConfig.default(ReminderType.JOURNAL), null),
+            ReminderRow(ReminderConfig.default(ReminderType.WEEKLY_REVIEW), now.plusDays(6).withHour(19).withMinute(0)),
         ),
         quiet = QuietHours(),
         mealTimes = listOf(

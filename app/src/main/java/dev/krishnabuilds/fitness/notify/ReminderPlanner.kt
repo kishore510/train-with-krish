@@ -61,6 +61,7 @@ class ReminderPlanner @Inject constructor(
     private val journal: JournalDao,
     private val settings: SettingsStore,
     private val clock: Clock,
+    private val weekly: WeeklyReviewSource = WeeklyReviewSource { _, _ -> null },
 ) {
     suspend fun quietHours(): QuietHours = settings.settings.first().quietHours
 
@@ -85,7 +86,7 @@ class ReminderPlanner @Inject constructor(
                 val slots = ReminderTimes.waterSlots(cfg)
                 ReminderTimes.next(after, cfg, quiet) { slots }
             }
-            ReminderType.JOURNAL -> ReminderTimes.next(after, cfg, quiet) { listOf(cfg.at) }
+            ReminderType.JOURNAL, ReminderType.WEEKLY_REVIEW -> ReminderTimes.next(after, cfg, quiet) { listOf(cfg.at) }
             ReminderType.WORKOUT -> {
                 // Only days with a session still to do; rest days stay quiet.
                 val open = workouts.range(profile.id, from, to).filter { !it.done }.map { it.day }.toSet()
@@ -156,6 +157,10 @@ class ReminderPlanner @Inject constructor(
                 val logged = journal.observeDay(profileId, today).first().isNotEmpty()
                 if (SkipRules.journal(logged) != null) return null
                 DueReminder(profileId, type, title = "${who}How was today?", body = "Tap a mood below, or open the app to add sleep, energy and a note.")
+            }
+            ReminderType.WEEKLY_REVIEW -> {
+                val body = weekly.summary(profile, today) ?: return null
+                DueReminder(profileId, type, title = "${who}Your week in review", body = body)
             }
         }
     }

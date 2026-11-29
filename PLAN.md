@@ -114,6 +114,8 @@ Later phases:
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (v5): profileId, type WATER/MEAL/WORKOUT/JOURNAL (unique together), enabled, atMinute, untilMinute, everyMinutes, leadMinutes, days (bit set, Monday = bit 0). Quiet hours live in DataStore
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
+- **cycle_logs** (v9): id, profileId, day (unique with profileId), flow, symptoms (JSON set), loggedAt. `profiles.cycleTracking` (v9), default off.
+- **body_measurements** (v8): id, profileId, day (unique with profileId), loggedAt, and optional waistCm, hipCm, chestCm, neckCm, armLeftCm, armRightCm, thighLeftCm, thighRightCm, calfCm, bodyFatPct. `profiles.ethnicity` (v8) is an optional enum name.
 - **progress_photos** (v6): id, profileId, day, pose FRONT/SIDE/BACK, fileName (in app-private `files/progress`), takenAt, weightKg?. Never uploaded, and excluded from backup.
 
 The exercise library is bundled as `assets/exercises.json`, read-only and loaded at
@@ -453,3 +455,148 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    is, rests and what's next, and countdowns (halfway, 10 seconds, 3-2-1), using the
    phone's own text-to-speech; music is ducked while it speaks. The words come from
    `domain/workout/Announcer.kt`.
+8. **Health picture** *(proposed; nothing built yet)*. Four parts, in this order, because
+   each one uses the one before it.
+   **8a. Body measurements, ethnicity and health insights** *(done; Room v8)*.
+   - `profiles.ethnicity` (optional, nullable; null shows as "Prefer not to say"), picked in
+     the profile editor from plain labels: Asian – Indian / Pakistani / Bangladeshi /
+     Sri Lankan / Chinese / other, Black – African / Caribbean, Middle Eastern, White,
+     Hispanic / Latino, Mixed, Other. Nothing is prefixed with a nationality. Each group
+     carries four flags (`domain/profile/ProfileEnums.kt`): lower BMI bands, the Asian
+     men's waist cut-off, earlier type 2 diabetes risk, and darker skin (vitamin D).
+   - `body_measurements`: one row per profile and day (unique index; saving again that day
+     replaces it, and an emptied entry deletes it): waist, hips, chest, neck, upper arm
+     L/R, thigh L/R, calf (cm) and body fat % from a scale. Each value is optional and
+     range-checked so inches or typos are caught. The editor shows the last value as a
+     placeholder and has "How to measure" notes for every spot (waist halfway between
+     the lowest rib and the top of the hip bone, as WHO does it).
+   - **Body screen** (Journal → Body & health → Open): tiles for BMI, waist ÷ height,
+     waist ÷ hips and body fat (logged, or the US Navy estimate from neck, waist and, for
+     women, hips), coloured by level and always labelled in words; the healthy weight range
+     for the person's height under the bands that apply, and "keep your waist under
+     half your height"; insight cards, ordered GP check → suggestion → good to know, each
+     with its source; a trend chart per measure with change since the first reading; and
+     the logged days, tap to edit. Due every 14 days, like photos. Tape readings older than
+     90 days don't feed the ratios.
+   - `domain/health/BodyMetrics.kt` and `HealthInsights.kt`, pure Kotlin:
+     - BMI: for the flagged groups, overweight from 23 and obesity from 27.5 instead of 25
+       and 30 (NICE 2022, WHO Asian bands). So the same BMI of 24 is "healthy" for White and
+       "overweight" for Asian Indian. Bands use the value as shown (one decimal). With no
+       ethnicity, the standard bands are used and the note explains the lower ones.
+     - Waist-to-height (NICE): under 0.5 healthy, 0.5–0.59 increased, 0.6+ high.
+       Waist alone (IDF): men 90 cm (Asian) or 94 cm (others, high from 102), women 80 cm
+       (high from 88). Waist-to-hip (WHO): 0.90 men, 0.85 women.
+     - Notes: type 2 diabetes check (from 25 for South Asian and Black backgrounds, 40
+       otherwise, only with a raised BMI or waist); vitamin D all year for darker skin,
+       winter otherwise; B12 for vegans and vegetarians; iron for women up to 50 on
+       plant-based diets; strength training twice a week; muscle from 40, bones for women
+       from 50, balance from 65; underweight (stronger with a fat-loss goal) and obesity
+       point to a GP.
+     - Never worded as a diagnosis, and nothing changes plan targets.
+   **8b. Sunday review and the updates bell** *(done)*.
+   - **Which week:** on a Sunday the check-in reviews the week ending that day; Monday to
+     Saturday it reviews last Monday–Sunday. So Sunday evening and the Monday after show the
+     same week (`CheckInRepository.reviewedWeek`).
+   - **Notification:** a new reminder type, `WEEKLY_REVIEW`, the only one on by default:
+     Sundays at 19:00, with time and days changeable in Profiles → Reminders. It skips a
+     profile created after that week and a week already reviewed. The text is the week in
+     one line ("3/4 workouts · protein 3/7 days · +0.02 kg a week · waist −1.4 cm · 2
+     personal bests"), behind `WeeklyReviewSource`. Tapping it opens the review. The
+     notification ids moved to 8 per profile, so five types never collide.
+   - **More analysis** in `CheckInFacts` (new fields with defaults, so older stored
+     check-ins still read): protein days (eaten protein ≥ 90 % of target, on days with a
+     plan up to today); main-block sets and kg lifted, against the week before; personal
+     bests (heavier than any earlier set of that move within a year; a first try doesn't
+     count); waist change (newest reading within 10 days of the week's end, against one 10–35
+     days before it). The Claude prompt gets the same facts.
+   - **Recomposition:** on fat loss, a cut for flat or rising weight is held when the waist
+     is down by 1 cm or more over that span. It reads "Working: your waist is shrinking".
+     It never blocks a raise for losing too fast, and other goals are unchanged.
+   - **Next week's focus** (`WeekFocus`): at most three, weakest first, picked by rules.
+     Missed workouts → "Short on time?" (Open workouts); protein under target on more than
+     30 % of days (Open meals); calories off on more than 30 % of days; fewer than 3
+     weigh-ins (Log weight); sleep under 7 h; water on target on under half the days
+     (Reminders, if water reminders are off); measurements due (Measure). A good week gets
+     one "Keep it going" that names what went well. Claude's suggestions show separately as
+     "Coach's notes", only when asked for.
+   - **Updates bell** on Today (`domain/updates/Updates.kt`): a badge with the count, and a
+     sheet listing what's waiting. Items: the weekly review, notifications blocked while a
+     reminder is on, health notes worth a GP check, measurements due (or never taken),
+     progress photos due. Each has a button and "Not now". Nothing is stored: each item exists
+     only while its condition holds, so doing the thing clears it. "Not now" stores that
+     occurrence's key (e.g. `review:2026-11-23`) in DataStore, per profile, pruned to keys
+     still live. So next week's review shows again. Future features add an item here
+     rather than a new table.
+   **8c. Cycle tracking** *(done; Room v9)*.
+   - **Opt-in:** a "Track my cycle" switch in the profile editor (Injuries & health), shown
+     only for female profiles (`profiles.cycleTracking`; `Profile.tracksCycle` also requires
+     FEMALE, so changing sex hides it without deleting logs).
+   - **Data:** `cycle_logs`, one row per profile and day: flow (none, spotting, light,
+     medium, heavy) and symptoms (cramps, bloating, headache, cravings, low mood, tender
+     breasts, poor sleep, low energy, back pain). A day with nothing logged is deleted.
+   - **Maths** (`domain/cycle/Cycle.kt`):
+     - A period is a run of light-or-heavier days; a gap of one day still joins them, and
+       spotting never starts one.
+     - The cycle length is the average of the last 6 start-to-start gaps between 15 and
+       60 days (longer usually means a missed log). It is 28 until two cycles exist.
+     - Phases are estimates: period; after your period; mid-cycle (counted 14 days back
+       from the next start); second half; and "before your period", the last 5 days.
+       No fertile window is shown.
+     - Late counts days past the predicted start.
+   - **Cycle screen** (Journal → Cycle): the cycle day and phase with a one-line note, the
+     next period and its average, "Period started today", "Log today" and "Add a past
+     period", and a month calendar. "Add a past period" takes a start date (any past day,
+     from a date picker) and a length of 1–10 days, defaulting to the average. It fills
+     those days with medium flow, stops at today, and keeps symptoms and heavier flow
+     already logged. So the last couple of periods can go in on day one and predictions
+     work straight away. On the calendar, period days are filled, predicted days are rings and
+     symptom days have a dot; tap a day to edit it. Below are notes and recent cycles
+     (lengths outside 21–35 days in red).
+   - **Notes:**
+     - GP checks: recent cycles under 21 or over 35 days, and periods over 7 days or with
+       3+ heavy days.
+     - Good to know: 7+ days late (stress, illness, travel or training; see a GP or
+       pharmacist if unusual); iron foods during a period; "go easier" on a rough day
+       (heavy flow with cramps, or 3+ symptoms); "the scales may jump" before a period.
+   - **Weekly review:** a week ending in the 5 days before a period or its first 2 days sets
+     `waterRetentionLikely`. A cut for fat loss or maintenance is then held for a week
+     ("Holding steady: likely water, not fat"). A raise for losing too fast, and muscle-gain
+     cuts, are never held.
+   - **Today:** on a rough day, the workout card suggests going easier and links to the
+     Workout tab's "Easier today".
+   - **Bell:** "Period expected around …" from 2 days before the predicted start, and cycle
+     notes worth a GP check.
+   - **Privacy:** cycle data is never sent to Claude. When the review holds a cut for
+     water, Claude's prompt only says the weight "may be temporarily high from water", and
+     a test checks the prompt mentions no period or cycle. Logs are in the database, so
+     they're in the backup, and they're deleted with the profile.
+   **8d. Health guides** *(done)*.
+   - **Content:** 20 short articles in `assets/guides/*.md`, each 1–2 minutes with its sources
+     (NHS, NICE, WHO, IDF, Diabetes UK, BDA, the UK CMO activity guidelines, ACSM, the Royal
+     Osteoporosis Society and a few named studies):
+     - Nutrition: protein on a vegetarian diet, iron, B12, vitamin D, food labels.
+     - Training: progressive overload, RPE, warm-ups, soreness, deloads.
+     - Recovery: sleep, stress.
+     - Body: measuring yourself, BMI and ethnicity, waist, why the scales jump, type 2
+       diabetes risk.
+     - Women's health: cycle and training, menopause and strength.
+     - Habits.
+     They're written and reviewed with the code, never generated in the app, so they work
+     offline. Every article ends with "not medical advice".
+   - **Format:** a front-matter block (id, title, category, summary, sources separated by
+     " | ") and a small Markdown subset (`## ` headings, paragraphs, `- ` bullets and
+     `**bold**`), read by `domain/guides/GuideParser`. Reading time is words ÷ 200.
+     `GuidesTest` parses every file. It checks that each id matches its file name, each
+     guide has sources and headings, no Markdown is left over, and every guide the app
+     links to exists.
+   - **Library:** Profiles → Health guides, grouped by category, with read ones ticked.
+   - **Guide for you:** a card at the bottom of Today. `GuideRecommender` ranks guides from
+     the person's own data: body insights (a diabetes check → diabetes risk; waist → waist;
+     iron, vitamin D, B12, BMI, bones), sleep averaging under 6.5 h over the last two weeks,
+     protein short in the last review, never measured, cycle tracking, new to training
+     (first 3 weeks), a plant-based diet. Some general guides come after those. Today shows
+     the first unread one. Opening it or "Not now" marks it read for that profile
+     (DataStore), so the next one shows.
+   - **Links:**
+     - Body insights and cycle notes have "Read the guide".
+     - In the weekly review, each "Next week's focus" item links to its guide with "Read why".

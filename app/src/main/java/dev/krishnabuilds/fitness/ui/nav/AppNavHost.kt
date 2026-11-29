@@ -38,6 +38,12 @@ import dev.krishnabuilds.fitness.ReminderLink
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
+import dev.krishnabuilds.fitness.ui.body.BodyScreen
+import dev.krishnabuilds.fitness.ui.cycle.CycleScreen
+import dev.krishnabuilds.fitness.ui.guides.GuideScreen
+import dev.krishnabuilds.fitness.ui.guides.GuidesScreen
+import dev.krishnabuilds.fitness.domain.checkin.FocusAction
+import dev.krishnabuilds.fitness.domain.updates.UpdateTarget
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCaptureScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCompareScreen
@@ -87,6 +93,7 @@ fun AppNavHost(
     val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
     val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
     val openSession = { id: Long -> navController.navigate(WorkoutSessionRoute(id)) }
+    val openGuide = { id: String -> navController.navigate(GuideRoute(id)) }
 
     // A tapped reminder: go to its tab, then to the meal or session when there is one.
     LaunchedEffect(link) {
@@ -96,6 +103,7 @@ fun AppNavHost(
             ReminderType.MEAL -> if (l.mealId != null) { goTopLevel(TodayRoute); openMeal(l.mealId) } else goTopLevel(MealsRoute)
             ReminderType.WORKOUT -> if (l.sessionId != null) { goTopLevel(WorkoutRoute); openSession(l.sessionId) } else goTopLevel(WorkoutRoute)
             ReminderType.JOURNAL -> goTopLevel(JournalRoute)
+            ReminderType.WEEKLY_REVIEW -> { goTopLevel(JournalRoute); navController.navigate(CheckInRoute) }
         }
         onLinkHandled()
     }
@@ -146,6 +154,16 @@ fun AppNavHost(
                     onOpenMeals = { goTopLevel(MealsRoute) },
                     onOpenMeal = openMeal,
                     onStartSession = openSession,
+                    onOpenGuide = openGuide,
+                    onOpenUpdate = { target ->
+                        when (target) {
+                            UpdateTarget.CHECK_IN -> navController.navigate(CheckInRoute)
+                            UpdateTarget.BODY -> navController.navigate(BodyRoute)
+                            UpdateTarget.PHOTOS -> navController.navigate(PhotoCaptureRoute)
+                            UpdateTarget.REMINDERS -> navController.navigate(RemindersRoute)
+                            UpdateTarget.CYCLE -> navController.navigate(CycleRoute)
+                        }
+                    },
                 )
             }
             composable<MealsRoute> {
@@ -167,9 +185,29 @@ fun AppNavHost(
                     onTakePhotos = { navController.navigate(PhotoCaptureRoute) },
                     onCompare = { navController.navigate(PhotoCompareRoute) },
                     onOpenCheckIn = { navController.navigate(CheckInRoute) },
+                    onOpenBody = { navController.navigate(BodyRoute) },
+                    onOpenCycle = { navController.navigate(CycleRoute) },
                 )
             }
-            composable<CheckInRoute> { CheckInScreen(onBack = { navController.popBackStack() }) }
+            composable<CheckInRoute> {
+                CheckInScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenGuide = openGuide,
+                    onFocus = { action ->
+                        when (action) {
+                            FocusAction.MEALS -> goTopLevel(MealsRoute)
+                            FocusAction.WORKOUT -> goTopLevel(WorkoutRoute)
+                            FocusAction.REMINDERS -> navController.navigate(RemindersRoute)
+                            FocusAction.BODY -> navController.navigate(BodyRoute)
+                            FocusAction.JOURNAL -> goTopLevel(JournalRoute)
+                        }
+                    },
+                )
+            }
+            composable<BodyRoute> { BodyScreen(onBack = { navController.popBackStack() }, onOpenGuide = openGuide) }
+            composable<CycleRoute> { CycleScreen(onBack = { navController.popBackStack() }, onOpenGuide = openGuide) }
+            composable<GuidesRoute> { GuidesScreen(onBack = { navController.popBackStack() }, onOpen = openGuide) }
+            composable<GuideRoute> { GuideScreen(onBack = { navController.popBackStack() }) }
             composable<ProgressPhotosRoute> {
                 ProgressPhotosScreen(
                     onBack = { navController.popBackStack() },
@@ -180,7 +218,7 @@ fun AppNavHost(
             composable<PhotoCaptureRoute> { PhotoCaptureScreen(onDone = { navController.popBackStack() }) }
             composable<PhotoCompareRoute> { PhotoCompareScreen(onBack = { navController.popBackStack() }) }
             composable<ProfilesRoute> {
-                ProfilesScreen(onEdit = editProfile, onOpenReminders = { navController.navigate(RemindersRoute) })
+                ProfilesScreen(onEdit = editProfile, onOpenReminders = { navController.navigate(RemindersRoute) }, onOpenGuides = { navController.navigate(GuidesRoute) })
             }
             composable<RemindersRoute> {
                 RemindersScreen(onBack = { navController.popBackStack() }, onOpenBatteryGuide = { navController.navigate(BatteryGuideRoute) })

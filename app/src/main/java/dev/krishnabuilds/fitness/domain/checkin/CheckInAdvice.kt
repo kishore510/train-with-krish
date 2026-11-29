@@ -73,8 +73,18 @@ object FallbackAdvice {
                 "There are only ${f.weighIns} weigh-ins in the last two weeks, so the trend can't tell yet whether your target is right. Weigh in three or four mornings a week, after the toilet and before breakfast."
             Decision.LOW_ADHERENCE -> "Keep your target; focus on the plan" to
                 "$rate You followed about ${f.adherencePct ?: 0} % of the plan last week. Changing the numbers won't help until the plan is followed on most days, so your target stays at ${fmt(f.kcalBefore)} kcal."
-            Decision.ON_TRACK -> "On track: keep going" to
-                "$rate That's the pace your goal (${goalName(f.goal)}) calls for, so your target stays at ${fmt(f.kcalBefore)} kcal."
+            Decision.ON_TRACK -> if (f.waterHold) {
+                "Holding steady: likely water, not fat" to
+                    "$rate This week ended just before or at the start of your period, when the scales often read 0.5–2 kg high from water. " +
+                    "So there's no cut: your target stays at ${fmt(f.kcalBefore)} kcal, and next week's trend will show the real picture."
+            } else if (f.recomposition) {
+                "Working: your waist is shrinking" to
+                    "$rate The scales look flat, but your waist is down ${"%.1f".format(Locale.ROOT, -(f.waistChangeCm ?: 0.0))} cm in ${f.waistChangeDays} days. " +
+                    "That's fat going while muscle stays or grows, so there's no cut: your target stays at ${fmt(f.kcalBefore)} kcal."
+            } else {
+                "On track: keep going" to
+                    "$rate That's the pace your goal (${goalName(f.goal)}) calls for, so your target stays at ${fmt(f.kcalBefore)} kcal."
+            }
             Decision.CUT -> "Eat $change kcal less a day" to when {
                 f.goal == Goal.BUILD_MUSCLE -> "$rate That's faster than muscle can be built, so some of it is likely fat. New target: $target."
                 f.goal == Goal.LOSE_FAT -> "$rate You've followed the plan, but weight has been flat for two weeks, so a small cut should restart progress. New target: $target."

@@ -198,6 +198,54 @@ class MigrationTest {
         }
     }
 
+    @Test fun `7 to 8 keeps profiles with no ethnicity and adds body measurements`() = runTest {
+        createAt(7) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt, kcalAdjustment) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0, -100)",
+            )
+        }
+        val db = openCurrent()
+        try {
+            val p = db.profileDao().get(1)!!
+            assertThat(p.ethnicity).isNull()
+            assertThat(p.kcalAdjustment).isEqualTo(-100)
+            val day = LocalDate.of(2026, 11, 29)
+            db.bodyMeasurementDao().upsert(BodyMeasurement(profileId = 1, day = day, loggedAt = Instant.EPOCH, waistCm = 74.0))
+            assertThat(db.bodyMeasurementDao().onDay(1, day)!!.waistCm).isEqualTo(74.0)
+            db.profileDao().upsert(p.copy(ethnicity = dev.krishnabuilds.fitness.domain.profile.Ethnicity.ASIAN_INDIAN))
+            assertThat(db.profileDao().get(1)!!.ethnicity).isEqualTo(dev.krishnabuilds.fitness.domain.profile.Ethnicity.ASIAN_INDIAN)
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun `8 to 9 keeps profiles untracked and adds cycle logs`() = runTest {
+        createAt(8) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt, kcalAdjustment, ethnicity) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0, 0, 'ASIAN_INDIAN')",
+            )
+            execSQL("INSERT INTO body_measurements (profileId, day, loggedAt, waistCm) VALUES (1, 20000, 0, 72.0)")
+        }
+        val db = openCurrent()
+        try {
+            val p = db.profileDao().get(1)!!
+            assertThat(p.cycleTracking).isFalse()
+            assertThat(p.ethnicity).isEqualTo(dev.krishnabuilds.fitness.domain.profile.Ethnicity.ASIAN_INDIAN)
+            assertThat(db.bodyMeasurementDao().onDay(1, LocalDate.ofEpochDay(20000))!!.waistCm).isEqualTo(72.0)
+            val day = LocalDate.of(2026, 11, 29)
+            db.cycleDao().upsert(CycleLog(profileId = 1, day = day, flow = dev.krishnabuilds.fitness.domain.cycle.Flow.HEAVY, symptoms = setOf(dev.krishnabuilds.fitness.domain.cycle.Symptom.CRAMPS), loggedAt = Instant.EPOCH))
+            assertThat(db.cycleDao().onDay(1, day)!!.symptoms).containsExactly(dev.krishnabuilds.fitness.domain.cycle.Symptom.CRAMPS)
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun `every version step has a migration and an exported schema`() {
         val covered = AppDatabase.MIGRATIONS.map { it.startVersion to it.endVersion }
         assertThat(covered).containsExactlyElementsIn((1 until AppDatabase.VERSION).map { it to it + 1 })

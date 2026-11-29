@@ -14,6 +14,7 @@ import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.BodyArea
 import dev.krishnabuilds.fitness.domain.profile.Equipment
+import dev.krishnabuilds.fitness.domain.profile.Ethnicity
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import java.time.Instant
@@ -45,8 +46,15 @@ data class Profile(
     val createdAt: Instant,
     /** The weekly check-ins' running change to the calorie target, in kcal a day. */
     @ColumnInfo(defaultValue = "0") val kcalAdjustment: Int = 0,
+    /** Optional family background; null is "prefer not to say". Used for BMI and waist cut-offs. */
+    val ethnicity: Ethnicity? = null,
+    /** Cycle tracking, opt-in and only offered for female profiles. */
+    @ColumnInfo(defaultValue = "0") val cycleTracking: Boolean = false,
 ) {
     fun age(today: LocalDate): Int = today.year - birthYear
+
+    /** Tracking is on and still applies (switching sex to male hides it without deleting logs). */
+    val tracksCycle: Boolean get() = cycleTracking && sex == Sex.FEMALE
 
     val needsCaution: Boolean get() = limitations.isNotEmpty() || healthNotes.isNotBlank()
 

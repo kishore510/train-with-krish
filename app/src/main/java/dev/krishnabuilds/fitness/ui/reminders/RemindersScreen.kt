@@ -176,6 +176,7 @@ fun RemindersContent(state: RemindersUiState.Ready, actions: RemindersActions) {
         item { MealCard(state, actions.save) }
         item { FixedTimeCard(state.row(ReminderType.WORKOUT), "Workout", "On training days only, at:", state.quiet, state.now, actions.save) }
         item { FixedTimeCard(state.row(ReminderType.JOURNAL), "Journal", "Each evening, with one-tap mood buttons, at:", state.quiet, state.now, actions.save) }
+        item { FixedTimeCard(state.row(ReminderType.WEEKLY_REVIEW), "Weekly review", "How the week went and next week's focus, at:", state.quiet, state.now, actions.save) }
         item { QuietCard(state.quiet, actions.setQuiet) }
         item {
             OutlinedButton(onClick = actions.openBatteryGuide, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {

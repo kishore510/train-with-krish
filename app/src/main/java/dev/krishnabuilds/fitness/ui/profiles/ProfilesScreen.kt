@@ -73,7 +73,7 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
+fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, onOpenGuides: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -120,6 +120,16 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, vie
                         Icon(Icons.Outlined.NotificationsActive, null)
                         Text("  Set up reminders")
                     }
+                }
+            }
+            item {
+                SectionCard(title = "Health guides") {
+                    Text(
+                        "Short reads on protein, iron, sleep, strength, your waist and more, with sources. They work offline.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onOpenGuides, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) { Text("Browse guides") }
                 }
             }
             item { AiSettingsCard() }

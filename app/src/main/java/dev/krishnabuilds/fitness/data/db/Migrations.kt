@@ -68,4 +68,22 @@ object Migrations {
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_check_ins_profileId_weekStart` ON `check_ins` (`profileId`, `weekStart`)")
         }
     }
+
+    /** Body measurements (one row per profile and day) and the profile's optional ethnicity. */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `profiles` ADD COLUMN `ethnicity` TEXT")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `body_measurements` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL, `waistCm` REAL, `hipCm` REAL, `chestCm` REAL, `neckCm` REAL, `armLeftCm` REAL, `armRightCm` REAL, `thighLeftCm` REAL, `thighRightCm` REAL, `calfCm` REAL, `bodyFatPct` REAL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_body_measurements_profileId_day` ON `body_measurements` (`profileId`, `day`)")
+        }
+    }
+
+    /** Cycle tracking: one row per profile and day, and the profile's opt-in. */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `profiles` ADD COLUMN `cycleTracking` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `cycle_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `day` INTEGER NOT NULL, `flow` TEXT NOT NULL, `symptoms` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_cycle_logs_profileId_day` ON `cycle_logs` (`profileId`, `day`)")
+        }
+    }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -60,6 +61,7 @@ import dev.krishnabuilds.fitness.domain.diet.SelectableExclusions
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.BodyArea
 import dev.krishnabuilds.fitness.domain.profile.Equipment
+import dev.krishnabuilds.fitness.domain.profile.Ethnicity
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.ui.components.ChoiceChips
@@ -184,6 +186,8 @@ private fun AboutYou(vm: ProfileEditViewModel) {
         }
         FieldLabel("Sex", hint = "Used for calorie estimates")
         ChoiceChips(Sex.entries, d.sex, { it.label }, { s -> vm.update { it.copy(sex = s) } })
+        FieldLabel("Ethnicity (optional)", hint = "For some backgrounds, health risks start at a lower BMI and waist size, so this picks the right cut-offs. Stays on this phone.")
+        ChoiceChips(listOf<Ethnicity?>(null) + Ethnicity.entries, d.ethnicity, { it?.label ?: "Prefer not to say" }, { e -> vm.update { it.copy(ethnicity = e) } })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumberField(n.birthYear, { v -> vm.updateNumbers { it.copy(birthYear = v) } }, "Birth year", vm.errors["birthYear"], Modifier.weight(1f), decimal = false)
             NumberField(n.heightCm, { v -> vm.updateNumbers { it.copy(heightCm = v) } }, "Height cm", vm.errors["heightCm"], Modifier.weight(1f))
@@ -327,6 +331,20 @@ private fun HealthSection(vm: ProfileEditViewModel) {
             minLines = 2,
         )
         if (d.needsCaution) CautionNote()
+        if (d.sex == Sex.FEMALE) {
+            Row(Modifier.fillMaxWidth().heightIn(min = TapTarget), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Track my cycle", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Log periods and symptoms in Journal. The weekly review won't cut calories for water before a period. Stays on this phone; never sent to Claude.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = d.cycleTracking, onCheckedChange = { on -> vm.update { it.copy(cycleTracking = on) } })
+            }
+        }
     }
 }
 

@@ -12,6 +12,8 @@ enum class ReminderType(val label: String) {
     MEAL("Meals"),
     WORKOUT("Workout"),
     JOURNAL("Journal"),
+    /** Sunday evening: the week's review is ready. The only one on by default. */
+    WEEKLY_REVIEW("Weekly review"),
 }
 
 /** Days a reminder runs on, as a bit set: bit 0 is Monday … bit 6 is Sunday. */
@@ -55,6 +57,9 @@ data class ReminderConfig(
             ReminderType.MEAL -> ReminderConfig(type, false, atMinute = 0, untilMinute = 0, everyMinutes = 0, leadMinutes = 10)
             ReminderType.WORKOUT -> ReminderConfig(type, false, atMinute = 18 * 60, untilMinute = 0, everyMinutes = 0, leadMinutes = 0)
             ReminderType.JOURNAL -> ReminderConfig(type, false, atMinute = 21 * 60, untilMinute = 0, everyMinutes = 0, leadMinutes = 0)
+            ReminderType.WEEKLY_REVIEW -> ReminderConfig(
+                type, true, atMinute = 19 * 60, untilMinute = 0, everyMinutes = 0, leadMinutes = 0, days = WeekDays.bit(DayOfWeek.SUNDAY),
+            )
         }
 
         val WATER_INTERVALS = listOf(60, 90, 120, 180)
@@ -122,4 +127,11 @@ object SkipRules {
     }
 
     fun journal(loggedToday: Boolean): String? = if (loggedToday) "already logged" else null
+
+    /** No review before a profile has a full week behind it, and none once it's been done. */
+    fun weeklyReview(profileHasWeek: Boolean, alreadyDecided: Boolean): String? = when {
+        !profileHasWeek -> "profile too new"
+        alreadyDecided -> "already reviewed"
+        else -> null
+    }
 }
