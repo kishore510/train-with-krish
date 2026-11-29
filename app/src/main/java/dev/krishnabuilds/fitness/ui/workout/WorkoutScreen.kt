@@ -75,6 +75,7 @@ import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
+import dev.krishnabuilds.fitness.ui.yoga.YogaEntryCard
 import dev.krishnabuilds.fitness.work.PlanJob
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -94,12 +95,16 @@ class WorkoutActions(
     val backToPlan: (WorkoutSessionEntity) -> Unit = {},
     val reopen: (WorkoutSessionEntity) -> Unit = {},
     val openSettings: () -> Unit = {},
+    val openYoga: () -> Unit = {},
+    val breathe: () -> Unit = {},
 )
 
 @Composable
 fun WorkoutScreen(
     onStartSession: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenYoga: () -> Unit = {},
+    onBreathe: () -> Unit = {},
     viewModel: WorkoutViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -148,6 +153,8 @@ fun WorkoutScreen(
                     backToPlan = viewModel::backToPlan,
                     reopen = viewModel::reopen,
                     openSettings = onOpenSettings,
+                    openYoga = onOpenYoga,
+                    breathe = onBreathe,
                 ),
             )
         }
@@ -167,6 +174,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
     ) {
         item { Header(s.profile, actions.openSettings) }
         if (s.profile.needsCaution) item { CautionCard() }
+        item { YogaEntryCard(actions.openYoga, actions.breathe) }
         if (!s.aiReady && !s.hasPlan) item { SetupCard(actions.openSettings) }
         when (val job = s.job) {
             is PlanJob.Running -> item { ProgressCard(job, actions.cancel) }

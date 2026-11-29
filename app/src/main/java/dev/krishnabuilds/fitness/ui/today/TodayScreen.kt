@@ -77,6 +77,7 @@ import dev.krishnabuilds.fitness.ui.components.ScalePill
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
 import dev.krishnabuilds.fitness.ui.components.SettingsButton
+import dev.krishnabuilds.fitness.ui.yoga.YogaEntryCard
 import dev.krishnabuilds.fitness.ui.components.ProgressRing
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
@@ -99,6 +100,8 @@ fun TodayScreen(
     onStartSession: (Long) -> Unit = {},
     onOpenUpdate: (UpdateTarget) -> Unit = {},
     onOpenGuide: (String) -> Unit = {},
+    onOpenYoga: () -> Unit = {},
+    onBreathe: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     updatesViewModel: UpdatesViewModel = hiltViewModel(),
     guideViewModel: GuideForYouViewModel = hiltViewModel(),
@@ -150,6 +153,8 @@ fun TodayScreen(
                     dismissUpdate = updatesViewModel::dismiss,
                     openGuide = { onOpenGuide(it.id) },
                     skipGuide = guideViewModel::skip,
+                    openYoga = onOpenYoga,
+                    breathe = onBreathe,
                 ),
                 updates = updates,
                 guide = guide,
@@ -191,6 +196,8 @@ class TodayActions(
     val dismissUpdate: (UpdateItem) -> Unit = {},
     val openGuide: (Guide) -> Unit = {},
     val skipGuide: (Guide) -> Unit = {},
+    val openYoga: () -> Unit = {},
+    val breathe: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -229,6 +236,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
         }
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
         item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession, s.roughDay) }
+        item { YogaEntryCard(actions.openYoga, actions.breathe) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
         guide?.let { g -> item(key = "guide-${g.id}") { GuideForYouCard(g, onRead = { actions.openGuide(g) }, onSkip = { actions.skipGuide(g) }) } }
     }

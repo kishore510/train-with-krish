@@ -687,6 +687,36 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    - **Settings, easier to find:** a gear button beside the bell on Today, and a small gear
      badge on the avatar on Meals, Workout and Journal.
 
+12. **Yoga & breathe, and clearer figures** *(done; no schema change)*.
+   - **Clearer figures for every move** (`Figure`, `ExerciseFigure`): an eye shows which way
+     the face points, so face-down and face-up moves can't be confused; floor work sits on
+     a mat; the far arm and leg are drawn a little behind and to the side so a pair never
+     merges into one line; a figure that wouldn't fit (a long lying body, arms overhead) is
+     shrunk to fit, bones and stroke together. Moves that borrowed the wrong figure now
+     have their own: Superman and Cobra (face down), Butterfly, Knees to chest, Lying
+     twist, and a standing pose for neck stretches. Bridge, Child's pose, Forward fold and
+     the lying stretch were redrawn.
+   - **New figures:** mountain sweep, chair, warrior I and II, tree, cat–cow, downward dog,
+     child's pose from hands and knees, sphinx to cobra, easy seat, seated fold and twist,
+     butterfly, knees to chest, figure four, lying twist, happy baby, bridge, resting pose.
+     Every key pose was drawn and checked by eye, with the angles fitted so the parts that
+     rest on the floor (hips, knees, hands, feet, head) touch it. `MotionTest` checks the
+     contacts that matter (down dog's hands and feet, bridge's head and feet, warrior's feet).
+   - **Breathing timer** (`domain/breath`, `ui/breathe`): box (4-4-4-4), slow (5.5 in, 5.5 out),
+     4-7-8 (with a caution about the long hold) and the physiological sigh; 1, 3, 5 or 10
+     minutes in whole breaths. A circle grows and shrinks with eased timing, a count runs
+     down, a light vibration marks each change, voice cues if the voice coach is on. The
+     screen stays on.
+   - **Yoga sessions** (`domain/yoga`, `ui/yoga`): 23 beginner poses, each with a cue, a
+     benefit, a hold time, the areas it loads and a gentler fallback. Five sessions of about
+     5–10 minutes: morning wake-up, desk break, hips and lower back, evening wind-down, gentle
+     strength. Poses that load a protected area are swapped down their fallback chain or left
+     out (the card says how many). The player shows a large moving figure, a "get ready"
+     pause naming the next pose, the hold countdown, the cue and what's next; one-sided poses
+     run right then left; voice names poses and says "switch sides".
+   - **Where:** a "Yoga & breathe" card on Today and Workout ("Take a breath" / "Yoga").
+     Separate from the training plan: nothing is logged.
+
 ## 9. Backlog
 
 - **More built-in dishes.** Grow `dishes.json` (and cuisines beyond Indian and

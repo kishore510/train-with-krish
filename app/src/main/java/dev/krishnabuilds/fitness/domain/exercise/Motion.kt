@@ -60,7 +60,7 @@ enum class Motion(
     CLIMBER(Pose(72f, -72f, -72f, -72f, -72f, 0f, 0f, 0f, 0f), Pose(72f, 30f, -70f, -72f, -72f, 0f, 0f, 0f, 0f), 1.2f, pin = Pin.FAR_FOOT),
     ALL_FOURS(Pose(73f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), Pose(79f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), 4f),
     BIRD_DOG(Pose(76f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), Pose(76f, 0f, -90f, -86f, -86f, 95f, 95f, 0f, 0f), 3f),
-    BRIDGE(Pose(-90f, 145f, -10f, 145f, -10f, 90f, 90f, 90f, 90f), Pose(-115f, 110f, 0f, 110f, 0f, 70f, 70f, 70f, 70f)),
+    BRIDGE(Pose(-90f, 145f, 35f, 145f, 35f, 90f, 90f, 90f, 90f), Pose(-104f, 115f, 8.8f, 115f, 8.8f, 90f, 90f, 90f, 90f), 6f),
     CORE_LYING(Pose(-90f, 90f, 90f, 90f, 90f, 175f, 175f, 175f, 175f), Pose(-90f, 175f, 175f, 95f, 95f, 175f, 175f, 100f, 100f), 3f),
     CRUNCH(Pose(-90f, 145f, -10f, 145f, -10f, 160f, 160f, 160f, 160f), Pose(-55f, 145f, -10f, 145f, -10f, 120f, 120f, 120f, 120f)),
     PRESS_OVERHEAD(Pose(0f, 0f, 0f, 0f, 0f, 20f, 170f, 20f, 170f), Pose.standing(180f)),
@@ -87,13 +87,32 @@ enum class Motion(
     STEP_UP(Pose(0f, 85f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), Pose(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), pin = Pin.FAR_FOOT),
     CALF_RAISE(Pose(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), Pose(-3f, 3f, 3f, 3f, 3f, 0f, 0f, 0f, 0f), 1.8f, pin = Pin.NEAR_FOOT),
     WALL_SIT(Pose(0f, 90f, 0f, 90f, 0f, 90f, 90f, 90f, 90f), Pose(0f, 88f, 2f, 88f, 2f, 92f, 92f, 92f, 92f), 4f, pin = Pin.NEAR_FOOT),
-    FORWARD_FOLD(Pose(10f, 0f, 0f, 0f, 0f, 10f, 10f, 10f, 10f), Pose(110f, -5f, 0f, -5f, 0f, 20f, 20f, 20f, 20f), 4f, pin = Pin.NEAR_FOOT),
+    FORWARD_FOLD(Pose(0f, 4f, 0f, -4f, 0f, 165f, 165f, 192f, 192f), Pose(120f, -8f, 0f, -8f, 0f, 10f, 10f, 10f, 10f), 6f, pin = Pin.NEAR_FOOT),
     KNEELING_STRETCH(Pose(0f, 80f, 0f, -10f, -90f, 0f, 0f, 0f, 0f), Pose(-8f, 95f, 5f, -20f, -90f, 0f, 0f, 0f, 0f), 4f, pin = Pin.NEAR_FOOT),
-    CHILD_POSE(Pose(112f, 40f, -90f, 40f, -90f, 92f, 90f, 92f, 90f), Pose(117f, 40f, -90f, 40f, -90f, 95f, 92f, 95f, 92f), 4f),
-    LYING_STRETCH(Pose(-90f, 140f, 20f, 90f, 90f, 150f, 120f, 210f, 240f), Pose(-90f, 120f, 0f, 90f, 90f, 150f, 120f, 210f, 240f), 4f),
+    CHILD_POSE(Pose(76.5f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), Pose(117f, 59.7f, -90f, 59.7f, -90f, 95f, 95f, 95f, 95f), 6f),
+    LYING_STRETCH(Pose(-90f, 145f, 35f, 145f, 35f, 100f, 100f, 100f, 100f), Pose(-90f, 215f, 110f, 145f, 35f, 140f, 130f, 100f, 100f), 5f),
     SEATED(Pose(0f, 90f, 90f, 90f, 90f, 30f, 60f, 30f, 60f), Pose(25f, 90f, 90f, 90f, 90f, 60f, 80f, 60f, 80f), 4f),
-    BREATHE(Pose(-90f, 90f, 90f, 90f, 90f, 90f, 90f, 90f, 90f), Pose(-90f, 90f, 90f, 90f, 90f, 100f, 100f, 100f, 100f), 5f),
+    BREATHE(Pose(-90f, 90f, 90f, 90f, 90f, 100f, 100f, 100f, 100f), Pose(-90f, 90f, 90f, 90f, 90f, 106f, 106f, 106f, 106f), 6f),
     STAND_STRETCH(Pose.standing(), Pose(0f, -10f, -160f, 0f, 0f, 180f, 180f, -20f, 5f), 4f, pin = Pin.FAR_FOOT),
+    // Yoga and clearer floor work: angles checked by drawing every key pose, and
+    // fitted so the parts that rest on the floor (hips, knees, hands, feet) touch it.
+    COBRA(Pose(60f, -90f, -90f, -90f, -90f, 0f, 90f, 0f, 90f), Pose(47f, -90f, -90f, -90f, -90f, -45f, 45.2f, -45f, 45.2f), 6f),
+    SUPERMAN(Pose(90f, -90f, -90f, -90f, -90f, 90f, 90f, 90f, 90f), Pose(80f, -80f, -80f, -80f, -80f, 80f, 80f, 80f, 80f), 4f),
+    BUTTERFLY(Pose(10f, 120f, -60f, 120f, -60f, 0f, 25f, 0f, 25f), Pose(22f, 100f, -80f, 100f, -80f, 0f, 25f, 0f, 25f), 5f),
+    KNEES_TO_CHEST(Pose(-90f, 145f, 35f, 145f, 35f, 100f, 100f, 100f, 100f), Pose(-90f, 215f, 110f, 215f, 110f, 140f, 130f, 140f, 130f), 5f),
+    SUPINE_TWIST(Pose(-90f, 145f, 35f, 145f, 35f, -90f, -90f, -90f, -90f), Pose(-90f, 105f, 30f, 110f, 35f, -90f, -90f, -90f, -90f), 6f),
+    STANDING_CALM(Pose(0f, 4f, 0f, -4f, 0f, 8f, 8f, -6f, -6f), Pose(0f, 4f, 0f, -4f, 0f, 16f, 16f, -12f, -12f), 5f),
+    CAT_COW(Pose(72f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), Pose(82f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), 5f),
+    DOWN_DOG(Pose(76.5f, 0f, -90f, 0f, -90f, 0f, 0f, 0f, 0f), Pose(127f, -30f, -30f, -30f, -30f, 47.4f, 45f, 47.4f, 45f), 6f),
+    SEATED_FOLD(Pose(0f, 90f, 90f, 92f, 92f, 165f, 165f, 190f, 190f), Pose(62f, 90f, 90f, 90f, 90f, 95f, 95f, 95f, 95f), 6f),
+    EASY_SEAT(Pose(0f, 80f, -100f, 80f, -100f, 40f, 90f, 40f, 90f), Pose(0f, 80f, -100f, 80f, -100f, 45f, 95f, 45f, 95f), 6f),
+    SEATED_TWIST(Pose(0f, 80f, -100f, 80f, -100f, 40f, 90f, 40f, 90f), Pose(0f, 80f, -100f, 80f, -100f, -40f, -10f, 60f, 100f), 6f),
+    HAPPY_BABY(Pose(-90f, 145f, 35f, 145f, 35f, 100f, 100f, 100f, 100f), Pose(-90f, 215f, 180f, 215f, 180f, 165f, 175f, 165f, 175f), 6f),
+    MOUNTAIN_REACH(Pose(0f, 4f, 0f, -4f, 0f, 10f, 10f, -6f, -6f), Pose(0f, 4f, 0f, -4f, 0f, 165f, 165f, 192f, 192f), 6f),
+    CHAIR(Pose(0f, 4f, 0f, -4f, 0f, 10f, 10f, -6f, -6f), Pose(28f, 64f, -16f, 60f, -20f, 140f, 140f, 155f, 155f), 6f, pin = Pin.NEAR_FOOT),
+    WARRIOR_ONE(Pose(0f, 42.9f, 0f, -30f, -30f, 10f, 10f, -6f, -6f), Pose(0f, 54.6f, -5f, -38f, -38f, 165f, 165f, 192f, 192f), 6f, pin = Pin.NEAR_FOOT),
+    WARRIOR_TWO(Pose(0f, 42.9f, 0f, -30f, -30f, 10f, 10f, -6f, -6f), Pose(0f, 54.6f, -5f, -38f, -38f, 90f, 90f, -90f, -90f), 6f, pin = Pin.NEAR_FOOT),
+    TREE(Pose(0f, 4f, 0f, -4f, 0f, 30f, 150f, 20f, 150f), Pose(0f, 55f, -80f, 0f, 0f, 165f, 165f, 192f, 192f), 6f, pin = Pin.FAR_FOOT),
 }
 
 /** Joint positions of a posed figure, in figure units (hip at 0,0; y grows downward). */
@@ -104,6 +123,12 @@ data class Skeleton(
 ) {
     val points: List<Pt> get() = listOf(head, neck, hip, nearKnee, nearFoot, farKnee, farFoot, nearElbow, nearHand, farElbow, farHand)
 
+    /** Every joint scaled about the hip's original position (0, 0). */
+    fun scaled(k: Float) = if (k == 1f) this else Skeleton(
+        head * k, neck * k, hip * k, nearKnee * k, nearFoot * k, farKnee * k, farFoot * k,
+        nearElbow * k, nearHand * k, farElbow * k, farHand * k,
+    )
+
     fun shifted(dx: Float, dy: Float) = Skeleton(
         head + Pt(dx, dy), neck + Pt(dx, dy), hip + Pt(dx, dy), nearKnee + Pt(dx, dy), nearFoot + Pt(dx, dy), farKnee + Pt(dx, dy),
         farFoot + Pt(dx, dy), nearElbow + Pt(dx, dy), nearHand + Pt(dx, dy), farElbow + Pt(dx, dy), farHand + Pt(dx, dy),
@@ -112,6 +137,7 @@ data class Skeleton(
 
 data class Pt(val x: Float, val y: Float) {
     operator fun plus(o: Pt) = Pt(x + o.x, y + o.y)
+    operator fun times(k: Float) = Pt(x * k, y * k)
 }
 
 /** Forward kinematics with fixed bone lengths, so a figure never stretches. */
@@ -150,24 +176,70 @@ object Figure {
         )
     }
 
+    /** Room left at the box's sides and top, so arms overhead or a long lying body never run off it. */
+    const val MARGIN = 6f
+
+    private val scales = mutableMapOf<Motion, Float>()
+
     /**
-     * The figure at [t] (0 = start pose, 1 = end pose), placed in the box: centred
-     * left–right on both key poses (so it doesn't drift), and pinned to the floor
-     * (lowest point, the head's edge included) or by the hands to the bar.
+     * How much [motion]'s figure is shrunk to fit the box: 1 for most moves; less for a
+     * long lying body or arms overhead. Bones, the head and the stroke all scale together.
+     */
+    fun scale(motion: Motion): Float = synchronized(scales) {
+        scales.getOrPut(motion) {
+            val boxes = listOf(motion.start, motion.end).map { p ->
+                val s = pinned(motion, pose(p))
+                val xs = s.points.map { it.x } + listOf(s.head.x - HEAD_R, s.head.x + HEAD_R)
+                val ys = s.points.map { it.y } + listOf(s.head.y - HEAD_R, s.head.y + HEAD_R)
+                floatArrayOf(xs.min(), xs.max(), ys.min(), ys.max())
+            }
+            val width = boxes.maxOf { it[1] } - boxes.minOf { it[0] }
+            val height = boxes.maxOf { it[3] - it[2] }
+            val room = if (motion.anchor == Anchor.HANDS) SIZE - BAR else FLOOR - MARGIN
+            minOf(1f, (SIZE - 2 * MARGIN) / width, room / height)
+        }
+    }
+
+    /**
+     * The figure at [t] (0 = start pose, 1 = end pose), placed in the box: scaled to fit
+     * ([scale]), centred left–right on both key poses (so it doesn't drift), and pinned to
+     * the floor (lowest point, the head's edge included) or by the hands to the bar.
      */
     fun place(motion: Motion, t: Float): Skeleton {
-        val a = pinned(motion, pose(motion.start))
-        val b = pinned(motion, pose(motion.end))
+        val k = scale(motion)
+        val a = pinned(motion, pose(motion.start)).scaled(k)
+        val b = pinned(motion, pose(motion.end)).scaled(k)
         val all = a.points + b.points
-        val minX = all.minOf { it.x } - HEAD_R
-        val maxX = all.maxOf { it.x } + HEAD_R
+        val minX = all.minOf { it.x } - HEAD_R * k
+        val maxX = all.maxOf { it.x } + HEAD_R * k
         val dx = SIZE / 2 - (minX + maxX) / 2
-        val s = pinned(motion, pose(motion.start.lerp(motion.end, t)))
+        val s = pinned(motion, pose(motion.start.lerp(motion.end, t))).scaled(k)
         val dy = when (motion.anchor) {
-            Anchor.GROUND -> FLOOR - max(s.points.maxOf { it.y }, s.head.y + HEAD_R)
+            Anchor.GROUND -> FLOOR - max(s.points.maxOf { it.y }, s.head.y + HEAD_R * k)
             Anchor.HANDS -> BAR - min(s.nearHand.y, s.farHand.y)
         }
         return s.shifted(dx, dy)
+    }
+
+    /**
+     * Which way the face points at [t], as a unit vector: the torso's direction turned a
+     * quarter forward. Upright faces right; face-down points at the floor; on the back,
+     * at the ceiling. Drawn as an eye, so prone and supine moves can't be mixed up.
+     */
+    fun facing(motion: Motion, t: Float): Pt {
+        val torso = motion.start.torso + (motion.end.torso - motion.start.torso) * t
+        val r = Math.toRadians(torso.toDouble())
+        return Pt(cos(r).toFloat(), sin(r).toFloat())
+    }
+
+    /** Floor work: the hips, a knee or the head rests on the floor in either key pose. Drawn on a mat. */
+    fun onMat(motion: Motion): Boolean {
+        if (motion.anchor != Anchor.GROUND) return false
+        val k = scale(motion)
+        return listOf(0f, 1f).any { t ->
+            val s = place(motion, t)
+            listOf(s.hip, s.nearKnee, s.farKnee).any { FLOOR - it.y < 3f } || FLOOR - (s.head.y + HEAD_R * k) < 2f
+        }
     }
 
     private fun pinned(motion: Motion, s: Skeleton): Skeleton = when (motion.pin) {
