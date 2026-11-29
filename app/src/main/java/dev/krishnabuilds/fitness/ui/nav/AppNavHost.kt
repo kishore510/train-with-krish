@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,6 +34,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.krishnabuilds.fitness.ReminderLink
+import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.meals.MealDetailScreen
@@ -40,6 +43,8 @@ import dev.krishnabuilds.fitness.ui.meals.MealsScreen
 import dev.krishnabuilds.fitness.ui.meals.NutritionistPlanScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfileEditScreen
 import dev.krishnabuilds.fitness.ui.profiles.ProfilesScreen
+import dev.krishnabuilds.fitness.ui.reminders.BatteryGuideScreen
+import dev.krishnabuilds.fitness.ui.reminders.RemindersScreen
 import dev.krishnabuilds.fitness.ui.today.TodayScreen
 import dev.krishnabuilds.fitness.ui.workout.SessionPlayerScreen
 import dev.krishnabuilds.fitness.ui.workout.WorkoutScreen
@@ -56,7 +61,11 @@ private val TOP_LEVEL = listOf(
 )
 
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    navController: NavHostController = rememberNavController(),
+    link: ReminderLink? = null,
+    onLinkHandled: () -> Unit = {},
+) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
     val showBottomBar = TOP_LEVEL.any { top -> destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true }
@@ -74,6 +83,18 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val editProfile = { id: Long -> navController.navigate(ProfileEditRoute(id)) }
     val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
     val openSession = { id: Long -> navController.navigate(WorkoutSessionRoute(id)) }
+
+    // A tapped reminder: go to its tab, then to the meal or session when there is one.
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        when (l.type) {
+            ReminderType.WATER -> goTopLevel(TodayRoute)
+            ReminderType.MEAL -> if (l.mealId != null) { goTopLevel(TodayRoute); openMeal(l.mealId) } else goTopLevel(MealsRoute)
+            ReminderType.WORKOUT -> if (l.sessionId != null) { goTopLevel(WorkoutRoute); openSession(l.sessionId) } else goTopLevel(WorkoutRoute)
+            ReminderType.JOURNAL -> goTopLevel(JournalRoute)
+        }
+        onLinkHandled()
+    }
 
     Scaffold(
         bottomBar = {
@@ -138,8 +159,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<WorkoutSessionRoute> { SessionPlayerScreen(onBack = { navController.popBackStack() }) }
             composable<JournalRoute> { JournalScreen() }
             composable<ProfilesRoute> {
-                ProfilesScreen(onEdit = editProfile)
+                ProfilesScreen(onEdit = editProfile, onOpenReminders = { navController.navigate(RemindersRoute) })
             }
+            composable<RemindersRoute> {
+                RemindersScreen(onBack = { navController.popBackStack() }, onOpenBatteryGuide = { navController.navigate(BatteryGuideRoute) })
+            }
+            composable<BatteryGuideRoute> { BatteryGuideScreen(onBack = { navController.popBackStack() }) }
             composable<ProfileEditRoute> {
                 ProfileEditScreen(onDone = { navController.popBackStack() })
             }

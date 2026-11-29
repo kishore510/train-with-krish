@@ -11,4 +11,8 @@
     <string name="workout_notification_body">Writing and checking each session against your equipment and limits…</string>
     <string name="rest_channel_name">Rest timer</string>
     <string name="rest_notification_title">Rest</string>
+    <string name="reminder_channel_water">Water reminders</string>
+    <string name="reminder_channel_meal">Meal reminders</string>
+    <string name="reminder_channel_workout">Workout reminders</string>
+    <string name="reminder_channel_journal">Journal reminders</string>
 </resources>

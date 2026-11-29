@@ -23,6 +23,7 @@ import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
 import dev.krishnabuilds.fitness.data.db.MealDao
 import dev.krishnabuilds.fitness.data.db.ProfileDao
+import dev.krishnabuilds.fitness.data.db.ReminderDao
 import dev.krishnabuilds.fitness.data.db.WaterDao
 import dev.krishnabuilds.fitness.data.db.WorkoutDao
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
@@ -30,6 +31,8 @@ import dev.krishnabuilds.fitness.data.prefs.KeystoreTokenCipher
 import dev.krishnabuilds.fitness.data.prefs.TokenCipher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Singleton
 
 @Module
@@ -48,6 +51,7 @@ object AppModule {
     @Provides fun mealDao(db: AppDatabase): MealDao = db.mealDao()
     @Provides fun dietTemplateDao(db: AppDatabase): DietTemplateDao = db.dietTemplateDao()
     @Provides fun workoutDao(db: AppDatabase): WorkoutDao = db.workoutDao()
+    @Provides fun reminderDao(db: AppDatabase): ReminderDao = db.reminderDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
@@ -64,13 +68,21 @@ object AppModule {
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 
-    /** Injected so tests can pin "now". */
+    /** Injected so tests can pin "now". Reads the phone's time zone on every call, so
+     *  a time zone change (travel) takes effect without restarting the app. */
     @Provides @Singleton
-    fun clock(): Clock = Clock.systemDefaultZone()
+    fun clock(): Clock = SystemZoneClock
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class BindingsModule {
     @Binds abstract fun tokenCipher(impl: KeystoreTokenCipher): TokenCipher
+}
+
+private object SystemZoneClock : Clock() {
+    override fun getZone(): ZoneId = ZoneId.systemDefault()
+    override fun withZone(zone: ZoneId): Clock = system(zone)
+    override fun instant(): Instant = Instant.now()
+    override fun millis(): Long = System.currentTimeMillis()
 }

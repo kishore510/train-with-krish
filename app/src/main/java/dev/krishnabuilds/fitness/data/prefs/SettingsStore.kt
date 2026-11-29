@@ -4,8 +4,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.krishnabuilds.fitness.domain.reminders.QuietHours
+import dev.krishnabuilds.fitness.domain.reminders.minuteOfDay
+import dev.krishnabuilds.fitness.domain.reminders.minuteToTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -18,6 +22,8 @@ data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Hide Android's navigation bar; swipe up from the bottom edge to show it briefly. */
     val fullScreen: Boolean = true,
+    /** For this phone, so it applies to both profiles' reminders. */
+    val quietHours: QuietHours = QuietHours(),
 )
 
 @Singleton
@@ -28,6 +34,13 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             activeProfileId = p[ACTIVE_PROFILE],
             themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             fullScreen = p[FULL_SCREEN] ?: true,
+            quietHours = QuietHours().let { d ->
+                QuietHours(
+                    enabled = p[QUIET_ON] ?: d.enabled,
+                    start = p[QUIET_START]?.let(::minuteToTime) ?: d.start,
+                    end = p[QUIET_END]?.let(::minuteToTime) ?: d.end,
+                )
+            },
         )
     }
 
@@ -43,9 +56,20 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         store.edit { it[FULL_SCREEN] = enabled }
     }
 
+    suspend fun setQuietHours(q: QuietHours) {
+        store.edit {
+            it[QUIET_ON] = q.enabled
+            it[QUIET_START] = q.start.minuteOfDay()
+            it[QUIET_END] = q.end.minuteOfDay()
+        }
+    }
+
     private companion object {
         val ACTIVE_PROFILE = longPreferencesKey("active_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val FULL_SCREEN = booleanPreferencesKey("full_screen")
+        val QUIET_ON = booleanPreferencesKey("quiet_hours_on")
+        val QUIET_START = intPreferencesKey("quiet_hours_start")
+        val QUIET_END = intPreferencesKey("quiet_hours_end")
     }
 }

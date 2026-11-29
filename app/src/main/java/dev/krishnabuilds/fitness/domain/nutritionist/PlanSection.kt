@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalTime
 
 /** The meal times a nutritionist's plan is written in. Each has a default time so
- *  Today knows what's next; reminders (phase 4) will make the times editable. */
+ *  Today and meal reminders know what's next. */
 @Serializable
 enum class PlanSection(val label: String, val slot: MealSlot, val at: LocalTime) {
     EARLY_MORNING("Early morning", MealSlot.SNACK, LocalTime.of(6, 30)),

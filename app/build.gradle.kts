@@ -27,7 +27,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "0.3.$buildNumber"
+        versionName = "0.4.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Default proxy URL (repository variable AI_PROXY_URL in CI); editable in the app.
         buildConfigField("String", "AI_PROXY_URL", "\"${System.getenv("AI_PROXY_URL").orEmpty().filter { it.isLetterOrDigit() || it in ":/.-_" }}\"")
