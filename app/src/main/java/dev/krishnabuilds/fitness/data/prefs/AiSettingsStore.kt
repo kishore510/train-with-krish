@@ -37,7 +37,7 @@ data class AiConfig(
     val tokenHash: String? = null,
     /** The last 4 characters of the saved API key, to recognise it; null when none. */
     val keyHint: String? = null,
-    val model: AiModel = AiModel.OPUS,
+    val model: AiModel = AiModel.DEFAULT,
 ) {
     val hasToken: Boolean get() = tokenHash != null
     val hasKey: Boolean get() = keyHint != null

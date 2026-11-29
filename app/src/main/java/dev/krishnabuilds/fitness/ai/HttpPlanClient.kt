@@ -113,7 +113,7 @@ class HttpPlanClient(
                 is AiCredentials.OwnKey -> {
                     setRequestProperty("x-api-key", creds.apiKey)
                     setRequestProperty("anthropic-version", DirectApi.VERSION)
-                    setRequestProperty("anthropic-beta", DirectApi.FALLBACK_BETA)
+                    if (creds.model.serverFallback) setRequestProperty("anthropic-beta", DirectApi.FALLBACK_BETA)
                 }
             }
         }

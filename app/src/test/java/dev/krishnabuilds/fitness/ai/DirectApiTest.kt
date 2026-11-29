@@ -31,11 +31,21 @@ class DirectApiTest {
         }
     }
 
-    @Test fun `the Worker's model is the default here`() {
+    @Test fun `the Worker's default model is the default here, and its models are ours`() {
         val worker = file("../worker/src/index.ts").readText()
-        assertThat(worker).contains("MODEL = \"${AiModel.OPUS.id}\"")
-        assertThat(AiModel.fromId(null)).isEqualTo(AiModel.OPUS)
-        assertThat(AiModel.fromId("something-else")).isEqualTo(AiModel.OPUS)
+        assertThat(worker).contains("DEFAULT_MODEL = \"${AiModel.DEFAULT.id}\"")
+        AiModel.entries.forEach { assertThat(worker).contains("\"${it.id}\"") }
+        assertThat(file("../worker/wrangler.toml").readText()).contains("AI_MODEL = \"${AiModel.DEFAULT.id}\"")
+        assertThat(AiModel.DEFAULT).isEqualTo(AiModel.HAIKU)
+        assertThat(AiModel.fromId(null)).isEqualTo(AiModel.HAIKU)
+        assertThat(AiModel.fromId("something-else")).isEqualTo(AiModel.HAIKU)
+    }
+
+    @Test fun `only models with a server-side fallback ask for one`() {
+        val request = PlanRequest("s", listOf(ChatMessage.user("u")))
+        val schema = schemas.forEndpoint(Endpoint.CHECK_IN)
+        assertThat(DirectApi.body(Endpoint.CHECK_IN, request, AiModel.HAIKU, schema).keys).doesNotContain("fallbacks")
+        assertThat(DirectApi.body(Endpoint.CHECK_IN, request, AiModel.OPUS, schema)["fallbacks"]!!.jsonPrimitive.content).isEqualTo("default")
     }
 
     @Test fun `every endpoint has a schema without annotation keys`() {

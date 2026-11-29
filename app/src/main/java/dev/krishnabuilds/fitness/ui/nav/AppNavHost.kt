@@ -59,6 +59,9 @@ import dev.krishnabuilds.fitness.ui.reminders.RemindersScreen
 import dev.krishnabuilds.fitness.ui.today.TodayScreen
 import dev.krishnabuilds.fitness.ui.workout.SessionPlayerScreen
 import dev.krishnabuilds.fitness.ui.workout.WorkoutScreen
+import dev.krishnabuilds.fitness.ui.breathe.BreathScreen
+import dev.krishnabuilds.fitness.ui.yoga.YogaHubScreen
+import dev.krishnabuilds.fitness.ui.yoga.YogaPlayerScreen
 import kotlin.reflect.KClass
 
 private data class TopLevel(val route: Any, val routeClass: KClass<*>, val label: String, val icon: ImageVector)
@@ -96,6 +99,8 @@ fun AppNavHost(
     val openMeal = { id: Long -> navController.navigate(MealDetailRoute(id)) }
     val openSession = { id: Long -> navController.navigate(WorkoutSessionRoute(id)) }
     val openGuide = { id: String -> navController.navigate(GuideRoute(id)) }
+    val openYoga = { navController.navigate(YogaRoute) { launchSingleTop = true } }
+    val openBreathe = { navController.navigate(BreathRoute) { launchSingleTop = true } }
 
     // A tapped reminder: go to its tab, then to the meal or session when there is one.
     LaunchedEffect(link) {
@@ -157,6 +162,8 @@ fun AppNavHost(
                     onOpenMeal = openMeal,
                     onStartSession = openSession,
                     onOpenGuide = openGuide,
+                    onOpenYoga = openYoga,
+                    onBreathe = openBreathe,
                     onOpenUpdate = { target ->
                         when (target) {
                             UpdateTarget.CHECK_IN -> navController.navigate(CheckInRoute)
@@ -179,7 +186,16 @@ fun AppNavHost(
             composable<MealDetailRoute> { MealDetailScreen(onBack = { navController.popBackStack() }) }
             composable<NutritionistPlanRoute> { NutritionistPlanScreen(onBack = { navController.popBackStack() }) }
             composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
-            composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles) }
+            composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles, onOpenYoga = openYoga, onBreathe = openBreathe) }
+            composable<YogaRoute> {
+                YogaHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSession = { id -> navController.navigate(YogaSessionRoute(id)) },
+                    onBreathe = openBreathe,
+                )
+            }
+            composable<YogaSessionRoute> { YogaPlayerScreen(onBack = { navController.popBackStack() }) }
+            composable<BreathRoute> { BreathScreen(onBack = { navController.popBackStack() }) }
             composable<WorkoutSessionRoute> { SessionPlayerScreen(onBack = { navController.popBackStack() }) }
             composable<JournalRoute> {
                 JournalScreen(

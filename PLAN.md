@@ -20,7 +20,7 @@ packages and identifiers never contain it, so a rename is a one-line change.
 | Local data | Room (exported schemas, real `Migration`s, **never** `fallbackToDestructiveMigration`) and DataStore Preferences for settings |
 | Background | WorkManager for periodic and deferred work; `AlarmManager.setExactAndAllowWhileIdle` for reminders that must fire on time |
 | JSON | kotlinx.serialization |
-| LLM | Claude (`claude-opus-5-5`; own-key users may pick `claude-sonnet-5-5`). Optional: built-in plans work without it. Two ways in: the person's own API key, straight to the API, or a Cloudflare Worker proxy, where the APK holds only a per-user token. |
+| LLM | Claude Haiku 5.5 by default (`claude-haiku-5-5`, about a cent a week's plans); Sonnet 5.5 and Opus 5.5 can be chosen (own key: in the app; proxy: the `AI_MODEL` repository variable). Optional: built-in plans work without it. Two ways in: the person's own API key, straight to the API, or a Cloudflare Worker proxy, where the APK holds only a per-user token. |
 | Patterns reused from Plotwise | Theme *structure* (`Color.kt` is the only file with colour values, plus an app colour holder and a swappable accent), the type-scale structure, a pill-shaped bottom nav with a hairline, Room exported schemas with migration tests, and the CI release-and-prune flow. Plotwise's colours and serif are **not** reused (see §6). |
 | Git flow | Feature branch, then a PR to `main` that you merge. Every push to `main` produces a downloadable Release. |
 
@@ -686,6 +686,45 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
      invite".
    - **Settings, easier to find:** a gear button beside the bell on Today, and a small gear
      badge on the avatar on Meals, Workout and Journal.
+
+12. **Yoga & breathe, and clearer figures** *(done; no schema change)*.
+   - **Clearer figures for every move** (`Figure`, `ExerciseFigure`): an eye shows which way
+     the face points, so face-down and face-up moves can't be confused; floor work sits on
+     a mat; the far arm and leg are drawn a little behind and to the side so a pair never
+     merges into one line; a figure that wouldn't fit (a long lying body, arms overhead) is
+     shrunk to fit, bones and stroke together. Moves that borrowed the wrong figure now
+     have their own: Superman and Cobra (face down), Butterfly, Knees to chest, Lying
+     twist, and a standing pose for neck stretches. Bridge, Child's pose, Forward fold and
+     the lying stretch were redrawn.
+   - **New figures:** mountain sweep, chair, warrior I and II, tree, cat–cow, downward dog,
+     child's pose from hands and knees, sphinx to cobra, easy seat, seated fold and twist,
+     butterfly, knees to chest, figure four, lying twist, happy baby, bridge, resting pose.
+     Every key pose was drawn and checked by eye, with the angles fitted so the parts that
+     rest on the floor (hips, knees, hands, feet, head) touch it. `MotionTest` checks the
+     contacts that matter (down dog's hands and feet, bridge's head and feet, warrior's feet).
+   - **Breathing timer** (`domain/breath`, `ui/breathe`): box (4-4-4-4), slow (5.5 in, 5.5 out),
+     4-7-8 (with a caution about the long hold) and the physiological sigh; 1, 3, 5 or 10
+     minutes in whole breaths. A circle grows and shrinks with eased timing, a count runs
+     down, a light vibration marks each change, voice cues if the voice coach is on. The
+     screen stays on.
+   - **Yoga sessions** (`domain/yoga`, `ui/yoga`): 23 beginner poses, each with a cue, a
+     benefit, a hold time, the areas it loads and a gentler fallback. Five sessions of about
+     5–10 minutes: morning wake-up, desk break, hips and lower back, evening wind-down, gentle
+     strength. Poses that load a protected area are swapped down their fallback chain or left
+     out (the card says how many). The player shows a large moving figure, a "get ready"
+     pause naming the next pose, the hold countdown, the cue and what's next; one-sided poses
+     run right then left; voice names poses and says "switch sides".
+   - **Where:** a "Yoga & breathe" card on Today and Workout ("Take a breath" / "Yoga").
+     Separate from the training plan: nothing is logged.
+
+13. **Haiku by default** *(done)*. Opus cost about 40¢ a week's plans, and more while
+   testing. Every plan is checked in code (exclusions, allergies, calories and protein,
+   equipment, protected areas) and wrong days are retried, so a cheaper model costs an
+   occasional retry rather than a bad plan. Haiku 5.5 is the default for both ways in:
+   about 1¢ a week's plans. Own key: Settings → AI lists Haiku, Sonnet and Opus with a
+   rough cost each. Proxy: `AI_MODEL` in `worker/wrangler.toml`, overridden by the
+   `AI_MODEL` repository variable; unknown names fall back to Haiku. Haiku has no
+   server-side refusal fallback, so its requests don't ask for one.
 
 ## 9. Backlog
 

@@ -14,5 +14,8 @@ binding = "RATE_LIMIT"
 id = "RATE_LIMIT_KV_ID"
 
 [vars]
+# claude-haiku-5-5 (default, cheapest), claude-sonnet-5-5 or claude-opus-5-5.
+# The deploy overrides it with the AI_MODEL repository variable when that's set.
+AI_MODEL = "claude-haiku-5-5"
 LIMIT_PER_HOUR = "30"
 LIMIT_PER_DAY = "150"
