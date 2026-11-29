@@ -237,8 +237,13 @@ class BackupManager @Inject constructor(
         private const val MAX_PHOTO_BYTES = 20L * 1024 * 1024
         private const val MAX_SMALL_BYTES = 1L * 1024 * 1024
         private const val MAX_TOTAL_BYTES = 4L * 1024 * 1024 * 1024
-        /** Encrypted with this phone's keystore: useless elsewhere, and a secret. */
-        val NEVER_EXPORTED = setOf("ai_token_encrypted", "ai_token_sha256")
+        /** Encrypted with this phone's keystore: useless elsewhere, and a secret. The
+         *  mode and the request counters belong with the secret, so they stay too. */
+        val NEVER_EXPORTED = setOf(
+            "ai_token_encrypted", "ai_token_sha256",
+            "ai_api_key_encrypted", "ai_api_key_hint", "ai_mode",
+            "ai_limit_hour", "ai_limit_hour_count", "ai_limit_day", "ai_limit_day_count",
+        )
         private val settingsSerializer = MapSerializer(String.serializer(), SettingValue.serializer())
     }
 }

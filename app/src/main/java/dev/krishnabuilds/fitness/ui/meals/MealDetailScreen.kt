@@ -149,7 +149,8 @@ fun MealDetailScreen(onBack: () -> Unit, viewModel: MealDetailViewModel = hiltVi
             else -> MealDetailContent(
                 meal, s.swapping, s.aiReady, Modifier.padding(padding),
                 onToggleEaten = viewModel::toggleEaten,
-                onSwap = { showSwap = true },
+                // Without AI a swap is a built-in dish of the same calories: no options to pick.
+                onSwap = { if (s.aiReady) showSwap = true else viewModel.swap(null, "") },
                 onSaveNote = viewModel::saveNote,
                 onChoose = viewModel::choose,
                 onMakeDish = viewModel::makeDish,
@@ -239,7 +240,7 @@ internal fun MealDetailContent(
                         Spacer(Modifier.width(8.dp))
                         Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.titleMedium)
                     }
-                    OutlinedButton(onClick = onSwap, enabled = aiReady && !(meal.fromNutritionist && meal.eaten), modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                    OutlinedButton(onClick = onSwap, enabled = (aiReady || !meal.fromNutritionist) && !(meal.fromNutritionist && meal.eaten), modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
                         Icon(Icons.Outlined.SwapHoriz, null)
                         Spacer(Modifier.width(8.dp))
                         Text("Swap", style = MaterialTheme.typography.titleMedium)

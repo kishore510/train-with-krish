@@ -212,7 +212,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                 nutritionistDay(s, actions, view = dayView, onView = { dayView = it }, onAskAi = { askNutriAi = true }, onSwap = { swapTarget = it })
                 return@LazyColumn
             }
-            if (!s.aiReady) item { SetupCard(actions.openSettings) }
+            if (!s.aiReady && !s.hasPlan) item { SetupCard(actions.openSettings) }
             when (val job = s.job) {
                 is PlanJob.Running -> item { ProgressCard(job, actions.cancel) }
                 is PlanJob.Failed -> item { ProblemCard(job.message, onRetry = actions.planWeek.takeIf { !s.hasPlan }, onDismiss = actions.dismiss) }
@@ -227,7 +227,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
             }
             if (!s.hasPlan) {
                 if (!running) {
-                    item { NoPlan(enabled = s.aiReady, onPlan = actions.planWeek) }
+                    item { NoPlan(aiReady = s.aiReady, onPlan = actions.planWeek) }
                     if (s.aiReady) item { AskAiCard(s.instructions, hasPlan = false, enabled = true) { askAi = true } }
                     item { NutritionistPrompt(actions.openNutritionistPlan) }
                 }
@@ -236,7 +236,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                 if (s.aiReady) item { AskAiCard(s.instructions, hasPlan = true, enabled = !running) { askAi = true } }
                 val day = s.selected
                 if (day != null && day in s.emptyDays) {
-                    item { EmptyDayCard(day, enabled = s.aiReady && !running) { actions.generateDay(day) } }
+                    item { EmptyDayCard(day, enabled = !running) { actions.generateDay(day) } }
                 } else {
                     item { DayTotalsCard(s) }
                     items(s.dayMeals, key = { it.id }) { meal ->
@@ -244,14 +244,14 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
                             meal = meal,
                             time = s.mealTimes[meal.id]?.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())),
                             swapping = meal.id in s.swapping,
-                            canSwap = s.aiReady,
+                            canSwap = true,
                             onOpen = { actions.openMeal(meal.id) },
                             onToggleEaten = { actions.toggleEaten(meal) },
-                            onSwap = { swapTarget = meal },
+                            onSwap = { if (s.aiReady) swapTarget = meal else actions.swap(meal, null, "") },
                         )
                     }
                 }
-                item { PlanMoreCard(s, enabled = s.aiReady && !running, canRepeat = !running, onNext = actions.planNextWeek, onRepeat = actions.repeatLastWeek, onRedo = actions.planWeek) }
+                item { PlanMoreCard(s, enabled = !running, canRepeat = !running, onNext = actions.planNextWeek, onRepeat = actions.repeatLastWeek, onRedo = actions.planWeek) }
                 item { NutritionistPrompt(actions.openNutritionistPlan) }
             }
         }
@@ -370,31 +370,32 @@ private fun Header(s: MealsUiState.Ready, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun SetupCard(onOpenSettings: () -> Unit) {
-    SectionCard(container = AppTheme.colors.cautionContainer) {
-        Text("Connect the AI proxy", style = MaterialTheme.typography.titleLarge, color = AppTheme.colors.onCautionContainer)
+    SectionCard {
+        Text("AI is optional", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Plans are written by Claude through your own proxy. Add its address and this phone's token in Profiles → AI.",
+            "Without it you get built-in home-style dishes, scaled to your calories and protein and checked against your diet rules. " +
+                "With AI, Claude writes new dishes for you and takes requests like \"more South Indian\".",
             style = MaterialTheme.typography.bodyMedium,
-            color = AppTheme.colors.onCautionContainer,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onOpenSettings, modifier = Modifier.heightIn(min = TapTarget)) { Text("Open AI settings", style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = TapTarget)) { Text("Set up AI") }
     }
 }
 
 @Composable
-private fun NoPlan(enabled: Boolean, onPlan: () -> Unit) {
+private fun NoPlan(aiReady: Boolean, onPlan: () -> Unit) {
     EmptyState(
         emoji = "🍛",
         title = "Plan your week",
         body = "Seven days of home-cookable meals built from your diet rules, with calories and macros for each, one-tap swaps, recipes and a grocery list.",
     ) {
-        Button(onClick = onPlan, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+        Button(onClick = onPlan, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
             Icon(Icons.Outlined.AutoAwesome, null)
             Spacer(Modifier.width(8.dp))
             Text("Plan my week", style = MaterialTheme.typography.titleMedium)
         }
         Text(
-            "Takes a few minutes. You can leave the app while it works.",
+            if (aiReady) "Takes a few minutes. You can leave the app while it works." else "Built-in dishes, planned on this phone straight away.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

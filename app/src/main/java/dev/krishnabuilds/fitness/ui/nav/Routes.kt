@@ -25,3 +25,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object CycleRoute
 @Serializable data object GuidesRoute
 @Serializable data class GuideRoute(val id: String)
+
+/** The welcome tour. [replay] when opened again from Settings: finishing goes back there. */
+@Serializable data class OnboardingRoute(val replay: Boolean = false)

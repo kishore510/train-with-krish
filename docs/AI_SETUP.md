@@ -1,21 +1,46 @@
 # Setting up the AI (meal and workout plans)
 
+AI is optional. Without it the app makes built-in meal and workout plans on the phone.
+With it, Claude writes plans around each person and can change them on request.
+
+There are two ways to connect, chosen in **Settings → AI** (or in the welcome tour):
+
+| | My own key | A proxy |
+|---|---|---|
+| Who pays | Each person, on their own Anthropic account | Whoever runs the proxy |
+| Setup | Paste a key into the app | Cloudflare, GitHub secrets, a token hash per phone (below) |
+| Key on the phone | Yes, encrypted with the phone's Keystore, never in backups | No, only a random token |
+| Best for | Friends you share the APK with | A household sharing one key |
+
+## Own key (two minutes)
+
+1. Sign in at **platform.claude.com → API keys → Create key**, and copy it.
+2. Under **Limits**, set a monthly spend limit. A week of plans usually costs under a dollar.
+3. In the app: **Settings → AI → My own key**, paste it, and tap **Save and check key**.
+   "Connected" means you're done.
+
+The app sends the same requests the proxy would (same model, limits and JSON Schemas)
+and keeps to 30 requests an hour and 150 a day. Opus 5.5 is the default; Sonnet 5.5
+costs half as much per token.
+
+## Proxy
+
 Plans are written by Claude through a small proxy on Cloudflare Workers (`worker/`).
 The phone never holds the Anthropic key: it holds only its own random token, and the
 proxy knows only that token's SHA-256 hash. Everything below works from a phone browser.
 
-## 1. Cloudflare (free plan is enough)
+### 1. Cloudflare (free plan is enough)
 
 1. Sign up at **dash.cloudflare.com**.
 2. **My Profile → API Tokens → Create Token →** template **Edit Cloudflare Workers**.
    Keep the default account and zone settings, then **Create** and **copy** the token.
 
-## 2. Anthropic
+### 2. Anthropic
 
 Create an API key at **platform.claude.com → API keys** and copy it. Set a monthly
 spend limit there too, as a backstop to the proxy's own rate limit.
 
-## 3. Repository secrets
+### 3. Repository secrets
 
 On GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
 
@@ -26,7 +51,7 @@ On GitHub: **Settings → Secrets and variables → Actions → New repository s
 | `USER_TOKEN_HASHES` | filled in at step 5; put `none` for now |
 | `CLOUDFLARE_ACCOUNT_ID` | only if the deploy says the token can see several accounts |
 
-## 4. Deploy
+### 4. Deploy
 
 **Actions → AI proxy → Run workflow** on `main`. The first run creates the rate-limit
 store, deploys and sets the two Worker secrets. The run's **Summary** shows the
@@ -35,9 +60,9 @@ proxy URL, e.g. `https://fitness-ai-proxy.<you>.workers.dev`.
 Optional: save that URL as a repository **variable** (not secret) `AI_PROXY_URL`, so
 new APK builds have it filled in already.
 
-## 5. Each phone
+### 5. Each phone
 
-1. In the app: tap your avatar at the top of any tab to open **Settings**, then go to **AI**. Paste the proxy URL and tap **Save URL**.
+1. In the app: tap your avatar at the top of any tab to open **Settings**, then go to **AI → A proxy**. Paste the proxy URL and tap **Save URL**.
 2. Tap **Create token**. The app shows the token's hash. Tap **Copy hash**.
 3. Put the hash in the `USER_TOKEN_HASHES` secret. Two phones: both hashes,
    comma-separated (`abc…,def…`).
@@ -64,6 +89,9 @@ or uploaded. To revoke a phone, remove its hash from the secret and re-run the w
 
 | The app says | Fix |
 |---|---|
+| "Anthropic didn't accept this API key" | Own key: check it was copied whole, and hasn't been deleted in the Console. |
+| "out of credit" | Own key: add credit in the Claude Console (Billing). |
+| "Your API key's rate limit was reached" | Own key: wait a few minutes; new accounts have low limits at first. |
 | "didn't accept this phone's token" | The hash isn't in `USER_TOKEN_HASHES`, or the workflow hasn't run since you added it. |
 | "Plan limit reached" | Wait for the time it shows. |
 | "No connection to the AI proxy" | Check the URL and that the phone is online. |

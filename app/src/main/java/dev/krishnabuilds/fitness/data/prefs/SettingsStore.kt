@@ -31,6 +31,8 @@ data class Settings(
     val dismissedUpdates: Set<String> = emptySet(),
     /** Guides opened (or put aside from Today), as "<profileId>|<guideId>". */
     val readGuides: Set<String> = emptySet(),
+    /** The first-run welcome tour was finished or skipped on this phone. */
+    val onboardingDone: Boolean = false,
 )
 
 @Singleton
@@ -44,6 +46,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             voiceCoach = p[VOICE_COACH] ?: false,
             dismissedUpdates = p[DISMISSED_UPDATES] ?: emptySet(),
             readGuides = p[READ_GUIDES] ?: emptySet(),
+            onboardingDone = p[ONBOARDING_DONE] ?: false,
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -64,6 +67,10 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
 
     suspend fun setFullScreen(enabled: Boolean) {
         store.edit { it[FULL_SCREEN] = enabled }
+    }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        store.edit { it[ONBOARDING_DONE] = done }
     }
 
     suspend fun setVoiceCoach(enabled: Boolean) {
@@ -104,5 +111,6 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val QUIET_END = intPreferencesKey("quiet_hours_end")
         val DISMISSED_UPDATES = stringSetPreferencesKey("dismissed_updates")
         val READ_GUIDES = stringSetPreferencesKey("read_guides")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }

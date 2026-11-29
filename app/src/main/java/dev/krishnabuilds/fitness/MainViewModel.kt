@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,6 +24,8 @@ data class AppUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentIndex: Int = 0,
     val fullScreen: Boolean = true,
+    /** First run: no profile yet and the welcome tour not done. Read once at launch. */
+    val onboarding: Boolean = false,
 )
 
 /** Where a tapped reminder should land. */
@@ -30,13 +33,19 @@ data class ReminderLink(val type: ReminderType, val mealId: Long? = null, val se
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    settings: SettingsStore,
+    private val settings: SettingsStore,
     private val profiles: ProfileRepository,
     scheduler: ReminderScheduler,
     workManager: WorkManager,
 ) : ViewModel() {
     val state: StateFlow<AppUiState> = combine(settings.settings, profiles.activeProfile) { s, p ->
-        AppUiState(ready = true, themeMode = s.themeMode, accentIndex = p?.colorIndex ?: 0, fullScreen = s.fullScreen)
+        AppUiState(
+            ready = true,
+            themeMode = s.themeMode,
+            accentIndex = p?.colorIndex ?: 0,
+            fullScreen = s.fullScreen,
+            onboarding = !s.onboardingDone && p == null,
+        )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
     private val _link = MutableStateFlow<ReminderLink?>(null)
@@ -46,6 +55,10 @@ class MainViewModel @Inject constructor(
         // Opening the app re-arms reminders (meal times may have changed with a new
         // plan), and makes sure the daily safety net is queued.
         viewModelScope.launch { scheduler.rescheduleAll() }
+        // Phones that had profiles before the tour existed never see it.
+        viewModelScope.launch {
+            if (!settings.settings.first().onboardingDone && profiles.activeProfile.first() != null) settings.setOnboardingDone(true)
+        }
         ReminderRearmWorker.enqueue(workManager)
     }
 

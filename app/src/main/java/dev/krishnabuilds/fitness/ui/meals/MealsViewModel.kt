@@ -18,6 +18,8 @@ import dev.krishnabuilds.fitness.data.repo.profileId
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
+import dev.krishnabuilds.fitness.data.repo.StarterMealPlanner
+import dev.krishnabuilds.fitness.data.repo.WeekPlanner
 import dev.krishnabuilds.fitness.data.repo.WeekRepeater
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
@@ -102,6 +104,8 @@ class MealsViewModel @Inject constructor(
     private val instructionStore: PlanInstructionsStore,
     private val nutriAi: NutritionistAiService,
     private val repeater: WeekRepeater,
+    private val starter: StarterMealPlanner,
+    private val planner: WeekPlanner,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -175,29 +179,43 @@ class MealsViewModel @Inject constructor(
     }
 
     /** A fresh 7 days from today, replacing anything planned from today on. */
-    fun planWeekFromToday() = withProfile { scheduler.planDays(it.id, LocalDate.now(clock), DAYS) }
+    fun planWeekFromToday() = withProfile { plan(it, LocalDate.now(clock), DAYS) }
 
     fun planNextWeek() = withProfile { p ->
         val s = state.value as? MealsUiState.Ready
         val start = s?.lastDay?.plusDays(1) ?: LocalDate.now(clock)
-        scheduler.planDays(p.id, start, DAYS)
+        plan(p, start, DAYS)
     }
 
     /**
      * The last 7 planned days again from the day after, with portions scaled to
      * today's targets and every day re-checked. Days that no longer pass are planned
-     * by the AI when it's set up; otherwise they're left to "Generate this day".
+     * afresh: by the AI when it's set up, otherwise from the built-in dishes.
      */
     fun repeatLastWeek() = withProfile { p ->
         val s = state.value as? MealsUiState.Ready ?: return@withProfile
         val last = s.lastDay ?: return@withProfile
         val out = repeater.repeatMeals(p, last)
-        if (out.copiedDays > 0 && out.toPlan.isNotEmpty() && s.aiReady) scheduler.fillDays(p.id, out.toPlan)
-        else if (out.copiedDays == 0 && s.aiReady) scheduler.planDays(p.id, out.start, DAYS)
-        _messages.emit(out.message + if (out.copiedDays == 0 && s.aiReady) " · planning a fresh week" else "")
+        val ai = aiReady()
+        when {
+            out.copiedDays > 0 && out.toPlan.isNotEmpty() ->
+                if (ai) scheduler.fillDays(p.id, out.toPlan) else starter.fillDays(p, out.toPlan)
+            out.copiedDays == 0 -> if (ai) scheduler.planDays(p.id, out.start, DAYS) else starter.planDays(p, out.start, DAYS)
+        }
+        _messages.emit(out.message + if (out.copiedDays == 0) " · planning a fresh week" else "")
     }
 
-    fun generateDay(day: LocalDate) = withProfile { scheduler.planDays(it.id, day, 1, singleDay = true) }
+    fun generateDay(day: LocalDate) = withProfile { p ->
+        if (aiReady()) scheduler.planDays(p.id, day, 1, singleDay = true)
+        else if (starter.fillDays(p, listOf(day)) == 0) _messages.emit("No built-in dishes fit this day's rules. Set up AI for more choice.")
+    }
+
+    /** By AI when it's set up; otherwise built-in dishes, planned on the phone at once. */
+    private suspend fun plan(p: Profile, start: LocalDate, days: Int) {
+        planner.meals(p, start, days)?.let { _messages.emit(it) }
+    }
+
+    private suspend fun aiReady(): Boolean = planner.aiReady()
 
     /**
      * The "tell the AI what to change" box. Saves [text] (when [remember]) so every

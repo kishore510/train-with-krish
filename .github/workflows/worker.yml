@@ -87,7 +87,7 @@ jobs:
           URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)"
           {
             echo "### AI proxy deployed"
-            [ -n "$URL" ] && echo "Proxy URL: \`$URL\` (enter it in the app under Profiles → AI, or set the repository variable AI_PROXY_URL)"
+            [ -n "$URL" ] && echo "Proxy URL: \`$URL\` (enter it in the app under Settings → AI → A proxy, or set the repository variable AI_PROXY_URL)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update Worker secrets
