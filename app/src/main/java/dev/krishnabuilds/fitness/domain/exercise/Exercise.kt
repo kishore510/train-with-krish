@@ -24,6 +24,8 @@ data class Exercise(
     val stresses: Set<BodyArea> = emptySet(),
     /** How the move looks, for the animated figure. */
     val motion: Motion = Motion.BREATHE,
+    /** Why the move is worth doing, in a line: shown in the session list and the player. */
+    val benefit: String = "",
 ) {
     fun isAvailableWith(owned: Set<Equipment>): Boolean =
         Equipment.FULL_GYM in owned || owned.containsAll(equipment)

@@ -24,6 +24,8 @@ data class Settings(
     val fullScreen: Boolean = true,
     /** For this phone, so it applies to both profiles' reminders. */
     val quietHours: QuietHours = QuietHours(),
+    /** The workout player reads moves, rests and countdowns out loud. */
+    val voiceCoach: Boolean = false,
 )
 
 @Singleton
@@ -34,6 +36,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             activeProfileId = p[ACTIVE_PROFILE],
             themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             fullScreen = p[FULL_SCREEN] ?: true,
+            voiceCoach = p[VOICE_COACH] ?: false,
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -56,6 +59,10 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         store.edit { it[FULL_SCREEN] = enabled }
     }
 
+    suspend fun setVoiceCoach(enabled: Boolean) {
+        store.edit { it[VOICE_COACH] = enabled }
+    }
+
     suspend fun setQuietHours(q: QuietHours) {
         store.edit {
             it[QUIET_ON] = q.enabled
@@ -68,6 +75,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val ACTIVE_PROFILE = longPreferencesKey("active_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val FULL_SCREEN = booleanPreferencesKey("full_screen")
+        val VOICE_COACH = booleanPreferencesKey("voice_coach")
         val QUIET_ON = booleanPreferencesKey("quiet_hours_on")
         val QUIET_START = intPreferencesKey("quiet_hours_start")
         val QUIET_END = intPreferencesKey("quiet_hours_end")

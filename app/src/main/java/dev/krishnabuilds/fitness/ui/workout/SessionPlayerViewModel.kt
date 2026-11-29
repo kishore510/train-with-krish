@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import dev.krishnabuilds.fitness.data.prefs.SettingsStore
 import java.time.Clock
 import javax.inject.Inject
 
@@ -64,8 +66,18 @@ class SessionPlayerViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val workouts: WorkoutRepository,
     private val restNotifier: RestTimerNotifier,
+    private val settings: SettingsStore,
     private val clock: Clock,
 ) : ViewModel() {
+
+    /** When the player was opened: the session clock runs from here until a set stamps the start. */
+    val openedAtMillis: Long = clock.millis()
+
+    /** Whether the voice coach reads the workout out loud (a phone-wide setting). */
+    val voiceOn: StateFlow<Boolean> = settings.settings.map { it.voiceCoach }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setVoice(on: Boolean) = viewModelScope.launch { settings.setVoiceCoach(on) }
 
     private val sessionId = savedState.toRoute<WorkoutSessionRoute>().id
 
@@ -101,7 +113,7 @@ class SessionPlayerViewModel @Inject constructor(
 
     fun complete(step: Step, reps: Int?, weightKg: Double?, rpe: Int?, durationSec: Int?) = viewModelScope.launch {
         val s = state.value as? PlayerUiState.Ready ?: return@launch
-        workouts.start(sessionId)
+        workouts.start(sessionId, java.time.Instant.ofEpochMilli(openedAtMillis))
         // Redoing a set replaces what was logged for it.
         s.logs.filter { Step.key(it.block, it.itemIndex, it.setIndex) == step.key }.forEach { workouts.undoSet(it.id) }
         workouts.logSet(
@@ -158,7 +170,7 @@ class SessionPlayerViewModel @Inject constructor(
 
     fun finish(note: String) = viewModelScope.launch {
         endRest()
-        workouts.start(sessionId)
+        workouts.start(sessionId, java.time.Instant.ofEpochMilli(openedAtMillis))
         workouts.finish(sessionId, note)
         _events.emit(PlayerEvent.Finished)
     }

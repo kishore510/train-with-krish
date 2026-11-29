@@ -68,6 +68,13 @@ import dev.krishnabuilds.fitness.ui.components.ProgressRing
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import dev.krishnabuilds.fitness.domain.workout.Announcer
 import kotlinx.coroutines.delay
 import java.time.Duration
 import kotlin.math.roundToInt
@@ -84,12 +91,21 @@ class PlayerActions(
     val restFinished: () -> Unit = {},
     val finish: (String) -> Unit = {},
     val now: () -> Long = System::currentTimeMillis,
+    /** When the session clock started (the session's start, else when the player opened). */
+    val openedAtMillis: Long = 0,
+    val voiceOn: Boolean = false,
+    val setVoice: (Boolean) -> Unit = {},
 )
 
 @Composable
 fun SessionPlayerScreen(onBack: () -> Unit, viewModel: SessionPlayerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val voiceOn by viewModel.voiceOn.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
+    // One text-to-speech engine while the voice is on; released when it's off or the player closes.
+    val coach = remember(voiceOn) { if (voiceOn) VoiceCoach(context) else null }
+    DisposableEffect(coach) { onDispose { coach?.shutdown() } }
 
     // The phone stays awake while a workout is on screen.
     val view = LocalView.current
@@ -114,7 +130,7 @@ fun SessionPlayerScreen(onBack: () -> Unit, viewModel: SessionPlayerViewModel = 
                 Button(onClick = onBack) { Text("Back") }
             }
         }
-        is PlayerUiState.Ready -> PlayerContent(
+        is PlayerUiState.Ready -> CompositionLocalProvider(LocalVoiceCoach provides coach) { PlayerContent(
             s,
             PlayerActions(
                 back = onBack,
@@ -127,13 +143,29 @@ fun SessionPlayerScreen(onBack: () -> Unit, viewModel: SessionPlayerViewModel = 
                 restFinished = viewModel::restFinished,
                 finish = viewModel::finish,
                 now = viewModel::now,
+                openedAtMillis = s.session.startedAt?.toEpochMilli() ?: viewModel.openedAtMillis,
+                voiceOn = voiceOn,
+                setVoice = viewModel::setVoice,
             ),
-        )
+        ) }
     }
 }
 
 @Composable
 internal fun PlayerContent(s: PlayerUiState.Ready, actions: PlayerActions) {
+    val coach = LocalVoiceCoach.current
+    val resting = s.rest != null
+    val summary = s.session.done || s.step == null
+    // A new set (or the end of a rest) announces the move; a new rest says how long and what's next.
+    LaunchedEffect(coach, s.step?.key, resting, summary) {
+        if (coach == null || summary) return@LaunchedEffect
+        val step = s.step ?: return@LaunchedEffect
+        if (resting) coach.say(Announcer.rest(s.rest!!.totalSec, step, s.library[step.item.exerciseId]), interrupt = true)
+        else coach.say(Announcer.step(step, s.exercise), interrupt = true)
+    }
+    LaunchedEffect(coach, summary) {
+        if (coach != null && summary && !s.session.done) coach.say(Announcer.FINISHED, interrupt = true)
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         TopBar(s, actions)
         Column(
@@ -160,12 +192,38 @@ private fun TopBar(s: PlayerUiState.Ready, actions: PlayerActions) {
                 val done = s.doneKeys.size
                 Text("$done of ${s.steps.size} sets done", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (!s.session.done && !s.finishedAll) SessionClock(s, actions)
+            IconButton(onClick = { actions.setVoice(!actions.voiceOn) }) {
+                Icon(
+                    if (actions.voiceOn) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                    contentDescription = if (actions.voiceOn) "Voice coach on. Turn off" else "Voice coach off. Turn on",
+                    tint = if (actions.voiceOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (!s.session.done && !s.finishedAll) TextButton(onClick = { actions.skipToSummary(s) }) { Text("End") }
         }
         LinearProgressIndicator(
             progress = { if (s.steps.isEmpty()) 1f else s.doneKeys.size / s.steps.size.toFloat() },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         )
+    }
+}
+
+/** Time in the session so far, and about how long is left. */
+@Composable
+private fun SessionClock(s: PlayerUiState.Ready, actions: PlayerActions) {
+    var now by remember { mutableLongStateOf(actions.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = actions.now()
+            delay(1_000)
+        }
+    }
+    val elapsed = if (actions.openedAtMillis > 0) ((now - actions.openedAtMillis) / 1000).toInt().coerceAtLeast(0) else null
+    val leftMin = (SessionTiming.remainingSeconds(s.steps, s.doneKeys) + 59) / 60
+    Column(horizontalAlignment = Alignment.End, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        if (elapsed != null) Text(clock(elapsed), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+        Text("~$leftMin min left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -194,6 +252,7 @@ private fun SetPanel(s: PlayerUiState.Ready, step: Step, actions: PlayerActions)
     exercise?.let { FigureTile(it.motion, animate = true, modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp), label = "${it.name}, animated") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { exercise?.muscleGroups?.take(3)?.forEach { MuscleTag(it) } }
     Text(dose(item), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    exercise?.benefit?.takeIf { it.isNotBlank() }?.let { BenefitLine(it) }
     exercise?.cue?.let { SectionCard { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     if (item.notes.isNotBlank()) Text(item.notes, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -270,8 +329,15 @@ private fun NumberRow(label: String, value: String, onMinus: () -> Unit, onPlus:
 @Composable
 private fun TimedSet(key: String, seconds: Int, onDone: () -> Unit) {
     val haptics = LocalHapticFeedback.current
+    val coach = LocalVoiceCoach.current
     var left by rememberSaveable(key) { mutableIntStateOf(seconds) }
     var running by rememberSaveable(key) { mutableStateOf(false) }
+    LaunchedEffect(left, running) {
+        if (!running || coach == null) return@LaunchedEffect
+        if (left == seconds) coach.say(Announcer.GO, interrupt = true)
+        else if (left == 0) coach.say(Announcer.HOLD_DONE, interrupt = true)
+        else Announcer.tick(left, seconds)?.let { coach.say(it, interrupt = true) }
+    }
     LaunchedEffect(key, running) {
         while (running && left > 0) {
             delay(1_000)
@@ -315,6 +381,12 @@ private fun RestPanel(s: PlayerUiState.Ready, actions: PlayerActions) {
         }
     }
     val left = ((rest.endsAtMillis - now + 999) / 1000).toInt().coerceAtLeast(0)
+    val coach = LocalVoiceCoach.current
+    LaunchedEffect(left) {
+        if (coach == null || left == rest.totalSec) return@LaunchedEffect
+        if (left == 0) coach.say(Announcer.REST_OVER, interrupt = true)
+        else Announcer.tick(left, rest.totalSec)?.let { coach.say(it, interrupt = true) }
+    }
     Text("REST", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         ProgressRing(left / rest.totalSec.toFloat(), AppTheme.colors.water, AppTheme.colors.waterTrack, size = 220.dp, stroke = 14.dp) {
@@ -405,4 +477,15 @@ internal fun setText(log: SetLog): String = listOfNotNull(
     log.rpe?.let { "RPE $it" },
 ).joinToString(" · ")
 
-private fun clock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
+/** Why the move is in the plan, one line, under its dose. */
+@Composable
+internal fun BenefitLine(text: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.Top) {
+        Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+private fun clock(seconds: Int): String =
+    if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60)

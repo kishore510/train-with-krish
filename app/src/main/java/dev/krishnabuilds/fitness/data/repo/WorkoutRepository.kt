@@ -74,7 +74,8 @@ class WorkoutRepository @Inject constructor(
         dao.update(row.replacedWith(planned).copy(adjusted = null, original = null))
     }
 
-    suspend fun start(id: Long) = dao.markStarted(id, Instant.now(clock))
+    /** Marks the session started (only the first time), at [at] or now. */
+    suspend fun start(id: Long, at: Instant = Instant.now(clock)) = dao.markStarted(id, at)
 
     suspend fun finish(id: Long, note: String) = dao.markCompleted(id, Instant.now(clock), note.trim())
 

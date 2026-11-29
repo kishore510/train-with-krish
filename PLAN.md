@@ -444,3 +444,12 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    **R8** with resource shrinking: the release APK went from about 50 MB to 6.5 MB.
    Keep rules in `app/proguard-rules.pro` (serializers, and enum names, which are
    stored in the database and JSON); `mapping.txt` decodes crash traces.
+7. **After phase 6**: a new app icon (adaptive, with a monochrome layer). Every move in
+   the library has a one-line `benefit` ("why it's worth doing"), shown in the
+   session list and the player. The player shows a session clock (elapsed, and about
+   how long is left from `SessionTiming.remainingSeconds`) and each move's
+   estimated minutes. An optional voice coach (speaker button in the player, off by
+   default, a phone-wide setting) reads each move's name, dose and cue, which set it
+   is, rests and what's next, and countdowns (halfway, 10 seconds, 3-2-1), using the
+   phone's own text-to-speech; music is ducked while it speaks. The words come from
+   `domain/workout/Announcer.kt`.

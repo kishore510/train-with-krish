@@ -106,7 +106,7 @@ class WorkoutRenderTest {
     }
 
     @Test fun player_main_set() {
-        render("player_set", dark = false) { PlayerContent(player(index = 2, logs = listOf(log(0)).map { it.copy(setIndex = 0) }), PlayerActions()) }
+        render("player_set", dark = false) { PlayerContent(player(index = 2, logs = listOf(log(0)).map { it.copy(setIndex = 0) }), PlayerActions(now = { 1_000_000L + 754_000L }, openedAtMillis = 1_000_000L, voiceOn = true)) }
         compose.onNodeWithText("Done set").assertExists()
     }
 
