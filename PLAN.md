@@ -114,7 +114,7 @@ Later phases:
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
 - **reminders** (v5): profileId, type WATER/MEAL/WORKOUT/JOURNAL (unique together), enabled, atMinute, untilMinute, everyMinutes, leadMinutes, days (bit set, Monday = bit 0). Quiet hours live in DataStore
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
-- **progress_photos** (id, profileId, day, pose FRONT/SIDE/BACK, file in app-private storage, weightKg?). Never uploaded, and excluded from backup.
+- **progress_photos** (v6): id, profileId, day, pose FRONT/SIDE/BACK, fileName (in app-private `files/progress`), takenAt, weightKg?. Never uploaded, and excluded from backup.
 
 The exercise library is bundled as `assets/exercises.json`, read-only and loaded at
 startup. It is not a Room table, so it can be updated without a migration. Plans
@@ -389,8 +389,22 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    start, and by a daily WorkManager job. A battery guide checks battery optimisation,
    asks to lift it, and has steps for Samsung, Xiaomi, OnePlus/OPPO/realme and Vivo.
    Room v5 adds `reminders` (one row per profile and type).
-5. **Journal & progress**: full entry, trend charts (weight EMA, mood, energy,
-   sleep), adherence grid, streaks, progress photos with comparison.
+5. **Journal & progress** *(done)*: a full entry (any recent day: weight, mood,
+   energy, sleep, note), editable and deletable; the profile's weight follows the latest
+   logged weight, so targets keep up. Weight trend as a per-day EMA (α 0.1, gaps count
+   as that many days; `domain/progress/WeightTrend.kt`) with raw readings behind it and
+   "−x kg in 30 days" once a week of readings exists; small charts for mood, energy and
+   sleep over 30/90/365 days, drawn in code with tap-and-drag readout
+   (`ui/journal/TrendChart.kt`). A weekly grid (workout ✓/✕/rest, meals eaten, water
+   target, mood) with tiles for workouts done, water days, calorie days within ±10 %
+   and average sleep (`domain/progress/Adherence.kt`), browsable week by week; current
+   and best streaks. Progress photos: front, side and back every 14 days, taken in the
+   app (CameraX) with the last photo of the pose overlaid at 40 %, a 5 s self-timer and
+   keep/retake, or imported from the gallery (dated from the file). Every image is
+   re-encoded upright, at most 1600 px, without metadata, into app-private
+   `files/progress` (no backup, deleted with the profile). Compare two dates of a pose
+   side by side or with a draggable divider, with days apart and weight change.
+   Room v6 adds `progress_photos`.
 6. **Check-in and polish**: weekly check-in, animations, haptics, empty states,
    R8 minification (APK is about 50 MB until then, mostly the icon set),
    backup/export.

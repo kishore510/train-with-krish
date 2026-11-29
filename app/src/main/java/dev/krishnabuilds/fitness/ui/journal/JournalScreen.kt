@@ -1,83 +1,516 @@
 package dev.krishnabuilds.fitness.ui.journal
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.data.db.JournalEntry
-import dev.krishnabuilds.fitness.data.db.JournalDao
-import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.domain.progress.Adherence
+import dev.krishnabuilds.fitness.domain.progress.DailyValue
+import dev.krishnabuilds.fitness.domain.progress.DayMarks
+import dev.krishnabuilds.fitness.domain.progress.Pose
+import dev.krishnabuilds.fitness.domain.progress.Summary
+import dev.krishnabuilds.fitness.domain.progress.WorkoutMark
+import dev.krishnabuilds.fitness.ui.components.ChoiceChips
 import dev.krishnabuilds.fitness.ui.components.EmptyState
+import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.SectionCard
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import java.time.Clock
+import dev.krishnabuilds.fitness.ui.components.TapTarget
+import dev.krishnabuilds.fitness.ui.photos.LocalPhotoLoader
+import dev.krishnabuilds.fitness.ui.photos.PhotoThumb
+import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
-import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class JournalViewModel @Inject constructor(profiles: ProfileRepository, dao: JournalDao, clock: Clock) : ViewModel() {
-    val entries: StateFlow<List<JournalEntry>> = profiles.activeProfile.flatMapLatest { p ->
-        if (p == null) flowOf(emptyList()) else dao.observeSince(p.id, LocalDate.now(clock).minusDays(30))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-}
-
-private val MOODS = listOf("😞", "😕", "😐", "🙂", "😄")
+/** What the Journal screen can ask for; defaults do nothing, for previews and tests. */
+data class JournalActions(
+    val setRange: (ChartRange) -> Unit = {},
+    val shiftWeek: (Long) -> Unit = {},
+    val newEntry: (weightFirst: Boolean) -> Unit = {},
+    val editEntry: (JournalEntry) -> Unit = {},
+    val openPhotos: () -> Unit = {},
+    val takePhotos: () -> Unit = {},
+    val compare: () -> Unit = {},
+)
 
 @Composable
-fun JournalScreen(viewModel: JournalViewModel = hiltViewModel()) {
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
-    if (entries.isEmpty()) {
-        EmptyState(
+fun JournalScreen(
+    onOpenPhotos: () -> Unit,
+    onTakePhotos: () -> Unit,
+    onCompare: () -> Unit,
+    viewModel: JournalViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<EditorRequest?>(null) }
+    val s = state
+    CompositionLocalProvider(LocalPhotoLoader provides viewModel::loadPhoto) {
+        JournalContent(
+            s,
+            JournalActions(
+                setRange = viewModel::setRange,
+                shiftWeek = viewModel::shiftWeek,
+                newEntry = { weightFirst -> (s as? JournalUiState.Ready)?.let { editing = EditorRequest(JournalEntry(profileId = it.profile.id, day = it.today, loggedAt = java.time.Instant.EPOCH), weightFirst) } },
+                editEntry = { editing = EditorRequest(it, false) },
+                openPhotos = onOpenPhotos,
+                takePhotos = onTakePhotos,
+                compare = onCompare,
+            ),
+        )
+    }
+    val request = editing
+    if (request != null && s is JournalUiState.Ready) {
+        EntryEditorSheet(
+            entry = request.entry,
+            today = s.today,
+            focusWeight = request.weightFirst,
+            lastWeightKg = s.weight.latest?.kg ?: s.profile.weightKg,
+            onSave = { viewModel.save(it); editing = null },
+            onDelete = { viewModel.delete(it); editing = null },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+private data class EditorRequest(val entry: JournalEntry, val weightFirst: Boolean)
+
+@Composable
+fun JournalContent(state: JournalUiState, actions: JournalActions) {
+    when (state) {
+        JournalUiState.Loading -> Box(Modifier.fillMaxSize())
+        JournalUiState.NoProfile -> EmptyState(
             emoji = "📓",
             title = "Your journal",
-            body = "Check-ins from Today show up here. Trends for weight, mood, energy and sleep, plus progress photos, arrive in a later update.",
+            body = "Add a profile first. Your weight trend, how you've felt, and progress photos will show up here.",
             modifier = Modifier.statusBarsPadding(),
         )
-        return
+        is JournalUiState.Ready -> Ready(state, actions)
     }
-    val fmt = DateTimeFormatter.ofPattern("EEE d MMM · h:mm a", Locale.getDefault())
+}
+
+@Composable
+private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Journal", style = MaterialTheme.typography.headlineLarge) }
-        items(entries, key = { it.id }) { e ->
-            SectionCard {
-                Text(e.loggedAt.atZone(ZoneId.systemDefault()).format(fmt), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Journal", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+                FilledTonalButton(onClick = { actions.newEntry(false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("New entry")
+                }
+            }
+        }
+        item { WeekCard(s, actions) }
+        item { StreakCard(s) }
+        item { ChoiceChips(ChartRange.entries, s.range, { it.label }, actions.setRange) }
+        item { WeightCard(s, actions) }
+        item { FeelCard(s) }
+        item { PhotosCard(s, actions) }
+        item { Text("Recent entries", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
+        if (s.entries.isEmpty()) {
+            item {
                 Text(
-                    listOfNotNull(
-                        e.mood?.let { "Mood ${MOODS[it - 1]}" },
-                        e.energy?.let { "Energy $it/5" },
-                        e.sleepHours?.let { "Sleep ${it}h" },
-                        e.weightKg?.let { "$it kg" },
-                    ).joinToString("   "),
-                    style = MaterialTheme.typography.titleMedium,
+                    "Nothing in the last 30 days. Check-ins from Today and new entries show up here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        items(s.entries, key = { it.id }) { EntryCard(it, onClick = { actions.editEntry(it) }) }
+    }
+}
+
+// ── Weight ──────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
+    val w = s.weight
+    val accent = MaterialTheme.colorScheme.primary
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Weight trend", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(w.latest?.let { "${kg(it.trendKg)} kg" } ?: "No weight yet", style = MaterialTheme.typography.headlineMedium)
+                w.change?.let { c ->
+                    val arrow = when {
+                        abs(c.kg) < 0.05 -> "→"
+                        c.kg < 0 -> "↓"
+                        else -> "↑"
+                    }
+                    Text("$arrow ${signedKg(c.kg)} kg in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Button(onClick = { actions.newEntry(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Log weight") }
+        }
+        if (w.points.isEmpty()) {
+            Text(
+                "Log your weight a few mornings a week. The trend line smooths out day-to-day swings from water and salt.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val fmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
+            TrendChart(
+                line = w.points.map { ChartPoint(it.day, it.trendKg) },
+                scatter = w.points.map { ChartPoint(it.day, it.kg) },
+                from = s.today.minusDays(s.range.days),
+                to = s.today,
+                color = accent,
+                format = ::axisNumber,
+                describe = { i -> w.points[i].let { "${it.day.format(fmt)} · trend ${kg(it.trendKg)} · logged ${kg(it.kg)}" } },
+                summary = "Weight trend over ${s.range.label}: ${w.latest?.let { kg(it.trendKg) }} kg now",
+                showMarkers = false,
+                height = 180.dp,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                LegendKey(accent.copy(alpha = 0.35f), dot = true, label = "Logged")
+                LegendKey(accent, dot = false, label = "Trend")
             }
         }
     }
 }
+
+@Composable
+private fun LegendKey(color: Color, dot: Boolean, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            color = color,
+            shape = if (dot) CircleShape else MaterialTheme.shapes.extraSmall,
+            modifier = if (dot) Modifier.size(8.dp) else Modifier.width(16.dp).height(2.dp),
+        ) {}
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// ── Mood, energy, sleep ─────────────────────────────────────────────────────────
+
+@Composable
+private fun FeelCard(s: JournalUiState.Ready) {
+    SectionCard(title = "How you've felt") {
+        if (s.mood.isEmpty() && s.energy.isEmpty() && s.sleep.isEmpty()) {
+            Text(
+                "Mood, energy and sleep from your check-ins will chart here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@SectionCard
+        }
+        SmallTrend("Mood", s.mood, s, 1.0..5.0) { v -> "${Moods[Adherence.moodIndex(v)]} ${"%.1f".format(v)}" }
+        SmallTrend("Energy", s.energy, s, 1.0..5.0) { v -> "${"%.1f".format(v)} / 5" }
+        SmallTrend("Sleep", s.sleep, s, null) { v -> "${"%.1f".format(v)} h" }
+    }
+}
+
+@Composable
+private fun SmallTrend(title: String, values: List<DailyValue>, s: JournalUiState.Ready, range: ClosedFloatingPointRange<Double>?, label: (Double) -> String) {
+    val fmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
+    val avg = values.takeIf { it.isNotEmpty() }?.map { it.value }?.average()
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            avg?.let { "average ${label(it)}" } ?: "nothing logged",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (values.isNotEmpty()) {
+        TrendChart(
+            line = values.map { ChartPoint(it.day, it.value) },
+            from = s.today.minusDays(s.range.days),
+            to = s.today,
+            color = MaterialTheme.colorScheme.primary,
+            format = ::axisNumber,
+            describe = { i -> "${values[i].day.format(fmt)} · ${label(values[i].value)}" },
+            summary = "$title over ${s.range.label}" + (avg?.let { ", average ${label(it)}" } ?: ""),
+            yRange = range,
+            showMarkers = values.size <= 40,
+            height = 120.dp,
+        )
+    }
+}
+
+// ── This week ───────────────────────────────────────────────────────────────────
+
+@Composable
+private fun WeekCard(s: JournalUiState.Ready, actions: JournalActions) {
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { actions.shiftWeek(-1) }, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Previous week")
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (s.isThisWeek) "This week" else "Week of ${s.weekStart.format(fmt)}", style = MaterialTheme.typography.titleLarge)
+                Text("${s.weekStart.format(fmt)} – ${s.weekStart.plusDays(6).format(fmt)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { actions.shiftWeek(1) }, enabled = !s.isThisWeek, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Next week")
+            }
+        }
+        StatTiles(s.summary)
+        AdherenceGrid(s.week, s.today)
+    }
+}
+
+@Composable
+private fun StatTiles(sum: Summary) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile("Workouts", if (sum.workoutsDue == 0) "–" else "${sum.workoutsDone}/${sum.workoutsDue}", "done", Modifier.weight(1f))
+            StatTile("Water", "${sum.waterDaysMet}/${sum.days}", "days on target", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile("Calories", if (sum.planDays == 0) "–" else "${sum.kcalOnTargetDays}/${sum.planDays}", "days within 10 %", Modifier.weight(1f))
+            StatTile("Sleep", sum.avgSleepHours?.let { "%.1f h".format(it) } ?: "–", "average", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, caption: String, modifier: Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.headlineSmall)
+            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Days across, measures down. Every mark is a symbol or text, never colour alone. */
+@Composable
+private fun AdherenceGrid(days: List<DayMarks>, today: LocalDate) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GridRow("", days) { d ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${d.day.dayOfMonth}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (d.day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        val rows = listOf<Pair<String, (DayMarks) -> Mark>>(
+            "Workout" to { d ->
+                when (d.workout) {
+                    WorkoutMark.DONE -> Mark("✓", true)
+                    WorkoutMark.MISSED -> Mark("✕", false)
+                    WorkoutMark.UPCOMING -> Mark("○", false)
+                    WorkoutMark.NONE -> Mark(if (d.future) "" else "rest", false, small = true)
+                }
+            },
+            "Meals" to { d ->
+                val m = d.meals
+                when {
+                    m == null -> Mark("–", false)
+                    m.eaten >= m.planned -> Mark("✓", true)
+                    d.future -> Mark("", false)
+                    else -> Mark("${m.eaten}/${m.planned}", false, small = true)
+                }
+            },
+            "Water" to { d ->
+                when {
+                    d.waterMet -> Mark("✓", true)
+                    d.future -> Mark("", false)
+                    d.waterMl == 0 -> Mark("–", false)
+                    else -> Mark("%.1fL".format(d.waterMl / 1000.0), false, small = true)
+                }
+            },
+            "Mood" to { d -> Mark(d.mood?.let { Moods[Adherence.moodIndex(it)] } ?: if (d.future) "" else "·", false) },
+        )
+        rows.forEach { (label, mark) -> GridRow(label, days) { d -> MarkCell(mark(d)) } }
+    }
+}
+
+private data class Mark(val text: String, val good: Boolean, val small: Boolean = false)
+
+@Composable
+private fun GridRow(label: String, days: List<DayMarks>, cell: @Composable (DayMarks) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+        days.forEach { d -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { cell(d) } }
+    }
+}
+
+@Composable
+private fun MarkCell(m: Mark) {
+    Surface(
+        shape = CircleShape,
+        color = if (m.good) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        border = if (m.good) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant).takeIf { m.text.isNotEmpty() },
+        modifier = Modifier.size(36.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                m.text,
+                style = if (m.small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+                color = if (m.good) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+// ── Streak ──────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun StreakCard(s: JournalUiState.Ready) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🔥", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when (s.streak.current) {
+                        0 -> "Start a streak today"
+                        1 -> "1 day in a row"
+                        else -> "${s.streak.current} days in a row"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (s.streak.current > 0) AppTheme.colors.streak else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    "Any water or journal entry counts. Best so far: ${s.streak.best} ${if (s.streak.best == 1) "day" else "days"}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+// ── Progress photos ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun PhotosCard(s: JournalUiState.Ready, actions: JournalActions) {
+    val p = s.photos
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+    SectionCard(title = "Progress photos") {
+        val due = p.daysUntilDue
+        Text(
+            when {
+                due == null -> "Front, side and back, every 2 weeks, in the same spot and light. They stay on this phone and are never uploaded."
+                due <= 0 -> "A new set is due today."
+                due == 1L -> "Next set due tomorrow."
+                else -> "Next set due in $due days."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (due != null && due <= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (p.latest.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pose.entries.forEach { pose ->
+                    val photo = p.latest.firstOrNull { it.pose == pose }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PhotoThumb(photo, pose, Modifier.fillMaxWidth(), onClick = actions.openPhotos)
+                        Text(
+                            "${pose.label}${photo?.let { " · " + it.day.format(fmt) } ?: ""}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = actions.takePhotos, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                Icon(Icons.Outlined.CameraAlt, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Take photos")
+            }
+            if (p.count > 0) {
+                OutlinedButton(onClick = if (p.count >= 2) actions.compare else actions.openPhotos, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                    Text(if (p.count >= 2) "Compare" else "View")
+                }
+            }
+        }
+    }
+}
+
+// ── Entries ─────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
+    val dayFmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
+    val timeFmt = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()) }
+    val loggedDay = e.loggedAt.atZone(ZoneId.systemDefault())
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                e.day.format(dayFmt) + if (loggedDay.toLocalDate() == e.day) " · ${loggedDay.format(timeFmt)}" else "",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val line = listOfNotNull(
+                e.mood?.let { "Mood ${Moods[it - 1]}" },
+                e.energy?.let { "Energy $it/5" },
+                e.sleepHours?.let { "Sleep ${hours(it)} h" },
+                e.weightKg?.let { "${kg(it)} kg" },
+            ).joinToString("   ")
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.titleMedium)
+            if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+internal fun kg(v: Double): String = "%.1f".format(v)
+private fun signedKg(v: Double): String = (if (v > 0) "+" else if (v < 0) "−" else "") + "%.1f".format(abs(v))
+internal fun hours(v: Double): String = if (abs(v - v.roundToInt()) < 0.01) "${v.roundToInt()}" else "%.1f".format(v)

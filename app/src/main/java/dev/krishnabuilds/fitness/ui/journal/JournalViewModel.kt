@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.journal
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -161,6 +162,8 @@ class JournalViewModel @Inject constructor(
     fun save(entry: JournalEntry) = viewModelScope.launch { journal.save(entry) }
 
     fun delete(entry: JournalEntry) = viewModelScope.launch { journal.delete(entry) }
+
+    suspend fun loadPhoto(fileName: String, maxPx: Int): ImageBitmap? = photos.load(fileName, maxPx)
 
     private companion object {
         const val RECENT_DAYS = 30L

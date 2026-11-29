@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.progress.Pose
 import dev.krishnabuilds.fitness.domain.reminders.ReminderConfig
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import kotlinx.coroutines.flow.first
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -149,6 +151,26 @@ class MigrationTest {
             assertThat(db.reminderDao().forProfile(1)).isEmpty()
             db.reminderDao().upsert(ReminderEntity.from(1, ReminderConfig.default(ReminderType.WATER).copy(enabled = true)))
             assertThat(db.reminderDao().get(1, ReminderType.WATER)!!.enabled).isTrue()
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun `5 to 6 keeps the journal and adds progress photos`() = runTest {
+        createAt(5) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0)",
+            )
+            execSQL("INSERT INTO journal_entries (profileId, day, loggedAt, mood, energy, sleepHours, weightKg, note) VALUES (1, 20000, 0, 4, NULL, NULL, 57.5, 'ok')")
+        }
+        val db = openCurrent()
+        try {
+            assertThat(db.journalDao().latestWeight(1)).isEqualTo(57.5)
+            val id = db.progressPhotoDao().insert(ProgressPhoto(profileId = 1, day = LocalDate.ofEpochDay(20001), pose = Pose.SIDE, fileName = "a.jpg", takenAt = Instant.EPOCH))
+            assertThat(db.progressPhotoDao().latest(1, Pose.SIDE)!!.id).isEqualTo(id)
             assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
         } finally {
             db.close()
