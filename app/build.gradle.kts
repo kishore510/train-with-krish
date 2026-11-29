@@ -52,8 +52,10 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // R8 is switched on in the polish phase, once it can be tested on a device.
-            isMinifyEnabled = false
+            // R8 shrinks code and drops unused resources (most of the icon set). The
+            // libraries ship their own keep rules; app-specific ones are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
