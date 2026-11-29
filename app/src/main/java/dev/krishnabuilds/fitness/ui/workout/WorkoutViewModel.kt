@@ -11,6 +11,8 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.data.repo.WeekRepeater
+import dev.krishnabuilds.fitness.data.repo.WorkoutRepeatOutcome
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
 import dev.krishnabuilds.fitness.data.repo.workoutPlanInput
 import dev.krishnabuilds.fitness.domain.exercise.Exercise
@@ -71,6 +73,7 @@ class WorkoutViewModel @Inject constructor(
     private val aiSettings: AiSettingsStore,
     private val scheduler: WorkoutPlanScheduler,
     private val generator: WorkoutPlanGenerator,
+    private val repeater: WeekRepeater,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -107,6 +110,21 @@ class WorkoutViewModel @Inject constructor(
     fun planNextWeek() = withProfile { p ->
         val s = state.value as? WorkoutUiState.Ready
         scheduler.planWeek(p.id, s?.lastDay?.plusDays(1) ?: LocalDate.now(clock))
+    }
+
+    /** Last week's sessions again, a step harder where the logs say so. Falls back to a
+     *  fresh AI week when the profile's days, equipment or protected areas changed. */
+    fun repeatLastWeek() = withProfile { p ->
+        val s = state.value as? WorkoutUiState.Ready ?: return@withProfile
+        val last = s.lastDay ?: return@withProfile
+        when (val out = repeater.repeatWorkouts(p, last)) {
+            is WorkoutRepeatOutcome.Repeated -> _events.emit(WorkoutEvent.Message(out.message))
+            is WorkoutRepeatOutcome.NeedsFreshPlan -> {
+                if (s.aiReady) scheduler.planWeek(p.id, last.plusDays(1))
+                _events.emit(WorkoutEvent.Message("Can't repeat as it was (${out.reason})" + if (s.aiReady) ", so planning a fresh week" else ""))
+            }
+            WorkoutRepeatOutcome.NothingToRepeat -> _events.emit(WorkoutEvent.Message("No sessions last week to repeat"))
+        }
     }
 
     fun cancel() = withProfile { scheduler.cancel(it.id) }

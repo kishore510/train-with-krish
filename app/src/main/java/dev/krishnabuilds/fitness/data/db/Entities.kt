@@ -9,6 +9,7 @@ import dev.krishnabuilds.fitness.ai.MealPlanInput
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.diet.checker
 import dev.krishnabuilds.fitness.domain.plan.MealRules
+import dev.krishnabuilds.fitness.domain.plan.mealPreferences
 import dev.krishnabuilds.fitness.domain.nutrition.NutritionTargets
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
@@ -61,7 +62,7 @@ data class Profile(
     /** What the meal prompts and the validator need, for plans made on [today]. */
     fun mealPlanInput(today: LocalDate): MealPlanInput {
         val t = targets(today)
-        val rules = MealRules(diet.checker(), diet.mealsPerDay, diet.maxCookMinutes, t.kcal, t.proteinG)
+        val rules = MealRules(diet.checker(), diet.mealsPerDay, diet.maxCookMinutes, t.kcal, t.proteinG, preferences = diet.mealPreferences())
         return MealPlanInput(rules, diet, t.carbsG, t.fatG, healthNotes)
     }
 

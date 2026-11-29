@@ -9,8 +9,10 @@ data class ExclusionHit(
     val customTerm: String?,
     val term: String,
     val where: String,
+    /** Set when the hit is a food the person marked Avoid (or, for [ExclusionChecker.forItems], just found). */
+    val item: FoodItem? = null,
 ) {
-    val reason: String get() = group?.label ?: "your exclusion \"$customTerm\""
+    val reason: String get() = item?.let { "${it.label}, marked Avoid" } ?: group?.label ?: "your exclusion \"$customTerm\""
 
     override fun toString(): String = "$where contains \"$term\" ($reason)"
 }
@@ -28,8 +30,22 @@ data class ExclusionHit(
 class ExclusionChecker(
     groups: Set<FoodGroup>,
     customExclusions: List<String> = emptyList(),
+    /** Foods marked Avoid; checked like groups, with their own safe phrases. */
+    avoid: List<FoodItem> = emptyList(),
+    /** Extra named term lists, for checks that aren't exclusions (see [forTerms]). */
+    lists: List<TermList> = emptyList(),
 ) {
-    private class Matcher(val group: FoodGroup?, val custom: String?, val terms: List<Pair<String, Regex>>, val safe: List<Regex>)
+    /** A named list of terms with its own safe phrases. */
+    data class TermList(val label: String, val terms: List<String>, val safePhrases: List<String> = emptyList())
+
+    private class Matcher(
+        val group: FoodGroup?,
+        val custom: String?,
+        val terms: List<Pair<String, Regex>>,
+        val safe: List<Regex>,
+        val item: FoodItem? = null,
+        val label: String? = null,
+    )
 
     private val matchers: List<Matcher> = buildList {
         groups.sortedBy { it.ordinal }.forEach { group ->
@@ -38,6 +54,12 @@ class ExclusionChecker(
         }
         customExclusions.map { it.trim() }.filter { normalize(it).isNotBlank() }.distinct().forEach { term ->
             add(Matcher(null, term, listOf(term to termRegex(term)), emptyList()))
+        }
+        avoid.distinct().sortedBy { it.ordinal }.forEach { item ->
+            add(Matcher(null, null, item.terms.map { it to termRegex(it) }, item.safePhrases.sortedByDescending { it.length }.map { phraseRegex(it) }, item = item))
+        }
+        lists.forEach { list ->
+            add(Matcher(null, null, list.terms.map { it to termRegex(it) }, list.safePhrases.sortedByDescending { it.length }.map { phraseRegex(it) }, label = list.label))
         }
     }
 
@@ -55,7 +77,7 @@ class ExclusionChecker(
             for (safe in m.safe) t = safe.replace(t, " ")
             for ((term, regex) in m.terms) {
                 if (regex.containsMatchIn(t)) {
-                    hits += ExclusionHit(m.group, m.custom, term, where)
+                    hits += ExclusionHit(m.group, m.custom ?: m.label, term, where, m.item)
                     break // one hit per group per field is enough to reject
                 }
             }
@@ -73,11 +95,20 @@ class ExclusionChecker(
     /** Sentence for a prompt listing every forbidden term, so the model sees the
      *  same synonyms the code checks for. */
     fun promptList(): String = matchers.joinToString("\n") { m ->
-        val name = m.group?.label ?: "Custom"
+        val name = m.item?.let { "${it.label} (they marked it Avoid)" } ?: m.group?.label ?: m.label ?: "Custom"
         "- $name: " + m.terms.joinToString(", ") { it.first }
     }
 
+    /** Which of [items] a dish uses, by its name and ingredients (not the steps). */
+    fun itemsIn(name: String, ingredients: List<String>): Set<FoodItem> =
+        (check(name, "dish name") + ingredients.flatMap { check(it, "ingredient") }).mapNotNull { it.item }.toSet()
+
     companion object {
+        /** A checker that only finds [items]: for counting, not for rejecting. */
+        fun forItems(items: List<FoodItem>): ExclusionChecker = ExclusionChecker(emptySet(), avoid = items)
+
+        fun forTerms(list: TermList): ExclusionChecker = ExclusionChecker(emptySet(), lists = listOf(list))
+
         fun normalize(text: String): String =
             Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
                 .replace(Regex("\\p{Mn}+"), "")
@@ -100,4 +131,4 @@ class ExclusionChecker(
     }
 }
 
-fun DietRules.checker(): ExclusionChecker = ExclusionChecker(effectiveGroups, customExclusions)
+fun DietRules.checker(): ExclusionChecker = ExclusionChecker(effectiveGroups, customExclusions, marked(Liking.AVOID))

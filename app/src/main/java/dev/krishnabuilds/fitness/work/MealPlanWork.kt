@@ -71,6 +71,24 @@ class MealPlanScheduler @Inject constructor(private val workManager: WorkManager
         workManager.enqueueUniqueWork(name(profileId), ExistingWorkPolicy.KEEP, request)
     }
 
+    /** Plans just [dates] (not necessarily next to each other) into the plan that already covers them. */
+    fun fillDays(profileId: Long, dates: List<LocalDate>) {
+        if (dates.isEmpty()) return
+        val request = OneTimeWorkRequestBuilder<MealPlanWorker>()
+            .setInputData(
+                workDataOf(
+                    MealPlanWorker.KEY_PROFILE to profileId,
+                    MealPlanWorker.KEY_START to dates.min().toEpochDay(),
+                    MealPlanWorker.KEY_DAYS to dates.size,
+                    MealPlanWorker.KEY_DATES to dates.sorted().map { it.toEpochDay() }.toLongArray(),
+                ),
+            )
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .addTag(TAG)
+            .build()
+        workManager.enqueueUniqueWork(name(profileId), ExistingWorkPolicy.KEEP, request)
+    }
+
     fun cancel(profileId: Long) {
         workManager.cancelUniqueWork(name(profileId))
     }
@@ -121,7 +139,10 @@ class MealPlanWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val profile = profiles.get(inputData.getLong(KEY_PROFILE, 0)) ?: return fail("That profile no longer exists.")
         val start = LocalDate.ofEpochDay(inputData.getLong(KEY_START, LocalDate.now(clock).toEpochDay()))
-        val dates = (0 until inputData.getInt(KEY_DAYS, 7)).map { start.plusDays(it.toLong()) }
+        val listed = inputData.getLongArray(KEY_DATES)?.map { LocalDate.ofEpochDay(it) }
+        val dates = listed ?: (0 until inputData.getInt(KEY_DAYS, 7)).map { start.plusDays(it.toLong()) }
+        // Filling given days keeps the rest of the plan, like a single day does.
+        val intoPlan = inputData.getBoolean(KEY_SINGLE_DAY, false) || listed != null
         val singleDay = inputData.getBoolean(KEY_SINGLE_DAY, false)
         val amend = inputData.getBoolean(KEY_AMEND, false)
         val oneOff = inputData.getString(KEY_ONE_OFF).orEmpty()
@@ -143,10 +164,9 @@ class MealPlanWorker @AssistedInject constructor(
             if (result.days.isEmpty()) {
                 return fail("Couldn't make a plan that passes your rules. " + (result.failed.values.firstOrNull()?.firstOrNull()?.toString() ?: ""))
             }
-            if (singleDay) {
+            if (intoPlan) {
                 val plan = meals.planCovering(profile.id, start)
-                val day = result.days.getValue(start)
-                if (plan != null) meals.saveDay(plan.id, profile.id, start, day.meals)
+                if (plan != null) result.days.forEach { (d, day) -> meals.saveDay(plan.id, profile.id, d, day.meals) }
                 else meals.savePlan(profile.id, dates, result.days, input.rules.dailyKcal, input.rules.dailyProteinG)
             } else {
                 meals.savePlan(profile.id, dates, result.days, input.rules.dailyKcal, input.rules.dailyProteinG)
@@ -181,6 +201,7 @@ class MealPlanWorker @AssistedInject constructor(
         const val KEY_SINGLE_DAY = "singleDay"
         const val KEY_AMEND = "amend"
         const val KEY_ONE_OFF = "oneOff"
+        const val KEY_DATES = "dates"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
         const val KEY_ATTEMPT = "attempt"

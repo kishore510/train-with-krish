@@ -102,6 +102,9 @@ data class DietRules(
     /** Null means "work it out from my weight and goal". */
     val proteinTargetG: Int? = null,
     val mealsPerDay: Int = 4,
+    /** Love / Avoid marks per food; unmarked foods are Fine. Avoid is enforced in code,
+     *  but kept apart from [exclusions] and [allergies], which never relax. */
+    val likings: Map<FoodItem, Liking> = emptyMap(),
 ) {
     /** Everything this profile must never be served: diet type, explicit
      *  exclusions and allergies combined. */

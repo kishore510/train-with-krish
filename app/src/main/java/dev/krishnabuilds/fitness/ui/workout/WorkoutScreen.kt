@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -84,6 +85,7 @@ class WorkoutActions(
     val select: (LocalDate) -> Unit = {},
     val planWeek: () -> Unit = {},
     val planNextWeek: () -> Unit = {},
+    val repeatLastWeek: () -> Unit = {},
     val cancel: () -> Unit = {},
     val dismiss: () -> Unit = {},
     val start: (WorkoutSessionEntity) -> Unit = {},
@@ -137,6 +139,7 @@ fun WorkoutScreen(
                     select = viewModel::select,
                     planWeek = { withNotifications(viewModel::planWeek) },
                     planNextWeek = { withNotifications(viewModel::planNextWeek) },
+                    repeatLastWeek = { withNotifications(viewModel::repeatLastWeek) },
                     cancel = viewModel::cancel,
                     dismiss = viewModel::dismissJob,
                     start = { session -> withNotifications { onStartSession(session.id) } },
@@ -209,6 +212,16 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
                         Spacer(Modifier.width(8.dp))
                         Text("Plan the next 7 days", style = MaterialTheme.typography.titleMedium)
                     }
+                    OutlinedButton(onClick = actions.repeatLastWeek, enabled = !running, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Icon(Icons.Outlined.Repeat, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Repeat these 7 days", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        "Same sessions, a step harder where you hit every rep, checked against your equipment and days.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 TextButton(onClick = actions.planWeek, enabled = s.aiReady && !running, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("Start a fresh week from today")
