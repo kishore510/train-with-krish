@@ -453,3 +453,73 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    is, rests and what's next, and countdowns (halfway, 10 seconds, 3-2-1), using the
    phone's own text-to-speech; music is ducked while it speaks. The words come from
    `domain/workout/Announcer.kt`.
+8. **Health picture** *(proposed; nothing built yet)*. Four parts, in this order, because
+   each one uses the one before it.
+   **8a. Body measurements, ethnicity and health insights** (Room v8).
+   - `body_measurements`: id, profileId, day, and each one optional: waist, hips,
+     chest, neck, upper arm (L/R), thigh (L/R), calf, body-fat % (from a scale or by
+     hand). Logged every 14 days alongside the progress photos, with a short guide to
+     each spot (waist halfway between the lowest rib and the top of the hip bone, as
+     WHO does it; same time of day, tape snug but not pressing in). Charts reuse
+     `TrendChart`.
+   - Optional fields on `profiles`: `ethnicity` (ONS-style groups plus "prefer not to
+     say"), and `menstrualTracking` (on/off, female profiles only).
+   - `domain/health/HealthInsights.kt`, pure Kotlin, each rule with its source shown in
+     the app:
+     - BMI bands that depend on ethnicity: for South Asian, Chinese, other Asian,
+       Middle Eastern, Black African and African-Caribbean backgrounds, overweight
+       starts at 23 and obesity at 27.5 instead of 25 and 30 (NICE 2022, WHO Asian
+       bands). With no ethnicity given, the standard bands are used and the alternative
+       is mentioned.
+     - Waist-to-height ratio: below 0.5 is healthy, 0.5–0.6 increased risk, 0.6 and
+       over high (NICE). This works for everyone, whatever their ethnicity.
+     - Waist-to-hip ratio (WHO: ≥ 0.90 men, ≥ 0.85 women) and waist alone (≥ 90 cm
+       for South Asian men, ≥ 94 cm for other men, ≥ 80 cm for women; IDF).
+     - Body-fat estimate (US Navy formula from neck, waist and, for women, hips),
+       labelled as an estimate.
+     - Lifestyle notes by age, sex and ethnicity, each one short and linked to a guide:
+       vitamin D all year for darker skin (NHS); type 2 diabetes risk starts earlier
+       for South Asian, Black African and African-Caribbean people (from 25, against
+       40 for others), so suggest a check; B12 and iron on vegetarian diets; strength
+       work and protein from 40 onwards (muscle loss); bones and calcium for women in
+       later life; caveats for muscular builds, where BMI says too much.
+     - These are never shown as diagnoses ("worth a check with your GP", never "you
+       have"), and they never change plan targets on their own.
+   **8b. Sunday review** (builds on the phase 6 check-in).
+   - A new reminder type `WEEKLY_REVIEW` (Sunday 19:00 by default, using the existing
+     reminder chain): when it fires, the check-in for Mon–Sun is computed on the phone,
+     the write-up is fetched if a token is set (built-in text otherwise), and the
+     notification opens the review straight away.
+   - More analysis than today's check-in: days that hit protein, calories and water;
+     training volume (kg lifted, sets) against last week, and personal bests; sleep
+     against energy and workouts; best and worst day; streaks; change in measurements.
+   - Recomposition: weight flat but waist down ≥ 1 cm in two weeks means
+     "working, don't cut". The fat-loss "flat → −100 kcal" rule is held back in that case.
+   - "Next week's focus": at most three changes picked by rules, each one specific
+     ("protein short on 4 of 7 days, and breakfast is the gap: add the dal chilla
+     swap"), with an action button where there is one (swap a meal, move a training
+     day, turn on water reminders). Monday's plan generation can take them into account.
+   **8c. Cycle tracking** (female profiles, opt-in, Room v9).
+   - `cycle_logs`: day, flow (none, spotting, light, medium, heavy) and symptoms
+     (cramps, bloating, headache, cravings, low mood, tender breasts, poor sleep).
+     Predictions use the average of the last 3–6 cycles (28 days by default); the
+     phases are labelled as estimates.
+   - What it changes: weight trend and the check-in note likely water retention in
+     the late luteal phase, and a calorie cut is not based on a premenstrual spike.
+     Iron-rich food suggestions during a period. The workout card offers "easier today"
+     on days logged with strong symptoms. It is guided by what the person logs, not
+     by fixed phase rules, because the evidence on training by phase is mixed.
+   - Cycles shorter than 21 days or longer than 35, or very heavy flow, show "worth
+     raising with your GP". It is not a contraception or fertility tool.
+   - The data is never sent to Claude unless the person turns that on. It is included
+     in the backup (it lives in the database).
+   **8d. Health guides** (offline, bundled).
+   - Short articles in `assets/guides/*.md` (3–5 minutes each, with sources) in these
+     groups: Nutrition (protein on a vegetarian diet, iron, B12, vitamin D, reading
+     labels), Training (progressive overload, RPE, warm-ups, soreness, deloads),
+     Recovery (sleep, stress), Body (how to measure yourself, BMI and its limits, waist
+     size), Women's health (cycle and training, iron, menopause and strength), Habits.
+   - They are written and reviewed before release, never generated in the app. There
+     is no sixth tab: a "Guide for you" card on Today, chosen from the person's own data
+     (average sleep under 6.5 h → the sleep guide; protein short → protein guide), plus
+     links from insights and the Sunday review, and a library in Profiles → Guides.
