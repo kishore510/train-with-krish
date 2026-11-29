@@ -112,7 +112,7 @@ Later phases:
 - **template_items** (v2): templateId, section (early morning … bedtime), position, name, quantity + unit, kcal and P/C/F for that amount, aisle, options ("any one of")
 - **custom_foods** (v2): foods added by hand, per 100 g / ml
 - **workout_plans**, **workout_sessions** (day, warmup/main/cooldown blocks as JSON referencing exercise ids), **set_logs** (sessionId, exerciseId, setIndex, reps, weightKg, rpe?, doneAt)
-- **reminders** (profileId, type WATER/MEAL/WORKOUT/JOURNAL, schedule, enabled)
+- **reminders** (v5): profileId, type WATER/MEAL/WORKOUT/JOURNAL (unique together), enabled, atMinute, untilMinute, everyMinutes, leadMinutes, days (bit set, Monday = bit 0). Quiet hours live in DataStore
 - **checkins** (weekStart, weightDelta, adherence, adjustmentJson)
 - **progress_photos** (id, profileId, day, pose FRONT/SIDE/BACK, file in app-private storage, weightKg?). Never uploaded, and excluded from backup.
 
@@ -373,8 +373,22 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
    summary (sets, kg lifted, minutes, a note). Room v4 adds `workout_plans`,
    `workout_sessions` and `set_logs`; logged sets belong to the profile, so they
    survive a re-planned week.
-4. **Reminders**: water, meals, workout and journal, notification actions, smart
-   skipping, reboot handling, battery guidance.
+4. **Reminders** *(done)*: per profile, in Profiles → Reminders, all off until switched
+   on. Water every 1–3 h within a window; meals a set time before each meal time from
+   the plan (a nutritionist's sections keep their own times); workout at a set time on
+   training days only; journal each evening. Each picks its days of the week, and quiet
+   hours (default 22:00–07:00, for the phone) silence them all except a snooze. Each
+   reminder is a chain of single alarms (`notify/ReminderScheduler.kt`): exact when
+   Android allows it, otherwise inexact with a banner asking for "Alarms & reminders".
+   When one fires, `ReminderPlanner` re-checks the skip rules (`domain/reminders/`):
+   water logged in the last 45 min or target met, meal already eaten, rest day or
+   workout done, journal already written. Buttons work without opening the app:
+   +250 ml, Eaten, Snooze 15 min, and three moods for the journal. Tapping a reminder
+   switches to its profile and opens the meal or session. Alarms are re-armed on
+   reboot, clock or time zone change, app update, exact-alarm permission change, app
+   start, and by a daily WorkManager job. A battery guide checks battery optimisation,
+   asks to lift it, and has steps for Samsung, Xiaomi, OnePlus/OPPO/realme and Vivo.
+   Room v5 adds `reminders` (one row per profile and type).
 5. **Journal & progress**: full entry, trend charts (weight EMA, mood, energy,
    sleep), adherence grid, streaks, progress photos with comparison.
 6. **Check-in and polish**: weekly check-in, animations, haptics, empty states,

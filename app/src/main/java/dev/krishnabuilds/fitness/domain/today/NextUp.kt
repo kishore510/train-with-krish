@@ -46,7 +46,7 @@ object NextUpRules {
     private val dinner = MealSlot.DINNER to LocalTime.of(20, 0)
     private val lateSnack = MealSlot.SNACK to LocalTime.of(21, 30)
 
-    /** Default meal times for a number of meals; reminders (phase 4) make these editable. */
+    /** Default meal times for a number of meals. Meal reminders fire relative to these. */
     fun mealTimes(mealsPerDay: Int): List<Pair<MealSlot, LocalTime>> = when {
         mealsPerDay <= 3 -> listOf(breakfast, lunch, dinner)
         mealsPerDay == 4 -> listOf(breakfast, lunch, eveningSnack, dinner)

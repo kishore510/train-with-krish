@@ -5,6 +5,8 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.reminders.ReminderConfig
+import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -122,6 +124,31 @@ class MigrationTest {
             assertThat(db.mealDao().meal(7)!!.name).isEqualTo("Dal")
             assertThat(db.workoutDao().day(1, LocalDate.ofEpochDay(20000))).isNull()
             assertThat(db.workoutDao().setsSince(1, LocalDate.ofEpochDay(0))).isEmpty()
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun `4 to 5 keeps workouts and adds reminders`() = runTest {
+        createAt(4) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0)",
+            )
+            execSQL("INSERT INTO workout_plans (id, profileId, startDate, endDate, createdAt) VALUES (1, 1, 20000, 20006, 0)")
+            execSQL(
+                "INSERT INTO workout_sessions (id, planId, profileId, day, title, estimatedMinutes, warmup, main, cooldown, startedAt, completedAt, note, adjusted, original) " +
+                    "VALUES (3, 1, 1, 20000, 'Push', 40, '[]', '[]', '[]', NULL, NULL, '', NULL, NULL)",
+            )
+        }
+        val db = openCurrent()
+        try {
+            assertThat(db.workoutDao().session(3)!!.title).isEqualTo("Push")
+            assertThat(db.reminderDao().forProfile(1)).isEmpty()
+            db.reminderDao().upsert(ReminderEntity.from(1, ReminderConfig.default(ReminderType.WATER).copy(enabled = true)))
+            assertThat(db.reminderDao().get(1, ReminderType.WATER)!!.enabled).isTrue()
             assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
         } finally {
             db.close()

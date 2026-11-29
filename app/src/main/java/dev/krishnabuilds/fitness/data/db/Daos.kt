@@ -20,6 +20,9 @@ interface ProfileDao {
     @Query("SELECT * FROM profiles WHERE id = :id")
     suspend fun get(id: Long): Profile?
 
+    @Query("SELECT * FROM profiles ORDER BY createdAt")
+    suspend fun all(): List<Profile>
+
     @Upsert
     suspend fun upsert(profile: Profile): Long
 
@@ -214,6 +217,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day BETWEEN :from AND :to ORDER BY day, id")
     fun observeRange(profileId: Long, from: LocalDate, to: LocalDate): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day BETWEEN :from AND :to ORDER BY day, id")
+    suspend fun range(profileId: Long, from: LocalDate, to: LocalDate): List<WorkoutSessionEntity>
 
     @Query("SELECT * FROM workout_sessions WHERE profileId = :profileId AND day = :day ORDER BY id LIMIT 1")
     fun observeDay(profileId: Long, day: LocalDate): Flow<WorkoutSessionEntity?>

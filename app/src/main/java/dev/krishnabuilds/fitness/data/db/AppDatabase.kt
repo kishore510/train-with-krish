@@ -14,6 +14,7 @@ import androidx.room.migration.Migration
     entities = [
         Profile::class, WaterLog::class, JournalEntry::class, MealPlanEntity::class, MealEntity::class, GroceryCheck::class,
         DietTemplate::class, TemplateItem::class, CustomFood::class, WorkoutPlanEntity::class, WorkoutSessionEntity::class, SetLog::class,
+        ReminderEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -26,10 +27,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mealDao(): MealDao
     abstract fun dietTemplateDao(): DietTemplateDao
     abstract fun workoutDao(): WorkoutDao
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "fitness.db"
-        val MIGRATIONS: Array<Migration> = arrayOf(Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3, Migrations.MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3, Migrations.MIGRATION_3_4, Migrations.MIGRATION_4_5)
     }
 }

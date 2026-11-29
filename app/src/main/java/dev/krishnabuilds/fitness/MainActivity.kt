@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,6 +18,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.krishnabuilds.fitness.data.prefs.ThemeMode
+import dev.krishnabuilds.fitness.domain.reminders.ReminderType
+import dev.krishnabuilds.fitness.notify.ReminderNotifier
 import dev.krishnabuilds.fitness.ui.components.LaunchBrand
 import dev.krishnabuilds.fitness.ui.nav.AppNavHost
 import dev.krishnabuilds.fitness.ui.theme.FitnessTheme
@@ -33,9 +36,11 @@ class MainActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { !viewModel.state.value.ready }
         enableEdgeToEdge()
         val coldStart = savedInstanceState == null
+        if (coldStart) handleReminder(intent)
 
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val link by viewModel.link.collectAsStateWithLifecycle()
             val dark = when (state.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -49,10 +54,26 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.fullScreen) { applyFullScreen(state.fullScreen) }
 
             FitnessTheme(darkTheme = dark, accentIndex = state.accentIndex) {
-                AppNavHost()
+                AppNavHost(link = link, onLinkHandled = viewModel::linkHandled)
                 if (coldStart) LaunchBrand()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleReminder(intent)
+    }
+
+    /** A tapped reminder carries its profile and what to open. */
+    private fun handleReminder(intent: Intent?) {
+        val type = intent?.getStringExtra(ReminderNotifier.EXTRA_OPEN)?.let { n -> ReminderType.entries.firstOrNull { it.name == n } } ?: return
+        val profileId = intent.getLongExtra(ReminderNotifier.EXTRA_PROFILE, -1)
+        val mealId = intent.getLongExtra(ReminderNotifier.EXTRA_MEAL, -1).takeIf { it > 0 }
+        val sessionId = intent.getLongExtra(ReminderNotifier.EXTRA_SESSION, -1).takeIf { it > 0 }
+        viewModel.openReminder(profileId, ReminderLink(type, mealId, sessionId))
+        // Handled once: a rotation or process restore must not open it again.
+        intent.removeExtra(ReminderNotifier.EXTRA_OPEN)
     }
 
     // Android shows the bars again after dialogs, the keyboard or app switching; re-hide.

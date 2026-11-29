@@ -43,4 +43,12 @@ object Migrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_set_logs_profileId_exerciseId` ON `set_logs` (`profileId`, `exerciseId`)")
         }
     }
+
+    /** Reminders: one row per profile and type (water, meals, workout, journal). */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `reminders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `type` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `atMinute` INTEGER NOT NULL, `untilMinute` INTEGER NOT NULL, `everyMinutes` INTEGER NOT NULL, `leadMinutes` INTEGER NOT NULL, `days` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reminders_profileId_type` ON `reminders` (`profileId`, `type`)")
+        }
+    }
 }

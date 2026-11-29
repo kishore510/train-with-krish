@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,7 +73,7 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfilesScreen(onEdit: (Long) -> Unit, viewModel: ProfilesViewModel = hiltViewModel()) {
+fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, viewModel: ProfilesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -105,6 +106,19 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, viewModel: ProfilesViewModel = hiltVi
                     OutlinedButton(onClick = { onEdit(0L) }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
                         Icon(Icons.Outlined.PersonAdd, null)
                         Text("  Add a profile")
+                    }
+                }
+            }
+            item {
+                SectionCard(title = "Reminders") {
+                    Text(
+                        "Water, meals, workout and journal nudges for ${state.profiles.firstOrNull { it.id == state.activeId }?.name ?: "this profile"}, with quiet hours.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onOpenReminders, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Icon(Icons.Outlined.NotificationsActive, null)
+                        Text("  Set up reminders")
                     }
                 }
             }
