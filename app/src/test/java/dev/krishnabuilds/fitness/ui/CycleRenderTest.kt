@@ -103,6 +103,17 @@ class CycleRenderTest {
         }
     }
 
+    @Test fun cycle_add_past_period() {
+        render("cycle_past", dark = false, state = state())
+        compose.onNodeWithText("Add a past period").performClick()
+        compose.onNodeWithText("Choose a date").assertIsDisplayed()
+        compose.onNodeWithText("Save period").assertIsDisplayed()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        if (System.getProperty("screenshots") == "true") {
+            File(File("build/screenshots").apply { mkdirs() }, "cycle_past_sheet.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun cycle_off() {
         render("cycle_off", dark = false, state = CycleUiState.Off)
         compose.onNodeWithText("Cycle tracking is off").assertIsDisplayed()

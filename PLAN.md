@@ -544,8 +544,12 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
        No fertile window is shown.
      - Late counts days past the predicted start.
    - **Cycle screen** (Journal → Cycle): the cycle day and phase with a one-line note, the
-     next period and its average, "Period started today" and "Log today", and a month
-     calendar. On the calendar, period days are filled, predicted days are rings and
+     next period and its average, "Period started today", "Log today" and "Add a past
+     period", and a month calendar. "Add a past period" takes a start date (any past day,
+     from a date picker) and a length of 1–10 days, defaulting to the average. It fills
+     those days with medium flow, stops at today, and keeps symptoms and heavier flow
+     already logged. So the last couple of periods can go in on day one and predictions
+     work straight away. On the calendar, period days are filled, predicted days are rings and
      symptom days have a dot; tap a day to edit it. Below are notes and recent cycles
      (lengths outside 21–35 days in red).
    - **Notes:**

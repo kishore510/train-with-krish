@@ -23,6 +23,23 @@ class CycleRepository @Inject constructor(
 
     suspend fun all(profileId: Long): List<CycleLog> = dao.all(profileId)
 
+    /**
+     * Logs a whole period at once, from [start] for [days] days (never past [today]).
+     * Days already logged keep their symptoms and any heavier flow.
+     */
+    suspend fun logPeriod(profileId: Long, start: LocalDate, days: Int, today: LocalDate, flow: Flow = Flow.MEDIUM) {
+        (0 until days).map { start.plusDays(it.toLong()) }.filter { !it.isAfter(today) }.forEach { d ->
+            val existing = dao.onDay(profileId, d)
+            val keep = existing?.flow?.takeIf { it >= flow }
+            dao.upsert(
+                CycleLog(
+                    id = existing?.id ?: 0, profileId = profileId, day = d, flow = keep ?: flow,
+                    symptoms = existing?.symptoms ?: emptySet(), loggedAt = Instant.now(clock),
+                ),
+            )
+        }
+    }
+
     /** Sets one day's log; nothing logged (no flow, no symptoms) removes the day. */
     suspend fun set(profileId: Long, day: LocalDate, flow: Flow, symptoms: Set<Symptom>) {
         val existing = dao.onDay(profileId, day)

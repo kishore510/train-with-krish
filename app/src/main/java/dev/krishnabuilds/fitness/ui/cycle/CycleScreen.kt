@@ -79,18 +79,20 @@ data class CycleActions(
     val shiftMonth: (Long) -> Unit = {},
     val set: (LocalDate, Flow, Set<Symptom>) -> Unit = { _, _, _ -> },
     val openGuide: (String) -> Unit = {},
+    val logPeriod: (start: LocalDate, days: Int) -> Unit = { _, _ -> },
 )
 
 @Composable
 fun CycleScreen(onBack: () -> Unit, onOpenGuide: (String) -> Unit = {}, viewModel: CycleViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CycleContent(state, CycleActions(back = onBack, shiftMonth = viewModel::shiftMonth, set = viewModel::set, openGuide = onOpenGuide))
+    CycleContent(state, CycleActions(back = onBack, shiftMonth = viewModel::shiftMonth, set = viewModel::set, openGuide = onOpenGuide, logPeriod = viewModel::logPeriod))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CycleContent(state: CycleUiState, actions: CycleActions) {
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addingPast by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -113,7 +115,7 @@ fun CycleContent(state: CycleUiState, actions: CycleActions) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { Summary(state, onLogToday = { editing = state.today.toEpochDay() }, actions) }
+                item { Summary(state, onLogToday = { editing = state.today.toEpochDay() }, onAddPast = { addingPast = true }, actions) }
                 item { Calendar(state, actions, onDay = { editing = it.toEpochDay() }) }
                 items(state.notes, key = { it.id }) { NoteCard(it, actions.openGuide) }
                 if (state.status.cycleLengths.isNotEmpty()) item { History(state) }
@@ -129,6 +131,14 @@ fun CycleContent(state: CycleUiState, actions: CycleActions) {
         }
     }
     val s = state as? CycleUiState.Ready
+    if (s != null && addingPast) {
+        PastPeriodSheet(
+            today = s.today,
+            defaultDays = s.status.avgPeriod,
+            onSave = { start, days -> actions.logPeriod(start, days); addingPast = false },
+            onDismiss = { addingPast = false },
+        )
+    }
     val day = editing?.let(LocalDate::ofEpochDay)
     if (s != null && day != null) {
         val log = s.logs[day]
@@ -145,13 +155,17 @@ fun CycleContent(state: CycleUiState, actions: CycleActions) {
 private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
 
 @Composable
-private fun Summary(s: CycleUiState.Ready, onLogToday: () -> Unit, actions: CycleActions) {
+private fun Summary(s: CycleUiState.Ready, onLogToday: () -> Unit, onAddPast: () -> Unit, actions: CycleActions) {
     val st = s.status
     SectionCard(container = MaterialTheme.colorScheme.primaryContainer) {
         val on = MaterialTheme.colorScheme.onPrimaryContainer
         if (st.cycleDay == null) {
             Text("Log your next period to start", style = MaterialTheme.typography.headlineSmall, color = on)
-            Text("Tap the day it started on the calendar, or use the button if it's today. Predictions improve after two cycles.", style = MaterialTheme.typography.bodyLarge, color = on)
+            Text(
+                "Add your last period or two with \"Add a past period\" (or tap days on the calendar), or tap the button when it starts. Predictions improve after two cycles.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = on,
+            )
         } else {
             Text("Day ${st.cycleDay}", style = MaterialTheme.typography.displaySmall, color = on)
             st.phase?.let { p ->
@@ -186,6 +200,61 @@ private fun Summary(s: CycleUiState.Ready, onLogToday: () -> Unit, actions: Cycl
             }
             OutlinedButton(onClick = onLogToday, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Log today") }
         }
+        androidx.compose.material3.TextButton(onClick = onAddPast, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Add a past period", color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+}
+
+/** A past period in one go: the day it started and how many days it lasted. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PastPeriodSheet(today: LocalDate, defaultDays: Int, onSave: (LocalDate, Int) -> Unit, onDismiss: () -> Unit) {
+    var start by rememberSaveable { mutableStateOf<Long?>(null) }
+    var days by rememberSaveable { mutableStateOf(defaultDays.coerceIn(2, MAX_PERIOD_DAYS)) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Add a past period", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Pick the day it started and how long it lasted. You can fine-tune flow and symptoms on any day afterwards.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FieldLabel("Started on")
+            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                Text(start?.let { LocalDate.ofEpochDay(it).format(dayFmt) } ?: "Choose a date")
+            }
+            FieldLabel("Lasted")
+            dev.krishnabuilds.fitness.ui.components.Stepper(days, 1..MAX_PERIOD_DAYS, { days = it }, if (days == 1) "day" else "days")
+            Button(
+                onClick = { start?.let { onSave(LocalDate.ofEpochDay(it), days) } },
+                enabled = start != null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget),
+            ) { Text("Save period") }
+        }
+    }
+    if (picking) {
+        val limit = today.atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        val state = androidx.compose.material3.rememberDatePickerState(
+            initialSelectedDateMillis = start?.let { LocalDate.ofEpochDay(it).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli() },
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= limit
+            },
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    state.selectedDateMillis?.let { start = java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toEpochDay() }
+                    picking = false
+                }) { Text("OK") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { picking = false }) { Text("Cancel") } },
+        ) { androidx.compose.material3.DatePicker(state) }
     }
 }
 

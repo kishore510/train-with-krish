@@ -47,6 +47,8 @@ sealed interface CycleUiState {
     }
 }
 
+const val MAX_PERIOD_DAYS = 10
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CycleViewModel @Inject constructor(
@@ -71,6 +73,13 @@ class CycleViewModel @Inject constructor(
     fun shiftMonth(by: Long) {
         val next = month.value.plusMonths(by)
         if (!next.isAfter(YearMonth.now(clock))) month.value = next
+    }
+
+    fun logPeriod(start: LocalDate, days: Int) {
+        val id = profileId ?: return
+        val today = LocalDate.now(clock)
+        if (start.isAfter(today)) return
+        viewModelScope.launch { repo.logPeriod(id, start, days.coerceIn(1, MAX_PERIOD_DAYS), today) }
     }
 
     fun set(day: LocalDate, flow: Flow, symptoms: Set<Symptom>) {
