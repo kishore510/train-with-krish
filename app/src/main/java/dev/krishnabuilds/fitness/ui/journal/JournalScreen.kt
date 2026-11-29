@@ -22,6 +22,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.krishnabuilds.fitness.ui.components.ProgressRing
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -76,6 +89,7 @@ data class JournalActions(
     val openPhotos: () -> Unit = {},
     val takePhotos: () -> Unit = {},
     val compare: () -> Unit = {},
+    val openCheckIn: () -> Unit = {},
 )
 
 @Composable
@@ -83,6 +97,7 @@ fun JournalScreen(
     onOpenPhotos: () -> Unit,
     onTakePhotos: () -> Unit,
     onCompare: () -> Unit,
+    onOpenCheckIn: () -> Unit,
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,6 +114,7 @@ fun JournalScreen(
                 openPhotos = onOpenPhotos,
                 takePhotos = onTakePhotos,
                 compare = onCompare,
+                openCheckIn = onOpenCheckIn,
             ),
         )
     }
@@ -149,6 +165,7 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
                 }
             }
         }
+        s.checkIn?.let { c -> item { CheckInCard(c, actions) } }
         item { WeekCard(s, actions) }
         item { StreakCard(s) }
         item { ChoiceChips(ChartRange.entries, s.range, { it.label }, actions.setRange) }
@@ -165,7 +182,41 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
                 )
             }
         }
-        items(s.entries, key = { it.id }) { EntryCard(it, onClick = { actions.editEntry(it) }) }
+        items(s.entries, key = { it.id }) { Box(Modifier.animateItem()) { EntryCard(it, onClick = { actions.editEntry(it) }) } }
+    }
+}
+
+// ── Weekly check-in ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun CheckInCard(c: CheckInBanner, actions: JournalActions) {
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+    val week = "${c.weekStart.format(fmt)} – ${c.weekStart.plusDays(6).format(fmt)}"
+    SectionCard(container = if (c.pending) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (c.pending) "Your weekly check-in is ready" else "Weekly check-in done",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (c.pending) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    when {
+                        c.pending -> "How $week went, and whether your calories should change"
+                        c.kcalChange != 0 -> "$week · ${if (c.kcalChange > 0) "+" else "−"}${abs(c.kcalChange)} kcal a day"
+                        else -> "$week · target unchanged"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (c.pending) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            if (c.pending) {
+                Button(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+            } else {
+                OutlinedButton(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("View") }
+            }
+        }
     }
 }
 
@@ -327,78 +378,111 @@ private fun StatTile(label: String, value: String, caption: String, modifier: Mo
     }
 }
 
-/** Days across, measures down. Every mark is a symbol or text, never colour alone. */
+/**
+ * Days across, measures down. Rows are labelled with icons (named for screen readers) so
+ * nothing wraps at large font sizes, and cells size to the column. Every mark is a
+ * shape, icon or emoji, never colour alone: ✓ done, ✕ missed, an open ring for later,
+ * a moon for rest, and a small filling ring for partly done meals and water.
+ */
 @Composable
 private fun AdherenceGrid(days: List<DayMarks>, today: LocalDate) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GridRow("", days) { d ->
+    val fmt = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        GridRow(null, null, days) { d ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    "${d.day.dayOfMonth}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (d.day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                )
+                Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                val isToday = d.day == today
+                Box(
+                    Modifier.size(28.dp).then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${d.day.dayOfMonth}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
             }
         }
-        val rows = listOf<Pair<String, (DayMarks) -> Mark>>(
-            "Workout" to { d ->
-                when (d.workout) {
-                    WorkoutMark.DONE -> Mark("✓", true)
-                    WorkoutMark.MISSED -> Mark("✕", false)
-                    WorkoutMark.UPCOMING -> Mark("○", false)
-                    WorkoutMark.NONE -> Mark(if (d.future) "" else "rest", false, small = true)
-                }
-            },
-            "Meals" to { d ->
-                val m = d.meals
-                when {
-                    m == null -> Mark("–", false)
-                    m.eaten >= m.planned -> Mark("✓", true)
-                    d.future -> Mark("", false)
-                    else -> Mark("${m.eaten}/${m.planned}", false, small = true)
-                }
-            },
-            "Water" to { d ->
-                when {
-                    d.waterMet -> Mark("✓", true)
-                    d.future -> Mark("", false)
-                    d.waterMl == 0 -> Mark("–", false)
-                    else -> Mark("%.1fL".format(d.waterMl / 1000.0), false, small = true)
-                }
-            },
-            "Mood" to { d -> Mark(d.mood?.let { Moods[Adherence.moodIndex(it)] } ?: if (d.future) "" else "·", false) },
-        )
-        rows.forEach { (label, mark) -> GridRow(label, days) { d -> MarkCell(mark(d)) } }
+        GridRow(Icons.Outlined.FitnessCenter, "Workout", days) { d ->
+            val say = d.day.format(fmt)
+            when (d.workout) {
+                WorkoutMark.DONE -> MarkCell(Mark.Done, "$say: workout done")
+                WorkoutMark.MISSED -> MarkCell(Mark.Missed, "$say: workout missed")
+                WorkoutMark.UPCOMING -> MarkCell(Mark.Later, "$say: workout to do")
+                WorkoutMark.NONE -> MarkCell(if (d.future) Mark.Blank else Mark.Rest, "$say: rest day")
+            }
+        }
+        GridRow(Icons.Outlined.Restaurant, "Meals", days) { d ->
+            val m = d.meals
+            val say = d.day.format(fmt)
+            when {
+                m == null -> MarkCell(Mark.None, "$say: no meal plan")
+                m.eaten >= m.planned -> MarkCell(Mark.Done, "$say: all meals eaten")
+                d.future -> MarkCell(Mark.Blank, say)
+                else -> MarkCell(Mark.Part(m.eaten / m.planned.toFloat()), "$say: ${m.eaten} of ${m.planned} meals eaten")
+            }
+        }
+        GridRow(Icons.Outlined.WaterDrop, "Water", days) { d ->
+            val say = d.day.format(fmt)
+            val litres = "%.1f".format(d.waterMl / 1000.0)
+            when {
+                d.waterMet -> MarkCell(Mark.Done, "$say: water target met")
+                d.future -> MarkCell(Mark.Blank, say)
+                d.waterMl == 0 -> MarkCell(Mark.None, "$say: no water logged")
+                else -> MarkCell(Mark.Part(d.waterFraction), "$say: $litres litres")
+            }
+        }
+        GridRow(Icons.Outlined.SentimentSatisfied, "Mood", days) { d ->
+            val say = d.day.format(fmt)
+            val mood = d.mood
+            MarkCell(if (mood != null) Mark.Emoji(Moods[Adherence.moodIndex(mood)]) else if (d.future) Mark.Blank else Mark.None, "$say: " + (mood?.let { "mood %.1f of 5".format(it) } ?: "no mood logged"))
+        }
     }
 }
 
-private data class Mark(val text: String, val good: Boolean, val small: Boolean = false)
+private sealed interface Mark {
+    data object Done : Mark
+    data object Missed : Mark
+    data object Later : Mark
+    data object Rest : Mark
+    data object None : Mark
+    data object Blank : Mark
+    data class Part(val fraction: Float) : Mark
+    data class Emoji(val text: String) : Mark
+}
 
 @Composable
-private fun GridRow(label: String, days: List<DayMarks>, cell: @Composable (DayMarks) -> Unit) {
+private fun GridRow(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String?, days: List<DayMarks>, cell: @Composable (DayMarks) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
-        days.forEach { d -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { cell(d) } }
+        Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
+            if (icon != null) Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+        days.forEach { d -> Box(Modifier.weight(1f).padding(2.dp), contentAlignment = Alignment.Center) { cell(d) } }
     }
 }
 
 @Composable
-private fun MarkCell(m: Mark) {
-    Surface(
-        shape = CircleShape,
-        color = if (m.good) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        border = if (m.good) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant).takeIf { m.text.isNotEmpty() },
-        modifier = Modifier.size(36.dp),
+private fun MarkCell(m: Mark, description: String) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.widthIn(max = 36.dp).fillMaxWidth().aspectRatio(1f).semantics(mergeDescendants = true) { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                m.text,
-                style = if (m.small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
-                color = if (m.good) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
+        when (m) {
+            Mark.Done -> Surface(shape = CircleShape, color = cs.primary, modifier = Modifier.fillMaxSize()) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Check, null, tint = cs.onPrimary, modifier = Modifier.fillMaxSize(0.55f)) }
+            }
+            Mark.Missed -> Surface(shape = CircleShape, color = cs.errorContainer, modifier = Modifier.fillMaxSize()) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Close, null, tint = cs.onErrorContainer, modifier = Modifier.fillMaxSize(0.5f)) }
+            }
+            Mark.Later -> Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(2.dp, cs.primary), modifier = Modifier.fillMaxSize(0.7f)) {}
+            Mark.Rest -> Icon(Icons.Outlined.Bedtime, null, tint = cs.outline, modifier = Modifier.fillMaxSize(0.5f))
+            Mark.None -> Box(Modifier.size(4.dp).background(cs.outlineVariant, CircleShape))
+            Mark.Blank -> Unit
+            is Mark.Part -> ProgressRing(m.fraction, cs.primary, cs.outlineVariant, modifier = Modifier.fillMaxSize(0.8f), size = 28.dp, stroke = 3.dp)
+            is Mark.Emoji -> Text(m.text, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
 }

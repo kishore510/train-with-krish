@@ -20,3 +20,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProgressPhotosRoute
 @Serializable data object PhotoCaptureRoute
 @Serializable data object PhotoCompareRoute
+@Serializable data object CheckInRoute

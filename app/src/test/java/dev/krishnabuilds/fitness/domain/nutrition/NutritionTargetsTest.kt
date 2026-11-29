@@ -21,6 +21,17 @@ class NutritionTargetsTest {
         assertThat(t.proteinG).isEqualTo(128)
     }
 
+    @Test fun `a check-in adjustment moves the target but never below the floor`() {
+        // Moderate activity leaves room above the BMR × 1.1 floor.
+        val base = NutritionTargets.compute(Sex.MALE, 80.0, 178.0, 36, ActivityLevel.MODERATE, Goal.LOSE_FAT)
+        val cut = NutritionTargets.compute(Sex.MALE, 80.0, 178.0, 36, ActivityLevel.MODERATE, Goal.LOSE_FAT, kcalAdjustment = -100)
+        assertThat(base.kcal.toDouble()).isGreaterThan(base.bmr * 1.1 + 100)
+        assertThat(cut.kcal).isEqualTo(base.kcal - 100)
+        assertThat(cut.bmr).isEqualTo(base.bmr)
+        val huge = NutritionTargets.compute(Sex.MALE, 80.0, 178.0, 36, ActivityLevel.LIGHT, Goal.LOSE_FAT, kcalAdjustment = -5000)
+        assertThat(huge.kcal.toDouble()).isAtLeast(huge.bmr * 1.1 - 5)
+    }
+
     @Test fun `macros add up to the calorie target`() {
         val t = NutritionTargets.compute(Sex.FEMALE, 58.0, 160.0, 33, ActivityLevel.MODERATE, Goal.BUILD_MUSCLE)
         val fromMacros = t.proteinG * 4 + t.carbsG * 4 + t.fatG * 9

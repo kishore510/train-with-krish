@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -119,7 +120,8 @@ fun SectionCard(
         color = container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Cards grow and shrink smoothly when their content changes (a message, a loaded list).
+        Column(Modifier.animateContentSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleLarge)
             content()
         }

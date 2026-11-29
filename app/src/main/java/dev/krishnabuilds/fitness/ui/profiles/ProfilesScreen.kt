@@ -123,6 +123,7 @@ fun ProfilesScreen(onEdit: (Long) -> Unit, onOpenReminders: () -> Unit = {}, vie
                 }
             }
             item { AiSettingsCard() }
+            item { BackupCard() }
             item {
                 SectionCard(title = "Appearance") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

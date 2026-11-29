@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "checkin.v1.json",
+  "title": "Weekly check-in write-up v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "headline",
+    "explanation",
+    "suggestions"
+  ],
+  "properties": {
+    "headline": {
+      "type": "string"
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/suggestion"
+      }
+    }
+  },
+  "$defs": {
+    "suggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area",
+        "text"
+      ],
+      "properties": {
+        "area": {
+          "type": "string",
+          "enum": [
+            "MEALS",
+            "TRAINING",
+            "WATER",
+            "SLEEP",
+            "RECOVERY",
+            "HABITS"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

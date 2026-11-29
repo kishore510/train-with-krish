@@ -177,6 +177,27 @@ class MigrationTest {
         }
     }
 
+    @Test fun `6 to 7 keeps profiles and adds check-ins with no calorie change`() = runTest {
+        createAt(6) {
+            execSQL(
+                "INSERT INTO profiles (id, name, avatarEmoji, colorIndex, birthYear, sex, heightCm, weightKg, goal, activityLevel, equipment, " +
+                    "workoutDaysPerWeek, workoutMinutes, limitations, healthNotes, diet, waterTargetMlOverride, createdAt) VALUES " +
+                    "(1, 'A', '🙂', 0, 1990, 'FEMALE', 160.0, 58.0, 'MAINTAIN', 'LIGHT', '[]', 3, 30, '[]', '', '{}', 0, 0)",
+            )
+        }
+        val db = openCurrent()
+        try {
+            assertThat(db.profileDao().get(1)!!.kcalAdjustment).isEqualTo(0)
+            val week = LocalDate.of(2026, 11, 16)
+            assertThat(db.checkInDao().get(1, week)).isNull()
+            db.checkInDao().upsert(CheckInEntity(profileId = 1, weekStart = week, status = CheckInStatus.KEPT, kcalChange = 0, facts = "{}", updatedAt = Instant.EPOCH))
+            assertThat(db.checkInDao().get(1, week)!!.status).isEqualTo(CheckInStatus.KEPT)
+            assertThat(db.openHelper.readableDatabase.version).isEqualTo(AppDatabase.VERSION)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun `every version step has a migration and an exported schema`() {
         val covered = AppDatabase.MIGRATIONS.map { it.startVersion to it.endVersion }
         assertThat(covered).containsExactlyElementsIn((1 until AppDatabase.VERSION).map { it to it + 1 })

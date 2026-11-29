@@ -26,6 +26,8 @@ data class DayMarks(
     val energy: Double?,
     val sleepHours: Double?,
     val future: Boolean,
+    /** Water drunk as a share of the target, 0–1. */
+    val waterFraction: Float = 0f,
 )
 
 /** The stat tiles above the grid, over the days that have happened. */
@@ -82,6 +84,7 @@ object Adherence {
                 kcalOnTarget = tally?.takeIf { !future }?.let { onTarget(it.kcalEaten, kcalTarget) }?.takeIf { it || day.isBefore(today) },
                 waterMl = water,
                 waterMet = waterTargetMl > 0 && water >= waterTargetMl,
+                waterFraction = if (waterTargetMl > 0) (water / waterTargetMl.toFloat()).coerceIn(0f, 1f) else 0f,
                 mood = rs.mapNotNull { it.mood }.averageOrNull(),
                 energy = rs.mapNotNull { it.energy }.averageOrNull(),
                 sleepHours = rs.mapNotNull { it.sleepHours }.lastOrNull(),

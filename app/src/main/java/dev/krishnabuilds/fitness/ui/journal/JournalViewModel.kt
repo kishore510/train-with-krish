@@ -7,7 +7,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.data.db.JournalEntry
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.ProgressPhoto
+import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.photos.PhotoStore
+import dev.krishnabuilds.fitness.data.repo.CheckInRepository
 import dev.krishnabuilds.fitness.data.repo.JournalRepository
 import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
@@ -58,6 +60,16 @@ data class PhotoCard(
     val daysUntilDue: Long?,
 )
 
+/** The weekly check-in for last week, as the Journal's top card shows it. */
+data class CheckInBanner(
+    val weekStart: LocalDate,
+    /** Null until it was opened and something was saved. */
+    val status: CheckInStatus?,
+    val kcalChange: Int,
+) {
+    val pending: Boolean get() = status == null || status == CheckInStatus.OPEN
+}
+
 sealed interface JournalUiState {
     data object Loading : JournalUiState
     data object NoProfile : JournalUiState
@@ -75,6 +87,8 @@ sealed interface JournalUiState {
         val streak: StreakInfo,
         val photos: PhotoCard,
         val entries: List<JournalEntry>,
+        /** Null when the profile is newer than last week. */
+        val checkIn: CheckInBanner? = null,
     ) : JournalUiState {
         val isThisWeek: Boolean get() = !weekStart.plusDays(6).isBefore(today)
     }
@@ -90,6 +104,7 @@ class JournalViewModel @Inject constructor(
     private val nutritionist: NutritionistPlanRepository,
     private val workouts: WorkoutRepository,
     private val photos: PhotoStore,
+    private val checkIns: CheckInRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val range = MutableStateFlow(ChartRange.MONTH)
@@ -120,13 +135,20 @@ class JournalViewModel @Inject constructor(
                 s.groupBy { it.day }.mapValues { (_, ss) -> ss.any { it.completedAt != null } },
             ) to targets
         }
+        val reviewed = CheckInRepository.reviewedWeek(today)
+        val profileStart = profile.createdAt.atZone(clock.zone).toLocalDate()
+        val weekAndCheckIn = combine(week, checkIns.observe(profile.id, reviewed)) { w, row ->
+            val banner = if (profileStart.isAfter(reviewed.plusDays(6))) null else CheckInBanner(reviewed, row?.status, row?.kcalChange ?: 0)
+            w to banner
+        }
         return combine(
             journal.entriesSince(profile.id, readFrom),
             journal.weights(profile.id),
             journal.streaks(profile.id, today),
             photos.observe(profile.id),
-            week,
-        ) { entries, weights, streak, allPhotos, (weekData, targets) ->
+            weekAndCheckIn,
+        ) { entries, weights, streak, allPhotos, (weekAndTargets, banner) ->
+            val (weekData, targets) = weekAndTargets
             val (mealTally, waterByDay, sessions) = weekData
             val readings = entries.map { Reading(it.day, it.mood, it.energy, it.sleepHours) }
             val trend = WeightTrend.of(weights)
@@ -151,6 +173,7 @@ class JournalViewModel @Inject constructor(
                 streak = streak,
                 photos = PhotoCard(newestPerPose, allPhotos.size, PhotoSchedule.daysUntilDue(allPhotos.maxOfOrNull { it.day }, today)),
                 entries = entries.filter { !it.day.isBefore(today.minusDays(RECENT_DAYS)) },
+                checkIn = banner,
             )
         }
     }

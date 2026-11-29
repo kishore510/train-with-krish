@@ -59,4 +59,13 @@ object Migrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_progress_photos_profileId_pose_day` ON `progress_photos` (`profileId`, `pose`, `day`)")
         }
     }
+
+    /** Weekly check-ins: one row per profile and week, and the profile's running calorie change. */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `profiles` ADD COLUMN `kcalAdjustment` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `check_ins` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER NOT NULL, `weekStart` INTEGER NOT NULL, `status` TEXT NOT NULL, `kcalChange` INTEGER NOT NULL, `facts` TEXT NOT NULL, `advice` TEXT, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_check_ins_profileId_weekStart` ON `check_ins` (`profileId`, `weekStart`)")
+        }
+    }
 }

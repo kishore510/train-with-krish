@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No cloud backup or device transfer of health data; export arrives in the polish phase. -->
+<!-- No cloud backup or device transfer of health data. Profiles → Backup exports a file the person keeps. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

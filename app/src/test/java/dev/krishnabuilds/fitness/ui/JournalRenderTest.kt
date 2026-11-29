@@ -9,6 +9,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.db.JournalEntry
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.StreakInfo
@@ -22,6 +23,7 @@ import dev.krishnabuilds.fitness.domain.progress.Reading
 import dev.krishnabuilds.fitness.domain.progress.WeightPoint
 import dev.krishnabuilds.fitness.domain.progress.WeightTrend
 import dev.krishnabuilds.fitness.ui.journal.ChartRange
+import dev.krishnabuilds.fitness.ui.journal.CheckInBanner
 import dev.krishnabuilds.fitness.ui.journal.JournalActions
 import dev.krishnabuilds.fitness.ui.journal.JournalContent
 import dev.krishnabuilds.fitness.ui.journal.JournalUiState
@@ -100,14 +102,16 @@ class JournalRenderTest {
     }
 
     @Test fun journal_light() {
-        render("journal_light", dark = false, state = state())
+        render("journal_light", dark = false, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), null, 0)))
+        compose.onNodeWithText("Your weekly check-in is ready").assertIsDisplayed()
         compose.onNodeWithText("This week").assertIsDisplayed()
         compose.onNodeWithText("12 days in a row").assertIsDisplayed()
         compose.onNodeWithText("Log weight").assertIsDisplayed()
     }
 
     @Test fun journal_dark() {
-        render("journal_dark", dark = true, state = state())
+        render("journal_dark", dark = true, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), CheckInStatus.APPLIED, -100)))
+        compose.onNodeWithText("Weekly check-in done").assertIsDisplayed()
         compose.onNodeWithText("How you've felt").assertIsDisplayed()
     }
 

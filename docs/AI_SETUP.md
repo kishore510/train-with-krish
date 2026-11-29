@@ -70,3 +70,4 @@ or uploaded. To revoke a phone, remove its hash from the secret and re-run the w
 | A day shows "isn't planned yet" | Its meals failed the diet checks three times. Tap **Generate this day**. |
 | "sessions didn't pass the checks" | Those days became rest days. Tap **Start a fresh week from today** to retry. |
 | Workouts don't appear after an app update | The Worker must be redeployed so it knows the workout endpoints; merging to `main` does this. |
+| "Ask Claude to explain" on a check-in says HTTP 404 | The same: the Worker needs redeploying to know `/v1/checkin`. The built-in write-up and Apply work without it. |

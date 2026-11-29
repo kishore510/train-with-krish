@@ -13,12 +13,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.krishnabuilds.fitness.ai.CheckInWriter
 import dev.krishnabuilds.fitness.ai.HttpPlanClient
 import dev.krishnabuilds.fitness.ai.MealPlanGenerator
 import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.ai.WorkoutPlanGenerator
 import dev.krishnabuilds.fitness.data.db.AppDatabase
+import dev.krishnabuilds.fitness.data.db.CheckInDao
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
 import dev.krishnabuilds.fitness.data.db.JournalDao
 import dev.krishnabuilds.fitness.data.db.MealDao
@@ -54,6 +56,7 @@ object AppModule {
     @Provides fun workoutDao(db: AppDatabase): WorkoutDao = db.workoutDao()
     @Provides fun reminderDao(db: AppDatabase): ReminderDao = db.reminderDao()
     @Provides fun progressPhotoDao(db: AppDatabase): ProgressPhotoDao = db.progressPhotoDao()
+    @Provides fun checkInDao(db: AppDatabase): CheckInDao = db.checkInDao()
 
     @Provides @Singleton
     fun planClient(settings: AiSettingsStore): PlanClient = HttpPlanClient(settings::credentials, Dispatchers.IO)
@@ -63,6 +66,8 @@ object AppModule {
     @Provides fun nutritionistAi(client: PlanClient): NutritionistAi = NutritionistAi(client)
 
     @Provides fun workoutPlanGenerator(client: PlanClient): WorkoutPlanGenerator = WorkoutPlanGenerator(client)
+
+    @Provides fun checkInWriter(client: PlanClient): CheckInWriter = CheckInWriter(client)
 
     @Provides fun workManager(@ApplicationContext context: Context): WorkManager = WorkManager.getInstance(context)
 

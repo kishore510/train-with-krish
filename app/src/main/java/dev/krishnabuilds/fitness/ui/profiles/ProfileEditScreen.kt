@@ -344,8 +344,19 @@ private fun TargetsPreview(vm: ProfileEditViewModel) {
             }
         }
         Text(
-            "Maintenance is about ${t.tdee} kcal. These adjust each week from your weight trend.",
+            "Maintenance is about ${t.tdee} kcal. The weekly check-in in Journal can adjust calories from your weight trend.",
             style = MaterialTheme.typography.bodySmall,
         )
+        val adj = vm.kcalAdjustment
+        if (adj != 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Includes ${if (adj > 0) "+" else "−"}${kotlin.math.abs(adj)} kcal from weekly check-ins.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = vm::resetAdjustment) { Text("Reset") }
+            }
+        }
     }
 }

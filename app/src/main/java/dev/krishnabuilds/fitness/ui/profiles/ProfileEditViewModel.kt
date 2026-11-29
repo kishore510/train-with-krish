@@ -55,6 +55,8 @@ class ProfileEditViewModel @Inject constructor(
         private set
     var canDelete by mutableStateOf(false)
         private set
+    /** The goal as saved, so a new goal can drop check-in changes made for the old one. */
+    private var savedGoal: Goal? = null
 
     init {
         viewModelScope.launch {
@@ -65,6 +67,7 @@ class ProfileEditViewModel @Inject constructor(
             } else {
                 repo.get(id)?.let {
                     draft = it
+                    savedGoal = it.goal
                     numbers = NumberFields().from(it)
                 }
                 canDelete = true
@@ -90,8 +93,13 @@ class ProfileEditViewModel @Inject constructor(
     fun previewTargets(): Targets? {
         val parsed = parse() ?: return null
         val age = LocalDate.now(clock).year - parsed.birthYear
-        return NutritionTargets.compute(parsed.sex, parsed.weightKg, parsed.heightCm, age, parsed.activityLevel, parsed.goal, parsed.diet.proteinTargetG)
+        return NutritionTargets.compute(parsed.sex, parsed.weightKg, parsed.heightCm, age, parsed.activityLevel, parsed.goal, parsed.diet.proteinTargetG, parsed.kcalAdjustment)
     }
+
+    /** The weekly check-ins' running change that will be saved: none once the goal changes. */
+    val kcalAdjustment: Int get() = if (savedGoal != null && draft.goal != savedGoal) 0 else draft.kcalAdjustment
+
+    fun resetAdjustment() { draft = draft.copy(kcalAdjustment = 0) }
 
     fun save(onSaved: () -> Unit) {
         val validation = validate()
@@ -134,6 +142,7 @@ class ProfileEditViewModel @Inject constructor(
             diet = draft.diet.copy(proteinTargetG = numbers.proteinG.toIntOrNull()),
             waterTargetMlOverride = numbers.waterMl.toIntOrNull() ?: 0,
             healthNotes = draft.healthNotes.trim(),
+            kcalAdjustment = kcalAdjustment,
         )
     }
 

@@ -27,7 +27,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "0.5.$buildNumber"
+        versionName = "0.6.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Default proxy URL (repository variable AI_PROXY_URL in CI); editable in the app.
         buildConfigField("String", "AI_PROXY_URL", "\"${System.getenv("AI_PROXY_URL").orEmpty().filter { it.isLetterOrDigit() || it in ":/.-_" }}\"")
@@ -52,8 +52,10 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // R8 is switched on in the polish phase, once it can be tested on a device.
-            isMinifyEnabled = false
+            // R8 shrinks code and drops unused resources (most of the icon set). The
+            // libraries ship their own keep rules; app-specific ones are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
