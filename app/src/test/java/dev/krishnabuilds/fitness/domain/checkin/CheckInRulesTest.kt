@@ -24,6 +24,33 @@ class CheckInRulesTest {
     private fun input(goal: Goal, kgPerWeek: Double, week: Summary = goodWeek, kcal: Int = 1900, nutritionist: Boolean = false, points: List<WeightPoint> = weights(kgPerWeek)) =
         CheckInInput(monday, goal, 76.0, bmr = 1600, tdee = 2400, kcalTarget = kcal, nutritionistSetsKcal = nutritionist, trend = WeightTrend.of(points), week = week)
 
+    @Test fun `a shrinking waist holds the cut on fat loss`() {
+        val f = CheckInRules.decide(input(Goal.LOSE_FAT, 0.0).copy(waistChangeCm = -1.5))
+        assertThat(f.decision).isEqualTo(Decision.ON_TRACK)
+        assertThat(f.kcalChange).isEqualTo(0)
+        assertThat(f.recomposition).isTrue()
+        assertThat(FallbackAdvice.of(f).headline).contains("waist")
+        // Under a centimetre isn't enough to tell from tape error.
+        val small = CheckInRules.decide(input(Goal.LOSE_FAT, 0.0).copy(waistChangeCm = -0.5))
+        assertThat(small.decision).isEqualTo(Decision.CUT)
+        assertThat(small.recomposition).isFalse()
+    }
+
+    @Test fun `a shrinking waist doesn't stop a raise for losing too fast, or touch other goals`() {
+        val fast = CheckInRules.decide(input(Goal.LOSE_FAT, -0.9).copy(waistChangeCm = -2.0))
+        assertThat(fast.decision).isEqualTo(Decision.ADD)
+        assertThat(fast.recomposition).isFalse()
+        val maintain = CheckInRules.decide(input(Goal.MAINTAIN, 0.4).copy(waistChangeCm = -2.0))
+        assertThat(maintain.decision).isEqualTo(Decision.CUT)
+    }
+
+    @Test fun `Sunday reviews the week ending today, Monday to Saturday the week before`() {
+        val sun = LocalDate.of(2026, 11, 29)
+        assertThat(dev.krishnabuilds.fitness.data.repo.CheckInRepository.reviewedWeek(sun)).isEqualTo(LocalDate.of(2026, 11, 23))
+        assertThat(dev.krishnabuilds.fitness.data.repo.CheckInRepository.reviewedWeek(sun.plusDays(1))).isEqualTo(LocalDate.of(2026, 11, 23))
+        assertThat(dev.krishnabuilds.fitness.data.repo.CheckInRepository.reviewedWeek(sun.minusDays(1))).isEqualTo(LocalDate.of(2026, 11, 16))
+    }
+
     @Test fun `fat loss flat for two weeks with good adherence cuts 100`() {
         val f = CheckInRules.decide(input(Goal.LOSE_FAT, 0.0))
         assertThat(f.decision).isEqualTo(Decision.CUT)

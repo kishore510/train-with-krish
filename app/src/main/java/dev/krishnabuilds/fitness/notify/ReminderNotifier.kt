@@ -62,6 +62,8 @@ class ReminderNotifier @Inject constructor(@ApplicationContext private val conte
             ReminderType.JOURNAL -> MOODS.forEach { (mood, label) ->
                 builder.addAction(0, label, action(due, id, ReminderActionReceiver.ACTION_MOOD, tag = "$mood") { putExtra(ReminderActionReceiver.EXTRA_MOOD, mood) })
             }
+            // Tapping opens the review; a later nudge would only nag.
+            ReminderType.WEEKLY_REVIEW -> builder.setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
         }
         runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }
     }
@@ -112,8 +114,12 @@ class ReminderNotifier @Inject constructor(@ApplicationContext private val conte
             ReminderType.MEAL -> R.string.reminder_channel_meal
             ReminderType.WORKOUT -> R.string.reminder_channel_workout
             ReminderType.JOURNAL -> R.string.reminder_channel_journal
+            ReminderType.WEEKLY_REVIEW -> R.string.reminder_channel_weekly_review
         }
 
-        fun notificationId(profileId: Long, type: ReminderType): Int = 4_000 + (profileId % 10_000).toInt() * 4 + type.ordinal
+        fun notificationId(profileId: Long, type: ReminderType): Int = 4_000 + (profileId % 10_000).toInt() * SLOTS + type.ordinal
+
+        /** Room for every type per profile, so ids never overlap between profiles. */
+        private const val SLOTS = 8
     }
 }

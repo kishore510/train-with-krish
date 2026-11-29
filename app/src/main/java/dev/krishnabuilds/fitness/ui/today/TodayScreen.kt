@@ -28,6 +28,9 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.krishnabuilds.fitness.domain.updates.UpdateItem
+import dev.krishnabuilds.fitness.domain.updates.UpdateTarget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,9 +93,16 @@ fun TodayScreen(
     onOpenMeals: () -> Unit = {},
     onOpenMeal: (Long) -> Unit = {},
     onStartSession: (Long) -> Unit = {},
+    onOpenUpdate: (UpdateTarget) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
+    updatesViewModel: UpdatesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updates by updatesViewModel.items.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(updatesViewModel) {
+        updatesViewModel.refresh()
+        onPauseOrDispose { }
+    }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
@@ -129,7 +139,10 @@ fun TodayScreen(
                     openMeal = onOpenMeal,
                     markEaten = viewModel::markEaten,
                     startSession = onStartSession,
+                    openUpdate = { onOpenUpdate(it.target) },
+                    dismissUpdate = updatesViewModel::dismiss,
                 ),
+                updates = updates,
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -164,19 +177,22 @@ class TodayActions(
     val openMeal: (Long) -> Unit = {},
     val markEaten: (Long) -> Unit = {},
     val startSession: (Long) -> Unit = {},
+    val openUpdate: (UpdateItem) -> Unit = {},
+    val dismissUpdate: (UpdateItem) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions) {
+internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates: List<UpdateItem> = emptyList()) {
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
+    var showUpdates by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header(s, onSwitch = { showSwitcher = true }) }
+        item { Header(s, updates.size, onSwitch = { showSwitcher = true }, onUpdates = { showUpdates = true }) }
         item { NutritionRings(s.targets, s.eaten) }
         if (s.profile.needsCaution) item { CautionNote() }
         item {
@@ -195,6 +211,15 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions) {
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
     }
 
+    if (showUpdates) {
+        UpdatesSheet(
+            items = updates,
+            onOpen = { showUpdates = false; actions.openUpdate(it) },
+            onDismissItem = actions.dismissUpdate,
+            onClose = { showUpdates = false },
+        )
+    }
+
     if (showSwitcher) {
         ProfileSwitcherSheet(
             profiles = s.profiles,
@@ -208,7 +233,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions) {
 }
 
 @Composable
-private fun Header(s: TodayUiState.Ready, onSwitch: () -> Unit) {
+private fun Header(s: TodayUiState.Ready, updateCount: Int, onSwitch: () -> Unit, onUpdates: () -> Unit) {
     Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Avatar + name + chevron is the profile switcher: one tap to change person.
@@ -223,6 +248,7 @@ private fun Header(s: TodayUiState.Ready, onSwitch: () -> Unit) {
             }
             Spacer(Modifier.weight(1f))
             if (s.streakDays > 0) StreakChip(s.streakDays)
+            UpdatesBell(updateCount, onUpdates)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))

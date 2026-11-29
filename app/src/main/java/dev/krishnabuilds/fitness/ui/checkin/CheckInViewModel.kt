@@ -9,7 +9,14 @@ import dev.krishnabuilds.fitness.ai.CheckInWriter
 import dev.krishnabuilds.fitness.ai.InvalidCheckInException
 import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.db.Profile
+import dev.krishnabuilds.fitness.data.db.ReminderDao
+import dev.krishnabuilds.fitness.data.db.configs
+import dev.krishnabuilds.fitness.data.repo.BodyRepository
 import dev.krishnabuilds.fitness.data.repo.CheckIn
+import dev.krishnabuilds.fitness.domain.checkin.Focus
+import dev.krishnabuilds.fitness.domain.checkin.WeekFocus
+import dev.krishnabuilds.fitness.domain.progress.PhotoSchedule
+import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.data.repo.CheckInRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.domain.checkin.CheckInAdvice
@@ -41,6 +48,8 @@ sealed interface CheckInUiState {
         /** Null while undecided. */
         val status: CheckInStatus?,
         val history: List<CheckIn> = emptyList(),
+        /** Next week's focus, picked by rules from the facts. */
+        val focus: List<Focus> = emptyList(),
         val writing: Boolean = false,
         val error: String? = null,
     ) : CheckInUiState {
@@ -55,6 +64,8 @@ class CheckInViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val repo: CheckInRepository,
     private val writer: CheckInWriter,
+    private val body: BodyRepository,
+    private val reminders: ReminderDao,
     private val clock: Clock,
 ) : ViewModel() {
     private val _state = MutableStateFlow<CheckInUiState>(CheckInUiState.Loading)
@@ -83,8 +94,13 @@ class CheckInViewModel @Inject constructor(
         _state.value = ready(profile, live.facts, advice, stored?.entity?.status, history)
     }
 
-    private fun ready(profile: Profile, facts: CheckInFacts, advice: CheckInAdvice?, status: CheckInStatus?, history: List<CheckIn>) =
+    private suspend fun ready(profile: Profile, facts: CheckInFacts, advice: CheckInAdvice?, status: CheckInStatus?, history: List<CheckIn>) =
         CheckInUiState.Ready(
+            focus = WeekFocus.of(
+                facts,
+                measurementsDue = PhotoSchedule.daysUntilDue(body.measurements(profile.id).first().firstOrNull()?.day, LocalDate.now(clock))?.let { it <= 0 } ?: true,
+                waterRemindersOn = reminders.forProfile(profile.id).configs().getValue(ReminderType.WATER).enabled,
+            ),
             profile = profile,
             facts = facts,
             advice = advice ?: FallbackAdvice.of(facts),

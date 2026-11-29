@@ -50,6 +50,22 @@ data class CheckInFacts(
     val kcalAfter: Int,
     /** True when a nutritionist's plan sets the calories: the change is shown but never applied. */
     val advisoryOnly: Boolean = false,
+    // Added with the Sunday review; older stored check-ins read these as their defaults.
+    /** Days with a meal plan (up to today) and, of those, days eaten protein reached 90 % of target. */
+    val proteinOnTargetDays: Int = 0,
+    val proteinPlanDays: Int = 0,
+    val proteinTargetG: Int = 0,
+    /** Main-block sets logged this week, and kg lifted (reps × weight) this week and the week before. */
+    val setsDone: Int = 0,
+    val volumeKg: Double = 0.0,
+    val lastWeekVolumeKg: Double = 0.0,
+    /** Moves with a heavier weight this week than ever before, by name. */
+    val personalBests: List<String> = emptyList(),
+    /** Waist change over about two weeks up to the end of the week (negative is smaller). */
+    val waistChangeCm: Double? = null,
+    val waistChangeDays: Long = 0,
+    /** Weight flat or up but waist down: losing fat while keeping or building muscle, so no cut. */
+    val recomposition: Boolean = false,
 ) {
     val kcalChange: Int get() = kcalAfter - kcalBefore
     val weekStartDate: LocalDate get() = LocalDate.parse(weekStart)
@@ -72,6 +88,8 @@ data class CheckInInput(
     val trend: List<TrendPoint>,
     /** The reviewed week's adherence (Monday to Sunday). */
     val week: Summary,
+    /** Waist change over about two weeks up to the week's end, if measured. */
+    val waistChangeCm: Double? = null,
 )
 
 /**
@@ -89,6 +107,8 @@ object CheckInRules {
     const val TWO_WEEKS_SPAN = 13L
     const val KCAL_PER_KG = 7700.0
     const val MAX_ABOVE_TDEE = 500
+    /** Waist down by at least this much over two weeks counts as real change. */
+    const val RECOMP_WAIST_CM = 1.0
 
     fun decide(input: CheckInInput): CheckInFacts {
         val weekEnd = input.weekStart.plusDays(6)
@@ -100,7 +120,12 @@ object CheckInRules {
         val adherence = adherencePct(input.week)
         val weighIns = upToWeekEnd.count { !it.day.isBefore(weekEnd.minusDays(13)) }
 
-        val (decision, wanted) = rule(input.goal, pct, span, adherence)
+        val (ruled, ruledChange) = rule(input.goal, pct, span, adherence)
+        // A cut for a stall on fat loss waits when the waist is clearly shrinking: the
+        // scales hide fat lost while muscle is gained, and cutting then costs muscle.
+        val recomposition = input.goal == Goal.LOSE_FAT && ruled == Decision.CUT && ruledChange < 0 &&
+            (input.waistChangeCm ?: 0.0) <= -RECOMP_WAIST_CM
+        val (decision, wanted) = if (recomposition) Decision.ON_TRACK to 0 else ruled to ruledChange
         val (floor, ceiling) = bounds(input)
         val kcal = input.kcalTarget
         val (finalDecision, after) = when {
@@ -132,6 +157,8 @@ object CheckInRules {
             kcalBefore = kcal,
             kcalAfter = after,
             advisoryOnly = input.nutritionistSetsKcal,
+            waistChangeCm = input.waistChangeCm,
+            recomposition = recomposition && finalDecision == Decision.ON_TRACK,
         )
     }
 

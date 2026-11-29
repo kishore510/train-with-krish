@@ -39,6 +39,8 @@ import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.body.BodyScreen
+import dev.krishnabuilds.fitness.domain.checkin.FocusAction
+import dev.krishnabuilds.fitness.domain.updates.UpdateTarget
 import dev.krishnabuilds.fitness.ui.meals.GroceryScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCaptureScreen
 import dev.krishnabuilds.fitness.ui.photos.PhotoCompareScreen
@@ -97,6 +99,7 @@ fun AppNavHost(
             ReminderType.MEAL -> if (l.mealId != null) { goTopLevel(TodayRoute); openMeal(l.mealId) } else goTopLevel(MealsRoute)
             ReminderType.WORKOUT -> if (l.sessionId != null) { goTopLevel(WorkoutRoute); openSession(l.sessionId) } else goTopLevel(WorkoutRoute)
             ReminderType.JOURNAL -> goTopLevel(JournalRoute)
+            ReminderType.WEEKLY_REVIEW -> { goTopLevel(JournalRoute); navController.navigate(CheckInRoute) }
         }
         onLinkHandled()
     }
@@ -147,6 +150,14 @@ fun AppNavHost(
                     onOpenMeals = { goTopLevel(MealsRoute) },
                     onOpenMeal = openMeal,
                     onStartSession = openSession,
+                    onOpenUpdate = { target ->
+                        when (target) {
+                            UpdateTarget.CHECK_IN -> navController.navigate(CheckInRoute)
+                            UpdateTarget.BODY -> navController.navigate(BodyRoute)
+                            UpdateTarget.PHOTOS -> navController.navigate(PhotoCaptureRoute)
+                            UpdateTarget.REMINDERS -> navController.navigate(RemindersRoute)
+                        }
+                    },
                 )
             }
             composable<MealsRoute> {
@@ -171,7 +182,20 @@ fun AppNavHost(
                     onOpenBody = { navController.navigate(BodyRoute) },
                 )
             }
-            composable<CheckInRoute> { CheckInScreen(onBack = { navController.popBackStack() }) }
+            composable<CheckInRoute> {
+                CheckInScreen(
+                    onBack = { navController.popBackStack() },
+                    onFocus = { action ->
+                        when (action) {
+                            FocusAction.MEALS -> goTopLevel(MealsRoute)
+                            FocusAction.WORKOUT -> goTopLevel(WorkoutRoute)
+                            FocusAction.REMINDERS -> navController.navigate(RemindersRoute)
+                            FocusAction.BODY -> navController.navigate(BodyRoute)
+                            FocusAction.JOURNAL -> goTopLevel(JournalRoute)
+                        }
+                    },
+                )
+            }
             composable<BodyRoute> { BodyScreen(onBack = { navController.popBackStack() }) }
             composable<ProgressPhotosRoute> {
                 ProgressPhotosScreen(

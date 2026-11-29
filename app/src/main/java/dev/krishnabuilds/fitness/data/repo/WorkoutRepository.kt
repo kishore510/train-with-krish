@@ -54,6 +54,7 @@ class WorkoutRepository @Inject constructor(
     suspend fun sessionOnNow(profileId: Long, day: LocalDate): WorkoutSessionEntity? = dao.day(profileId, day)
     fun session(id: Long): Flow<WorkoutSessionEntity?> = dao.observeSession(id)
     suspend fun sessionNow(id: Long): WorkoutSessionEntity? = dao.session(id)
+    suspend fun setsSince(profileId: Long, from: LocalDate): List<SetLog> = dao.setsSince(profileId, from)
     fun sets(sessionId: Long): Flow<List<SetLog>> = dao.observeSets(sessionId)
 
     /** Saves the sessions that passed. [dates] is the whole 7-day block (rest days included). */

@@ -98,6 +98,24 @@ class ReminderPlannerTest {
         return db.mealDao().day(profile.id, today).first().id
     }
 
+    @Test fun `the weekly review fires Sunday 19_00 and says what the source says`() = runTest {
+        val cfg = ReminderConfig.default(ReminderType.WEEKLY_REVIEW)
+        // today is Monday 30 Nov: next is Sunday 6 Dec at 19:00, with no row stored (on by default).
+        assertThat(planner.next(profile, planner.configs(profile.id).getValue(ReminderType.WEEKLY_REVIEW), noQuiet, today.atTime(9, 0)))
+            .isEqualTo(today.plusDays(6).atTime(19, 0))
+        val withSource = ReminderPlanner(
+            db.profileDao(), db.reminderDao(), db.mealDao(), db.workoutDao(), db.waterDao(), db.journalDao(),
+            SettingsStore(PreferenceDataStoreFactory.create { File(context.filesDir, "test-${UUID.randomUUID()}.preferences_pb") }), clock,
+        ) { _, _ -> "4/4 workouts." }
+        setNow(19)
+        val due = withSource.due(profile.id, ReminderType.WEEKLY_REVIEW, null, snoozed = false)!!
+        assertThat(due.title).isEqualTo("Your week in review")
+        assertThat(due.body).isEqualTo("4/4 workouts.")
+        // Nothing to review (source says null): skipped.
+        assertThat(planner.due(profile.id, ReminderType.WEEKLY_REVIEW, null, snoozed = false)).isNull()
+        assertThat(cfg.enabled).isTrue()
+    }
+
     @Test fun `meal reminders follow the default times for four meals`() = runTest {
         val cfg = enable(ReminderType.MEAL)
         // Breakfast 08:00, lunch 13:00, snack 16:30, dinner 20:00; ten minutes early.
@@ -190,8 +208,19 @@ class ReminderPlannerTest {
     private fun scheduler() = ReminderScheduler(context, planner, db.profileDao(), clock)
     private val alarms get() = shadowOf(context.getSystemService(AlarmManager::class.java))
 
+    /** The Sunday review is on by default; the alarm tests below look at one other type at a time. */
+    private suspend fun weeklyOff() =
+        db.reminderDao().upsert(ReminderEntity.from(profile.id, ReminderConfig.default(ReminderType.WEEKLY_REVIEW).copy(enabled = false)))
+
+    @Test fun `with nothing switched on, only the Sunday review is armed`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        scheduler().rescheduleAll()
+        assertThat(alarms.scheduledAlarms.single().triggerAtTime).isEqualTo(today.plusDays(6).atTime(19, 0).toInstant(ZoneOffset.UTC).toEpochMilli())
+    }
+
     @Test fun `scheduler arms enabled reminders only, exactly when allowed`() = runTest {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        weeklyOff()
         enable(ReminderType.JOURNAL)
         scheduler().rescheduleAll()
         val alarm = alarms.scheduledAlarms.single()
@@ -206,6 +235,7 @@ class ReminderPlannerTest {
 
     @Test fun `without exact alarms it still arms an inexact one`() = runTest {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        weeklyOff()
         enable(ReminderType.WATER)
         val s = scheduler()
         assertThat(s.canScheduleExact()).isFalse()
@@ -215,6 +245,7 @@ class ReminderPlannerTest {
 
     @Test fun `a snooze is a separate alarm that leaves the chain alone`() = runTest {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        weeklyOff()
         enable(ReminderType.JOURNAL)
         val s = scheduler()
         s.rescheduleAll()

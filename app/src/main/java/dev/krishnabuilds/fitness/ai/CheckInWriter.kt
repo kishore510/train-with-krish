@@ -86,6 +86,13 @@ object CheckInPrompts {
         if (f.workoutsDue > 0) appendLine("- Workouts: ${f.workoutsDone} of ${f.workoutsDue} done.") else appendLine("- Workouts: none planned.")
         if (f.planDays > 0) appendLine("- Calories within 10 % of target on ${f.kcalOnTargetDays} of ${f.planDays} days with a meal plan.") else appendLine("- No meal plan last week.")
         appendLine("- Water target met on ${f.waterDaysMet} of ${f.days} days.")
+        if (f.proteinPlanDays > 0) appendLine("- Protein reached ${f.proteinTargetG} g on ${f.proteinOnTargetDays} of ${f.proteinPlanDays} days.")
+        if (f.setsDone > 0) {
+            val vs = if (f.lastWeekVolumeKg > 0) " (${num(f.lastWeekVolumeKg, 0)} kg the week before)" else ""
+            appendLine("- Strength: ${f.setsDone} main sets, ${num(f.volumeKg, 0)} kg lifted in total$vs.")
+        }
+        if (f.personalBests.isNotEmpty()) appendLine("- Personal bests (heaviest ever): ${f.personalBests.joinToString()}.")
+        f.waistChangeCm?.let { appendLine("- Waist: ${FallbackAdvice.signed(it)} cm over ${f.waistChangeDays} days.") }
         f.adherencePct?.let { appendLine("- Overall adherence: $it % (the rules need ${CheckInRules.ADHERENCE_MIN_PCT} % before they change the target).") }
         f.avgMood?.let { appendLine("- Average mood: ${num(it, 1)} / 5.") }
         f.avgEnergy?.let { appendLine("- Average energy: ${num(it, 1)} / 5.") }
@@ -119,7 +126,11 @@ object CheckInPrompts {
     private fun decisionLine(f: CheckInFacts): String = when (f.decision) {
         Decision.NOT_ENOUGH_DATA -> "Not enough weigh-ins to judge; the target stays at ${f.kcalBefore} kcal. Encourage weighing in 3–4 mornings a week."
         Decision.LOW_ADHERENCE -> "Adherence was below ${CheckInRules.ADHERENCE_MIN_PCT} %, so the target stays at ${f.kcalBefore} kcal: changing numbers won't help until the plan is followed."
-        Decision.ON_TRACK -> "Progress matches the goal; the target stays at ${f.kcalBefore} kcal."
+        Decision.ON_TRACK -> if (f.recomposition) {
+            "Weight is flat but the waist is down, which means fat loss with muscle kept or gained (recomposition). No cut; the target stays at ${f.kcalBefore} kcal. Reassure them the scales don't tell the whole story."
+        } else {
+            "Progress matches the goal; the target stays at ${f.kcalBefore} kcal."
+        }
         Decision.CUT -> "Cut ${-f.kcalChange} kcal a day: from ${f.kcalBefore} to ${f.kcalAfter} kcal."
         Decision.ADD -> "Add ${f.kcalChange} kcal a day: from ${f.kcalBefore} to ${f.kcalAfter} kcal."
         Decision.AT_SAFE_MINIMUM -> "Progress has stalled, but ${f.kcalBefore} kcal is already the safe minimum, so the target stays. Suggest more daily steps and consistent strength training instead of eating less."

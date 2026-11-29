@@ -20,6 +20,8 @@ import dev.krishnabuilds.fitness.ai.NutritionistAi
 import dev.krishnabuilds.fitness.ai.PlanClient
 import dev.krishnabuilds.fitness.ai.WorkoutPlanGenerator
 import dev.krishnabuilds.fitness.data.db.AppDatabase
+import dev.krishnabuilds.fitness.notify.CheckInWeeklyReviewSource
+import dev.krishnabuilds.fitness.notify.WeeklyReviewSource
 import dev.krishnabuilds.fitness.data.db.BodyMeasurementDao
 import dev.krishnabuilds.fitness.data.db.CheckInDao
 import dev.krishnabuilds.fitness.data.db.DietTemplateDao
@@ -87,6 +89,7 @@ object AppModule {
 @InstallIn(SingletonComponent::class)
 abstract class BindingsModule {
     @Binds abstract fun tokenCipher(impl: KeystoreTokenCipher): TokenCipher
+    @Binds abstract fun weeklyReview(impl: CheckInWeeklyReviewSource): WeeklyReviewSource
 }
 
 private object SystemZoneClock : Clock() {

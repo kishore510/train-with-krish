@@ -10,6 +10,9 @@ import dev.krishnabuilds.fitness.domain.checkin.CheckInAdvice
 import dev.krishnabuilds.fitness.domain.checkin.CheckInFacts
 import dev.krishnabuilds.fitness.domain.checkin.CheckInInput
 import dev.krishnabuilds.fitness.domain.checkin.CheckInRules
+import dev.krishnabuilds.fitness.domain.checkin.SetRecord
+import dev.krishnabuilds.fitness.domain.checkin.WeekStats
+import dev.krishnabuilds.fitness.domain.exercise.ExerciseKind
 import dev.krishnabuilds.fitness.domain.progress.Adherence
 import dev.krishnabuilds.fitness.domain.progress.MealTally
 import dev.krishnabuilds.fitness.domain.progress.Reading
@@ -41,6 +44,7 @@ class CheckInRepository @Inject constructor(
     private val meals: MealRepository,
     private val nutritionist: NutritionistPlanRepository,
     private val workouts: WorkoutRepository,
+    private val body: BodyRepository,
     private val clock: Clock,
 ) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -72,6 +76,16 @@ class CheckInRepository @Inject constructor(
         val readings = entries.map { Reading(it.day, it.mood, it.energy, it.sleepHours) }
         val days = Adherence.days(weekStart, weekEnd, today, tally, waterByDay, sessions, readings, targets.kcal, targets.waterMl)
 
+        // The Sunday review's extra numbers.
+        val planned = mealRows.map { it.day }.toSet()
+        val eatenProtein = mealRows.filter { it.eaten }.groupBy { it.day }.mapValues { (_, ms) -> ms.sumOf { it.proteinG } }
+        val (proteinHit, proteinDays) = WeekStats.proteinDays(planned, eatenProtein, targets.proteinG, today)
+        val sets = workouts.setsSince(profile.id, weekStart.minusDays(PB_LOOKBACK_DAYS))
+            .map { SetRecord(it.exerciseId, it.day, it.reps, it.weightKg, it.block == ExerciseKind.MAIN) }
+        val bests = WeekStats.personalBests(sets, weekStart, weekEnd).map { id -> workouts.library[id]?.name ?: id }
+        val waists = body.measurements(profile.id).first().mapNotNull { m -> m.waistCm?.let { m.day to it } }
+        val waist = WeekStats.waistChange(waists, weekEnd)
+
         val facts = CheckInRules.decide(
             CheckInInput(
                 weekStart = weekStart,
@@ -83,7 +97,17 @@ class CheckInRepository @Inject constructor(
                 nutritionistSetsKcal = template != null,
                 trend = WeightTrend.of(journal.weights(profile.id).first()),
                 week = Adherence.summary(days),
+                waistChangeCm = waist?.first,
             ),
+        ).copy(
+            proteinOnTargetDays = proteinHit,
+            proteinPlanDays = proteinDays,
+            proteinTargetG = targets.proteinG,
+            setsDone = WeekStats.setsDone(sets, weekStart, weekEnd),
+            volumeKg = WeekStats.volumeKg(sets, weekStart, weekEnd),
+            lastWeekVolumeKg = WeekStats.volumeKg(sets, weekStart.minusDays(7), weekStart.minusDays(1)),
+            personalBests = bests,
+            waistChangeDays = waist?.second ?: 0,
         )
         val notes = entries.sortedWith(compareBy({ it.day }, { it.loggedAt })).map { it.note }.filter { it.isNotBlank() }
         return CheckInContext(facts, profile.healthNotes, notes)
@@ -132,9 +156,17 @@ class CheckInRepository @Inject constructor(
 
     companion object {
         const val HISTORY = 12
+        /** How far back a set can be beaten for a personal best. */
+        const val PB_LOOKBACK_DAYS = 365L
 
-        /** The week a check-in on [today] reviews: last Monday to Sunday. */
-        fun reviewedWeek(today: LocalDate): LocalDate =
-            today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1)
+        /**
+         * The week a check-in on [today] reviews: on Sunday, the week ending today (the
+         * Sunday review); Monday to Saturday, last Monday to Sunday. So Sunday evening and
+         * the Monday after show the same week.
+         */
+        fun reviewedWeek(today: LocalDate): LocalDate {
+            val thisMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            return if (today.dayOfWeek == DayOfWeek.SUNDAY) thisMonday else thisMonday.minusWeeks(1)
+        }
     }
 }

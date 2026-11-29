@@ -46,6 +46,8 @@ import dev.krishnabuilds.fitness.data.repo.CheckIn
 import dev.krishnabuilds.fitness.domain.checkin.CheckInFacts
 import dev.krishnabuilds.fitness.domain.checkin.Decision
 import dev.krishnabuilds.fitness.domain.checkin.FallbackAdvice
+import dev.krishnabuilds.fitness.domain.checkin.Focus
+import dev.krishnabuilds.fitness.domain.checkin.FocusAction
 import dev.krishnabuilds.fitness.domain.checkin.SuggestionArea
 import dev.krishnabuilds.fitness.domain.progress.Adherence
 import dev.krishnabuilds.fitness.ui.components.EmptyState
@@ -53,17 +55,20 @@ import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class CheckInActions(
     val askClaude: () -> Unit = {},
     val apply: () -> Unit = {},
     val keep: () -> Unit = {},
     val dismissError: () -> Unit = {},
+    val focus: (FocusAction) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CheckInScreen(onBack: () -> Unit, viewModel: CheckInViewModel = hiltViewModel()) {
+fun CheckInScreen(onBack: () -> Unit, onFocus: (FocusAction) -> Unit = {}, viewModel: CheckInViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -83,6 +88,7 @@ fun CheckInScreen(onBack: () -> Unit, viewModel: CheckInViewModel = hiltViewMode
                     apply = { viewModel.decide(apply = true) },
                     keep = { viewModel.decide(apply = false) },
                     dismissError = viewModel::dismissError,
+                    focus = onFocus,
                 ),
             )
         }
@@ -117,7 +123,8 @@ private fun Ready(s: CheckInUiState.Ready, actions: CheckInActions) {
         }
         item { DecisionCard(s, actions) }
         item { FactsCard(s.facts) }
-        item { SuggestionsCard(s) }
+        if (s.focus.isNotEmpty()) item { FocusCard(s.focus, actions) }
+        if (s.source == AdviceSource.CLAUDE) item { SuggestionsCard(s) }
         item { DecisionButtons(s, actions) }
         if (s.history.isNotEmpty()) {
             item { Text("Earlier check-ins", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp).semantics { heading() }) }
@@ -184,8 +191,47 @@ private fun FactsCard(f: CheckInFacts) {
             Tile("Calories", if (f.planDays == 0) "–" else "${f.kcalOnTargetDays}/${f.planDays}", "days within 10 %", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile("Protein", if (f.proteinPlanDays == 0) "–" else "${f.proteinOnTargetDays}/${f.proteinPlanDays}", if (f.proteinTargetG > 0) "days at ${f.proteinTargetG} g" else "days on target", Modifier.weight(1f))
+            Tile("Lifted", if (f.setsDone == 0) "–" else "${"%,d".format(Locale.UK, f.volumeKg.roundToInt())} kg", volumeCaption(f), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile("Sleep", f.avgSleepHours?.let { "%.1f h".format(it) } ?: "–", "average", Modifier.weight(1f))
             Tile("Mood", f.avgMood?.let { "${Moods[Adherence.moodIndex(it)]} ${"%.1f".format(it)}" } ?: "–", "average", Modifier.weight(1f))
+        }
+        f.waistChangeCm?.let { w ->
+            Text(
+                "Waist ${if (w < 0) "down" else if (w > 0) "up" else "unchanged"}${if (w != 0.0) " ${"%.1f".format(abs(w))} cm" else ""} over ${f.waistChangeDays} days." +
+                    if (f.recomposition) " With your weight flat, that's fat lost and muscle kept." else "",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (f.personalBests.isNotEmpty()) {
+            Text("🏆 Personal ${if (f.personalBests.size == 1) "best" else "bests"}: ${f.personalBests.joinToString(", ")}", style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+private fun volumeCaption(f: CheckInFacts): String {
+    if (f.setsDone == 0) return "no sets logged"
+    if (f.lastWeekVolumeKg <= 0) return "${f.setsDone} sets"
+    val pct = ((f.volumeKg / f.lastWeekVolumeKg - 1) * 100).roundToInt()
+    return "${f.setsDone} sets, ${if (pct >= 0) "+" else "−"}${abs(pct)} % on last week"
+}
+
+@Composable
+private fun FocusCard(items: List<Focus>, actions: CheckInActions) {
+    SectionCard(title = "Next week's focus") {
+        items.forEachIndexed { i, item ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text(item.area.emoji(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(32.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("${i + 1}. ${item.title}", style = MaterialTheme.typography.titleMedium)
+                    Text(item.text, style = MaterialTheme.typography.bodyLarge)
+                    item.action?.let { a ->
+                        OutlinedButton(onClick = { actions.focus(a) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(a.label) }
+                    }
+                }
+            }
         }
     }
 }
@@ -212,7 +258,7 @@ private fun SuggestionArea.emoji() = when (this) {
 
 @Composable
 private fun SuggestionsCard(s: CheckInUiState.Ready) {
-    SectionCard(title = "For next week") {
+    SectionCard(title = "Coach's notes") {
         s.advice.suggestions.forEach { sug ->
             Row(verticalAlignment = Alignment.Top) {
                 Text(sug.area.emoji(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(32.dp))

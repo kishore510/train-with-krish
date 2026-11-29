@@ -108,8 +108,21 @@ class ReminderRulesTest {
         assertThat(WeekDays.toggle(noMonday, DayOfWeek.MONDAY)).isEqualTo(WeekDays.ALL)
     }
 
-    @Test fun `defaults are off`() {
-        ReminderType.entries.forEach { assertThat(ReminderConfig.default(it).enabled).isFalse() }
+    @Test fun `defaults are off, except the Sunday review at 19_00`() {
+        ReminderType.entries.filter { it != ReminderType.WEEKLY_REVIEW }.forEach { assertThat(ReminderConfig.default(it).enabled).isFalse() }
+        val weekly = ReminderConfig.default(ReminderType.WEEKLY_REVIEW)
+        assertThat(weekly.enabled).isTrue()
+        assertThat(weekly.at).isEqualTo(LocalTime.of(19, 0))
+        assertThat(DayOfWeek.entries.filter { WeekDays.has(weekly.days, it) }).containsExactly(DayOfWeek.SUNDAY)
+        // Monday 08:00 → the coming Sunday at 19:00.
+        val next = ReminderTimes.next(LocalDateTime.of(monday, LocalTime.of(8, 0)), weekly, QuietHours()) { listOf(weekly.at) }
+        assertThat(next).isEqualTo(monday.plusDays(6).atTime(19, 0))
+    }
+
+    @Test fun `weekly review skips a brand-new profile and a week already reviewed`() {
+        assertThat(SkipRules.weeklyReview(profileHasWeek = false, alreadyDecided = false)).isNotNull()
+        assertThat(SkipRules.weeklyReview(profileHasWeek = true, alreadyDecided = true)).isNotNull()
+        assertThat(SkipRules.weeklyReview(profileHasWeek = true, alreadyDecided = false)).isNull()
     }
 
     @Test fun `quiet hours do not swallow a whole lookahead`() {

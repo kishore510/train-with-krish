@@ -492,20 +492,40 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
        from 50, balance from 65; underweight (stronger with a fat-loss goal) and obesity
        point to a GP.
      - Never worded as a diagnosis, and nothing changes plan targets.
-   **8b. Sunday review** (builds on the phase 6 check-in).
-   - A new reminder type `WEEKLY_REVIEW` (Sunday 19:00 by default, using the existing
-     reminder chain): when it fires, the check-in for Mon–Sun is computed on the phone,
-     the write-up is fetched if a token is set (built-in text otherwise), and the
-     notification opens the review straight away.
-   - More analysis than today's check-in: days that hit protein, calories and water;
-     training volume (kg lifted, sets) against last week, and personal bests; sleep
-     against energy and workouts; best and worst day; streaks; change in measurements.
-   - Recomposition: weight flat but waist down ≥ 1 cm in two weeks means
-     "working, don't cut". The fat-loss "flat → −100 kcal" rule is held back in that case.
-   - "Next week's focus": at most three changes picked by rules, each one specific
-     ("protein short on 4 of 7 days, and breakfast is the gap: add the dal chilla
-     swap"), with an action button where there is one (swap a meal, move a training
-     day, turn on water reminders). Monday's plan generation can take them into account.
+   **8b. Sunday review and the updates bell** *(done)*.
+   - **Which week:** on a Sunday the check-in reviews the week ending that day; Monday to
+     Saturday it reviews last Monday–Sunday. So Sunday evening and the Monday after show the
+     same week (`CheckInRepository.reviewedWeek`).
+   - **Notification:** a new reminder type, `WEEKLY_REVIEW`, the only one on by default:
+     Sundays at 19:00, with time and days changeable in Profiles → Reminders. It skips a
+     profile created after that week and a week already reviewed. The text is the week in
+     one line ("3/4 workouts · protein 3/7 days · +0.02 kg a week · waist −1.4 cm · 2
+     personal bests"), behind `WeeklyReviewSource`. Tapping it opens the review. The
+     notification ids moved to 8 per profile, so five types never collide.
+   - **More analysis** in `CheckInFacts` (new fields with defaults, so older stored
+     check-ins still read): protein days (eaten protein ≥ 90 % of target, on days with a
+     plan up to today); main-block sets and kg lifted, against the week before; personal
+     bests (heavier than any earlier set of that move within a year; a first try doesn't
+     count); waist change (newest reading within 10 days of the week's end, against one 10–35
+     days before it). The Claude prompt gets the same facts.
+   - **Recomposition:** on fat loss, a cut for flat or rising weight is held when the waist
+     is down by 1 cm or more over that span. It reads "Working: your waist is shrinking".
+     It never blocks a raise for losing too fast, and other goals are unchanged.
+   - **Next week's focus** (`WeekFocus`): at most three, weakest first, picked by rules.
+     Missed workouts → "Short on time?" (Open workouts); protein under target on more than
+     30 % of days (Open meals); calories off on more than 30 % of days; fewer than 3
+     weigh-ins (Log weight); sleep under 7 h; water on target on under half the days
+     (Reminders, if water reminders are off); measurements due (Measure). A good week gets
+     one "Keep it going" that names what went well. Claude's suggestions show separately as
+     "Coach's notes", only when asked for.
+   - **Updates bell** on Today (`domain/updates/Updates.kt`): a badge with the count, and a
+     sheet listing what's waiting. Items: the weekly review, notifications blocked while a
+     reminder is on, health notes worth a GP check, measurements due (or never taken),
+     progress photos due. Each has a button and "Not now". Nothing is stored: each item exists
+     only while its condition holds, so doing the thing clears it. "Not now" stores that
+     occurrence's key (e.g. `review:2026-11-23`) in DataStore, per profile, pruned to keys
+     still live. So next week's review shows again. Future features add an item here
+     rather than a new table.
    **8c. Cycle tracking** (female profiles, opt-in, Room v9).
    - `cycle_logs`: day, flow (none, spotting, light, medium, heavy) and symptoms
      (cramps, bloating, headache, cravings, low mood, tender breasts, poor sleep).
