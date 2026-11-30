@@ -9,10 +9,13 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.db.Measure
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.StreakInfo
+import dev.krishnabuilds.fitness.data.repo.TapeReading
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.Goal
@@ -23,6 +26,7 @@ import dev.krishnabuilds.fitness.domain.progress.Reading
 import dev.krishnabuilds.fitness.domain.progress.WeightPoint
 import dev.krishnabuilds.fitness.domain.progress.WeightTrend
 import dev.krishnabuilds.fitness.ui.journal.ChartRange
+import dev.krishnabuilds.fitness.ui.journal.BodyBanner
 import dev.krishnabuilds.fitness.ui.journal.CheckInBanner
 import dev.krishnabuilds.fitness.ui.journal.JournalActions
 import dev.krishnabuilds.fitness.ui.journal.JournalContent
@@ -102,11 +106,21 @@ class JournalRenderTest {
     }
 
     @Test fun journal_light() {
-        render("journal_light", dark = false, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), null, 0)))
+        val body = BodyBanner(
+            bmi = 24.6, bmiLabel = "Healthy", waistToHeight = 0.49, insightCount = 2, daysUntilDue = 3,
+            tape = listOf(
+                TapeReading(Measure.WAIST, today.minusDays(11), 86.5, -3.0, today.minusDays(53)),
+                TapeReading(Measure.CHEST, today.minusDays(11), 101.0, 1.5, today.minusDays(53)),
+            ),
+        )
+        render("journal_light", dark = false, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), null, 0), body = body))
         compose.onNodeWithText("Your weekly check-in is ready").assertIsDisplayed()
         compose.onNodeWithText("This week").assertIsDisplayed()
         compose.onNodeWithText("12 days in a row").assertIsDisplayed()
         compose.onNodeWithText("Log weight").assertIsDisplayed()
+        compose.onNodeWithText("86.5 cm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("↓ −3 since 10 Oct").assertIsDisplayed()
+        compose.onNodeWithText("Measure").assertIsDisplayed()
     }
 
     @Test fun journal_dark() {

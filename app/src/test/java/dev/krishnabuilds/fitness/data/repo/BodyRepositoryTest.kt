@@ -84,4 +84,18 @@ class BodyRepositoryTest {
         assertThat(report.waistToHeight!!.level).isEqualTo(Level.INCREASED) // 88 / 175 = 0.50
         assertThat(report.waistToHip).isNull() // hips are 120 days old
     }
+
+    @Test fun `tape gives the newest value and the change since the first reading`() = runTest {
+        repo.save(m(today.minusDays(28), waist = 92.0))
+        repo.save(m(today.minusDays(14), waist = 90.5, hip = 101.0))
+        repo.save(m(today.minusDays(1), waist = 89.2))
+        val tape = BodyRepository.tape(repo.measurements(1).first(), listOf(Measure.WAIST, Measure.CHEST, Measure.HIP))
+        assertThat(tape.map { it.measure }).containsExactly(Measure.WAIST, Measure.HIP).inOrder() // chest never logged
+        val waist = tape[0]
+        assertThat(waist.value).isEqualTo(89.2)
+        assertThat(waist.day).isEqualTo(today.minusDays(1))
+        assertThat(waist.change).isEqualTo(-2.8)
+        assertThat(waist.sinceDay).isEqualTo(today.minusDays(28))
+        assertThat(tape[1].change).isNull() // one reading only
+    }
 }

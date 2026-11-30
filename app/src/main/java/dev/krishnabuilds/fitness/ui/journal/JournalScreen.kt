@@ -58,7 +58,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.krishnabuilds.fitness.data.db.BodyMeasurement
 import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.repo.TapeReading
+import dev.krishnabuilds.fitness.ui.body.MeasurementSheet
 import dev.krishnabuilds.fitness.domain.progress.Adherence
 import dev.krishnabuilds.fitness.domain.progress.DailyValue
 import dev.krishnabuilds.fitness.domain.progress.DayMarks
@@ -93,6 +96,7 @@ data class JournalActions(
     val compare: () -> Unit = {},
     val openCheckIn: () -> Unit = {},
     val openBody: () -> Unit = {},
+    val measure: () -> Unit = {},
     val openCycle: () -> Unit = {},
     val openGuides: () -> Unit = {},
     val openSettings: () -> Unit = {},
@@ -112,6 +116,7 @@ fun JournalScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<EditorRequest?>(null) }
+    var measuring by remember { mutableStateOf<BodyMeasurement?>(null) }
     val s = state
     CompositionLocalProvider(LocalPhotoLoader provides viewModel::loadPhoto) {
         JournalContent(
@@ -126,6 +131,11 @@ fun JournalScreen(
                 compare = onCompare,
                 openCheckIn = onOpenCheckIn,
                 openBody = onOpenBody,
+                measure = {
+                    (s as? JournalUiState.Ready)?.let { r ->
+                        measuring = r.body?.todayEntry ?: BodyMeasurement(profileId = r.profile.id, day = r.today, loggedAt = java.time.Instant.EPOCH)
+                    }
+                },
                 openCycle = onOpenCycle,
                 openGuides = onOpenGuides,
                 openSettings = onOpenSettings,
@@ -142,6 +152,17 @@ fun JournalScreen(
             onSave = { viewModel.save(it); editing = null },
             onDelete = { viewModel.delete(it); editing = null },
             onDismiss = { editing = null },
+        )
+    }
+    val m = measuring
+    if (m != null && s is JournalUiState.Ready) {
+        MeasurementSheet(
+            entry = m,
+            today = s.today,
+            last = s.body?.latest.orEmpty(),
+            onSave = { viewModel.saveMeasurement(it); measuring = null },
+            onDelete = { viewModel.deleteMeasurement(it); measuring = null },
+            onDismiss = { measuring = null },
         )
     }
 }
@@ -306,34 +327,77 @@ private fun LegendKey(color: Color, dot: Boolean, label: String) {
 
 @Composable
 private fun BodyCard(b: BodyBanner, actions: JournalActions) {
+    val cs = MaterialTheme.colorScheme
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Body & health", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    "BMI ${"%.1f".format(b.bmi)}" + (b.waistToHeight?.let { " · waist ÷ height ${"%.2f".format(it)}" } ?: ""),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                val due = b.daysUntilDue
-                Text(
-                    listOfNotNull(
-                        b.bmiLabel,
-                        when {
-                            due == null -> "add your measurements"
-                            due <= 0 -> "measurements due"
-                            else -> null
-                        },
-                        if (b.insightCount > 0) "${b.insightCount} ${if (b.insightCount == 1) "suggestion" else "suggestions"}" else null,
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Text("Measurements", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            val due = b.daysUntilDue
+            when {
+                due == null -> null
+                due <= 0 -> "Due now"
+                due == 1L -> "Due tomorrow"
+                else -> "Due in $due days"
+            }?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = if (due!! <= 0) cs.primary else cs.onSurfaceVariant) }
+        }
+        if (b.tape.isEmpty()) {
+            Text(
+                "Your waist says more about fat loss than the scales do. Measure waist and chest every 2 weeks, in the morning before eating.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = cs.onSurfaceVariant,
+            )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                JournalViewModel.HEADLINE_MEASURES.forEach { m ->
+                    TapeTile(m.label, b.tape.firstOrNull { it.measure == m }, fmt, Modifier.weight(1f))
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = actions.openBody, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+        }
+        Text(
+            listOfNotNull(
+                "BMI ${"%.1f".format(b.bmi)} (${b.bmiLabel.lowercase()})",
+                b.waistToHeight?.let { "waist ÷ height ${"%.2f".format(it)}" },
+                if (b.insightCount > 0) "${b.insightCount} ${if (b.insightCount == 1) "suggestion" else "suggestions"}" else null,
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = actions.measure, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Measure")
+            }
+            OutlinedButton(onClick = actions.openBody, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("All & trends") }
         }
     }
 }
+
+@Composable
+private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Surface(modifier, shape = MaterialTheme.shapes.medium, color = cs.surfaceVariant) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+            Text(t?.let { "${cm(it.value)} cm" } ?: "–", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                when {
+                    t == null -> "Not logged yet"
+                    t.change == null -> "Logged ${t.day.format(fmt)}"
+                    else -> {
+                        val c = t.change
+                        val arrow = if (abs(c) < 0.05) "→" else if (c < 0) "↓" else "↑"
+                        "$arrow ${if (c > 0) "+" else if (c < 0) "−" else ""}${cm(abs(c))} since ${t.sinceDay.format(fmt)}"
+                    }
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun cm(v: Double): String = if (abs(v - Math.round(v)) < 0.05) "${Math.round(v)}" else "%.1f".format(v)
 
 // ── Cycle ───────────────────────────────────────────────────────────────────────
 

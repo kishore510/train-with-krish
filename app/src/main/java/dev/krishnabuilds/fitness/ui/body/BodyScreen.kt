@@ -129,9 +129,9 @@ private fun Ready(s: BodyUiState.Ready, actions: BodyActions, padding: PaddingVa
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Summary(s) }
         item { LogRow(s, actions) }
+        if (s.series.isNotEmpty()) item { Trends(s, actions) }
         item { Text("For you", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
         items(s.report.insights, key = { it.id }) { InsightCard(it, actions.openGuide) }
-        if (s.series.isNotEmpty()) item { Trends(s, actions) }
         if (s.entries.isNotEmpty()) {
             item { Text("Logged", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
             items(s.entries, key = { it.id }) { e ->
