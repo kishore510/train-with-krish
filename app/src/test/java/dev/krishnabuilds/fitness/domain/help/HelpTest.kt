@@ -24,7 +24,7 @@ class HelpTest {
 
     @Test fun `change log is newest first`() {
         val days = ChangeLog.entries.map { it.day }
-        assertThat(days).isInOrder(Comparator.reverseOrder())
+        assertThat(days).isInOrder(Comparator.reverseOrder<java.time.LocalDate>())
         ChangeLog.entries.forEach { assertThat(it.points).isNotEmpty() }
     }
 }
