@@ -148,7 +148,7 @@ fun ProfilesScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedButton(onClick = onOpenHelp, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
-                        Text("Help & what's new")
+                        Text("Help, guides & what's new")
                     }
                     OutlinedButton(onClick = onOpenTour, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
                         Text("Replay the welcome tour")

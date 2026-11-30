@@ -72,6 +72,7 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.WorkoutSessionEntity
 import dev.krishnabuilds.fitness.domain.workout.SessionTiming
 import dev.krishnabuilds.fitness.domain.today.NextUp
+import dev.krishnabuilds.fitness.ui.components.HelpButton
 import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.ScalePill
 import dev.krishnabuilds.fitness.ui.components.EmptyState
@@ -92,6 +93,7 @@ import kotlin.math.roundToInt
 @Composable
 fun TodayScreen(
     onOpenProfiles: () -> Unit,
+    onOpenHelp: () -> Unit = {},
     onCreateProfile: () -> Unit,
     onOpenJournal: () -> Unit,
     onOpenWorkout: () -> Unit,
@@ -142,6 +144,7 @@ fun TodayScreen(
                     saveJournal = viewModel::saveQuickJournal,
                     switchProfile = viewModel::switchProfile,
                     openProfiles = onOpenProfiles,
+                    openHelp = onOpenHelp,
                     createProfile = onCreateProfile,
                     openJournal = onOpenJournal,
                     openWorkout = onOpenWorkout,
@@ -185,6 +188,7 @@ class TodayActions(
     val saveJournal: (mood: Int?, energy: Int?, note: String) -> Unit = { _, _, _ -> },
     val switchProfile: (Long) -> Unit = {},
     val openProfiles: () -> Unit = {},
+    val openHelp: () -> Unit = {},
     val createProfile: () -> Unit = {},
     val openJournal: () -> Unit = {},
     val openWorkout: () -> Unit = {},
@@ -219,6 +223,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
                 onTap = { if (single) actions.openProfiles() else showSwitcher = true },
                 onUpdates = { showUpdates = true },
                 onSettings = actions.openProfiles,
+                onHelp = actions.openHelp,
             )
         }
         item { NutritionRings(s.targets, s.eaten) }
@@ -263,24 +268,25 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
 }
 
 @Composable
-private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit, onSettings: () -> Unit) {
+private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit, onSettings: () -> Unit, onHelp: () -> Unit) {
     Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Avatar + name + chevron is the profile switcher: one tap to change person.
             // With a single profile it's the way into settings instead.
             Row(
-                Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = if (single) "Open settings" else "Switch profile", onClick = onTap).heightIn(min = TapTarget).padding(end = 8.dp),
+                Modifier.weight(1f, fill = false).clip(MaterialTheme.shapes.small).clickable(onClickLabel = if (single) "Open settings" else "Switch profile", onClick = onTap).heightIn(min = TapTarget).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProfileAvatar(s.profile, dark = AppTheme.isDark)
                 Spacer(Modifier.width(12.dp))
-                Text(s.profile.name, style = MaterialTheme.typography.headlineMedium)
+                Text(s.profile.name, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (!single) Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Switch profile")
             }
             Spacer(Modifier.weight(1f))
             if (s.streakDays > 0) StreakChip(s.streakDays)
             UpdatesBell(updateCount, onUpdates)
-            // Settings in plain sight, not only behind the avatar.
+            // Help and settings in plain sight, not only behind the avatar.
+            HelpButton(onHelp)
             SettingsButton(onSettings)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

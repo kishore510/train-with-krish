@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -46,13 +48,14 @@ import dev.krishnabuilds.fitness.domain.help.Help
 import dev.krishnabuilds.fitness.domain.help.HelpItem
 import dev.krishnabuilds.fitness.domain.help.HelpTopic
 import dev.krishnabuilds.fitness.ui.components.SectionCard
+import dev.krishnabuilds.fitness.ui.components.TapTarget
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Searchable answers by area, and what's new at the top. Works offline. */
+/** Reached from the "?" on every tab: the health guides, what's new, and searchable answers by area. Works offline. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HelpScreen(onBack: () -> Unit) {
+fun HelpScreen(onBack: () -> Unit, onOpenGuides: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     var allNews by rememberSaveable { mutableStateOf(false) }
     val topics = remember(query) { Help.search(query) }
@@ -60,7 +63,7 @@ fun HelpScreen(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Help", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Help & guides", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -84,6 +87,19 @@ fun HelpScreen(onBack: () -> Unit) {
                 )
             }
             if (query.isBlank()) {
+                item {
+                    SectionCard(title = "Health guides") {
+                        Text(
+                            "Short reads on protein, iron, sleep, strength, your waist and more, with sources.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = onOpenGuides, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                            Icon(Icons.Outlined.LocalLibrary, null)
+                            Text("  Browse health guides")
+                        }
+                    }
+                }
                 item {
                     SectionCard(title = "What's new") {
                         val shown = if (allNews) ChangeLog.entries else ChangeLog.entries.take(1)
