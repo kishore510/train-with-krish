@@ -10,6 +10,8 @@ import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
+import dev.krishnabuilds.fitness.data.repo.StepsRepository
+import dev.krishnabuilds.fitness.domain.steps.StepsSummary
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
 import dev.krishnabuilds.fitness.data.repo.CycleRepository
 import dev.krishnabuilds.fitness.domain.cycle.Cycles
@@ -19,6 +21,7 @@ import dev.krishnabuilds.fitness.domain.today.NextUp
 import dev.krishnabuilds.fitness.domain.today.NextUpRules
 import dev.krishnabuilds.fitness.domain.today.PlannedMeal
 import dev.krishnabuilds.fitness.data.db.MealEntity
+import dev.krishnabuilds.fitness.data.db.DietTemplate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +37,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -59,6 +66,8 @@ sealed interface TodayUiState {
         val workout: WorkoutSessionEntity? = null,
         /** Cycle tracking logged a rough day today (strong cramps, or several symptoms). */
         val roughDay: Boolean = false,
+        /** Steps from Health Connect; null (no card) unless this profile has them on and allowed. */
+        val steps: StepsSummary? = null,
     ) : TodayUiState
 }
 
@@ -78,6 +87,7 @@ class TodayViewModel @Inject constructor(
     private val nutritionist: NutritionistPlanRepository,
     private val workouts: WorkoutRepository,
     private val cycle: CycleRepository,
+    private val steps: StepsRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -88,6 +98,21 @@ class TodayViewModel @Inject constructor(
             delay(30_000)
         }
     }.distinctUntilChanged()
+
+    /** Bumped when Today comes back to the screen, so steps walked meanwhile show up. */
+    private val stepsRefresh = MutableStateFlow(0)
+
+    /**
+     * Null at once, then the totals when they can be read, re-read every few minutes and
+     * on [refreshSteps]. Starting with null means Today never waits on Health Connect.
+     */
+    private fun stepsFor(profileId: Long, day: LocalDate): Flow<StepsSummary?> =
+        combine(steps.enabledFor(profileId), stepsRefresh, nowFlow.map { it.minute / STEPS_EVERY_MINUTES }.distinctUntilChanged()) { on, _, _ -> on }
+            .mapLatest { on -> if (on) steps.summary(day) else null }
+            .onStart { emit(null) }
+            .distinctUntilChanged()
+
+    fun refreshSteps() { stepsRefresh.update { it + 1 } }
 
     private val _events = MutableSharedFlow<TodayEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<TodayEvent> = _events
@@ -105,9 +130,12 @@ class TodayViewModel @Inject constructor(
             combine(
                 meals.mealsOn(profile.id, day), nutritionist.template(profile.id), workouts.sessionOn(profile.id, day),
                 if (profile.tracksCycle) cycle.day(profile.id, day) else flowOf(null),
-            ) { m, t, w, c -> Triple(m, t, w) to Cycles.roughDay(c?.toDay()) },
-        ) { waterMl, entries, streak, now, (mtw, rough) ->
-            val (todayMeals, template, workout) = mtw
+                stepsFor(profile.id, day),
+            ) { m, t, w, c, st -> DayExtras(m, t, w, Cycles.roughDay(c?.toDay()), st) },
+        ) { waterMl, entries, streak, now, extras ->
+            val todayMeals = extras.meals
+            val template = extras.template
+            val workout = extras.workout
             val base = profile.targets(day)
             val targets = template?.takeIf { it.active }?.applyGoals(base) ?: base
             val planned = todayMeals.map { it.toPlanned() }
@@ -123,7 +151,8 @@ class TodayViewModel @Inject constructor(
                 eaten = Eaten.of(todayMeals.filter { it.eaten }),
                 hasPlanToday = todayMeals.isNotEmpty(),
                 workout = workout,
-                roughDay = rough,
+                roughDay = extras.roughDay,
+                steps = extras.steps,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState.Loading)
@@ -156,8 +185,17 @@ class TodayViewModel @Inject constructor(
         profiles.activeProfile.first()?.let { block(it) }
     }
 
+    private data class DayExtras(
+        val meals: List<MealEntity>,
+        val template: DietTemplate?,
+        val workout: WorkoutSessionEntity?,
+        val roughDay: Boolean,
+        val steps: StepsSummary?,
+    )
+
     companion object {
         const val GLASS_ML = 250
+        private const val STEPS_EVERY_MINUTES = 5
     }
 }
 

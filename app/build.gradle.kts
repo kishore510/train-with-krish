@@ -137,6 +137,9 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.exifinterface)
 
+    // Daily steps from Health Connect (Samsung Health, Fitbit, Google Fit… share theirs there). Optional.
+    implementation(libs.androidx.health.connect)
+
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)

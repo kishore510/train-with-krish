@@ -11,6 +11,7 @@ import dev.krishnabuilds.fitness.domain.profile.Goal
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import dev.krishnabuilds.fitness.domain.steps.StepsAverage
 
 class CheckInWriterTest {
 
@@ -51,6 +52,13 @@ class CheckInWriterTest {
         assertThat(p).contains("Mild asthma")
         assertThat(p).contains("'all day'") // quotes in notes can't break out of the quoting
         assertThat(p).doesNotContain("Krish")
+    }
+
+    @Test fun `steps go in only when there are some`() {
+        assertThat(CheckInPrompts.prompt(context)).doesNotContain("Average daily steps")
+        val p = CheckInPrompts.prompt(context.copy(steps = StepsAverage(perDay = 7450, days = 6)))
+        assertThat(p).contains("- Average daily steps: 7450 (from their phone or watch, on the 6 days that counted steps).")
+        assertThat(p).contains("never turn steps into calories")
     }
 
     @Test fun `an invented calorie number is sent back with the reason`() = runTest {

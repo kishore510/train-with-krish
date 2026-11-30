@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.checkin
 
+import dev.krishnabuilds.fitness.domain.steps.StepsAverage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,6 +73,7 @@ class CheckInViewModel @Inject constructor(
     val state: StateFlow<CheckInUiState> = _state.asStateFlow()
     private var notes: List<String> = emptyList()
     private var healthNotes: String = ""
+    private var steps: StepsAverage? = null
     private var writeJob: Job? = null
 
     init { viewModelScope.launch { load() } }
@@ -89,6 +91,7 @@ class CheckInViewModel @Inject constructor(
         val live = repo.compute(profile, week)
         notes = live.notes
         healthNotes = live.healthNotes
+        steps = live.steps
         // A write-up only fits the facts it was written for; a late weigh-in makes it stale.
         val advice = stored?.advice?.takeIf { stored.facts == live.facts }
         _state.value = ready(profile, live.facts, advice, stored?.entity?.status, history)
@@ -116,7 +119,7 @@ class CheckInViewModel @Inject constructor(
         _state.value = s.copy(writing = true, error = null)
         writeJob = viewModelScope.launch {
             try {
-                val context = CheckInContext(s.facts, healthNotes, notes)
+                val context = CheckInContext(s.facts, healthNotes, notes, steps)
                 val advice = writer.write(context)
                 repo.saveAdvice(s.profile.id, s.facts, advice)
                 _state.update { (it as? CheckInUiState.Ready)?.copy(advice = advice, source = AdviceSource.CLAUDE, status = CheckInStatus.OPEN, writing = false) ?: it }

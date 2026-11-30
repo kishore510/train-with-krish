@@ -18,6 +18,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Battery guidance can ask Android to stop delaying reminders (sideloaded app, not on Play). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Optional: daily step totals from Health Connect, read only while the app is open.
+         Health Connect asks the person; without it nothing about steps is shown. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+
+    <!-- On Android 12–13 Health Connect is a separate app; this lets the app see it. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 
     <application
         android:name=".App"
@@ -40,6 +48,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Health Connect's "why does this app want steps?" screen (Android 12–13). -->
+        <activity
+            android:name=".ui.steps.StepsPrivacyActivity"
+            android:exported="true"
+            android:theme="@style/Theme.App">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- The same screen, as Android 14 and later open it from Health Connect's settings. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".ui.steps.StepsPrivacyActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Reminders: alarms firing, notification buttons, and re-arming after a reboot,
              a clock or time zone change, an update, or a change to the exact-alarm permission. -->

@@ -47,6 +47,7 @@ class CheckInRepository @Inject constructor(
     private val workouts: WorkoutRepository,
     private val body: BodyRepository,
     private val cycle: CycleRepository,
+    private val steps: StepsRepository,
     private val clock: Clock,
 ) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -115,7 +116,7 @@ class CheckInRepository @Inject constructor(
             waistChangeDays = waist?.second ?: 0,
         )
         val notes = entries.sortedWith(compareBy({ it.day }, { it.loggedAt })).map { it.note }.filter { it.isNotBlank() }
-        return CheckInContext(facts, profile.healthNotes, notes)
+        return CheckInContext(facts, profile.healthNotes, notes, steps.weekAverage(profile.id, weekStart))
     }
 
     /** Keeps Claude's write-up with the open check-in, so leaving the screen doesn't lose it. */

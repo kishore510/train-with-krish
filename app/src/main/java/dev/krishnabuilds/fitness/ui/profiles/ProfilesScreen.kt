@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -88,8 +89,15 @@ fun ProfilesScreen(
     onOpenHelp: () -> Unit = {},
     onOpenTour: () -> Unit = {},
     viewModel: ProfilesViewModel = hiltViewModel(),
+    stepsViewModel: StepsSettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val steps by stepsViewModel.state.collectAsStateWithLifecycle()
+    // Health Connect can be installed or changed while the app is in the background.
+    LifecycleResumeEffect(stepsViewModel) {
+        stepsViewModel.refresh()
+        onPauseOrDispose { }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -138,6 +146,7 @@ fun ProfilesScreen(
                     }
                 }
             }
+            if (steps.shown) item(key = "steps") { StepsSettingsCard(stepsViewModel) }
             item { AiSettingsCard() }
             item { BackupCard() }
             item {
