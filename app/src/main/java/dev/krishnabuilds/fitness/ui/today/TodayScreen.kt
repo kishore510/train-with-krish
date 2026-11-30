@@ -29,6 +29,11 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import dev.krishnabuilds.fitness.domain.steps.StepsSummary
+import dev.krishnabuilds.fitness.domain.steps.DaySteps
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import java.time.format.TextStyle
 import androidx.compose.material3.Button
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.krishnabuilds.fitness.domain.updates.UpdateItem
@@ -581,8 +586,47 @@ internal fun StepsCard(steps: StepsSummary) {
                 )
             }
         }
+        if (steps.lastSevenDays.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            WeekBars(steps.lastSevenDays)
+        }
     }
 }
+
+/** The last seven days as bars, today last and in full colour. Read out as one line. */
+@Composable
+private fun WeekBars(days: List<DaySteps>) {
+    val colors = AppTheme.colors
+    val max = days.maxOf { it.steps }.coerceAtLeast(1)
+    val spoken = days.joinToString("; ") { "${it.day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${formatCount(it.steps)}" }
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Steps, last 7 days: $spoken" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        days.forEachIndexed { i, d ->
+            val isToday = i == days.lastIndex
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(BAR_MAX), contentAlignment = Alignment.BottomCenter) {
+                    // A sliver even on a zero day, so the week always reads as seven slots.
+                    val h = (BAR_MAX * (d.steps.toFloat() / max)).coerceAtLeast(3.dp)
+                    Box(
+                        Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .background(if (isToday) colors.water else colors.water.copy(alpha = 0.35f)),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private val BAR_MAX = 56.dp
 
 private fun formatCount(n: Long): String = String.format(Locale.getDefault(), "%,d", n)
 

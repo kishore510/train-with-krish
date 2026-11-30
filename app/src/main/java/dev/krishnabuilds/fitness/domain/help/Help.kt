@@ -185,7 +185,7 @@ object ChangeLog {
         ChangeLogEntry(
             LocalDate.of(2026, 11, 30), "Steps from Health Connect",
             listOf(
-                "Today shows your steps and last week's daily average, from Samsung Health, Fitbit, Google Fit or your watch.",
+                "Today shows your steps, last week's daily average and a bar for each of the last 7 days, from Samsung Health, Fitbit, Google Fit or your watch.",
                 "Turn it on in Settings → Steps. Phones without Health Connect work as before.",
             ),
         ),

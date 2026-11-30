@@ -24,6 +24,8 @@ import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.domain.steps.StepsSummary
+import dev.krishnabuilds.fitness.domain.steps.DaySteps
+import androidx.compose.ui.test.onNodeWithContentDescription
 import dev.krishnabuilds.fitness.ui.profiles.StepsSettingsContent
 import dev.krishnabuilds.fitness.ui.profiles.StepsSettingsState
 import dev.krishnabuilds.fitness.ui.steps.StepsPrivacy
@@ -74,6 +76,14 @@ class StepsRenderTest {
         show("steps_today_light", dark = false) { StepsCard(StepsSummary(today = 4321, weekAverage = 7480)) }
         compose.onNodeWithText("4,321").assertIsDisplayed()
         compose.onNodeWithText("7,480 a day on average last week").assertIsDisplayed()
+    }
+
+    @Test fun today_card_with_week_bars() {
+        val today = java.time.LocalDate.of(2026, 11, 30) // a Monday
+        val week = listOf(6200L, 8400L, 0L, 10_300L, 7100L, 5600L, 2300L).mapIndexed { i, n -> DaySteps(today.minusDays(6L - i), n) }
+        show("steps_today_week", dark = false) { StepsCard(StepsSummary(today = 2300, weekAverage = 6267, lastSevenDays = week)) }
+        compose.onNodeWithContentDescription("Steps, last 7 days:", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Monday 2,300", substring = true).assertIsDisplayed()
     }
 
     @Test fun today_card_without_average() {

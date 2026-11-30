@@ -15,6 +15,13 @@ class StepsTest {
         assertThat(s.weekAverage).isEqualTo(7000)
     }
 
+    @Test fun `the chart has the last seven days ending today, gaps as zero`() {
+        val daily = mapOf(today to 1200L, today.minusDays(1) to 9000L, today.minusDays(9) to 5000L)
+        val week = Steps.summary(today, daily).lastSevenDays
+        assertThat(week.map { it.day }).isEqualTo((6L downTo 0L).map { today.minusDays(it) })
+        assertThat(week.map { it.steps }).containsExactly(0L, 0L, 0L, 0L, 0L, 9000L, 1200L).inOrder()
+    }
+
     @Test fun `days with no steps don't drag the average down`() {
         val s = Steps.summary(today, week(0, 0, 8000, 6000, 0, 7000, 9000))
         assertThat(s.weekAverage).isEqualTo(7500)

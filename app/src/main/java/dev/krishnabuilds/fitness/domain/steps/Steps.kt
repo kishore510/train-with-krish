@@ -3,8 +3,13 @@ package dev.krishnabuilds.fitness.domain.steps
 import java.time.LocalDate
 import kotlin.math.roundToLong
 
-/** What Today shows: steps so far today, and the average of the seven days before it. */
-data class StepsSummary(val today: Long, val weekAverage: Long?)
+/**
+ * What Today shows: steps so far today, the average of the seven days before it, and
+ * the last seven days ending today (oldest first) for the bar chart.
+ */
+data class StepsSummary(val today: Long, val weekAverage: Long?, val lastSevenDays: List<DaySteps> = emptyList())
+
+data class DaySteps(val day: LocalDate, val steps: Long)
 
 /** An average over the days that had any steps at all. */
 data class StepsAverage(val perDay: Long, val days: Int)
@@ -24,6 +29,9 @@ object Steps {
     }
 
     /** Today so far, and the seven full days before it. Today isn't averaged in: it isn't over yet. */
-    fun summary(today: LocalDate, daily: Map<LocalDate, Long>): StepsSummary =
-        StepsSummary(today = daily[today] ?: 0, weekAverage = average(daily, today.minusDays(7), today.minusDays(1))?.perDay)
+    fun summary(today: LocalDate, daily: Map<LocalDate, Long>): StepsSummary = StepsSummary(
+        today = daily[today] ?: 0,
+        weekAverage = average(daily, today.minusDays(7), today.minusDays(1))?.perDay,
+        lastSevenDays = (6L downTo 0L).map { back -> today.minusDays(back).let { DaySteps(it, daily[it] ?: 0) } },
+    )
 }
