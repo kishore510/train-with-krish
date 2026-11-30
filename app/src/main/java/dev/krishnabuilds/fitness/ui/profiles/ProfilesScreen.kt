@@ -47,6 +47,7 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.prefs.Settings
 import dev.krishnabuilds.fitness.data.prefs.SettingsStore
 import dev.krishnabuilds.fitness.data.prefs.ThemeMode
+import dev.krishnabuilds.fitness.domain.help.ChangeLog
 import dev.krishnabuilds.fitness.domain.units.BodyUnits
 import dev.krishnabuilds.fitness.domain.units.HeightUnit
 import dev.krishnabuilds.fitness.domain.units.LengthUnit
@@ -84,6 +85,7 @@ fun ProfilesScreen(
     onEdit: (Long) -> Unit,
     onBack: () -> Unit,
     onOpenReminders: () -> Unit = {},
+    onOpenHelp: () -> Unit = {},
     onOpenTour: () -> Unit = {},
     viewModel: ProfilesViewModel = hiltViewModel(),
 ) {
@@ -139,8 +141,18 @@ fun ProfilesScreen(
             item { AiSettingsCard() }
             item { BackupCard() }
             item {
-                OutlinedButton(onClick = onOpenTour, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
-                    Text("Replay the welcome tour")
+                SectionCard(title = "Help") {
+                    Text(
+                        "Answers on weight, measurements, units, meals, workouts and more, and what's new in the latest update: ${ChangeLog.entries.first().title.lowercase()}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onOpenHelp, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Text("Help & what's new")
+                    }
+                    OutlinedButton(onClick = onOpenTour, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
+                        Text("Replay the welcome tour")
+                    }
                 }
             }
             item {
