@@ -728,6 +728,12 @@ A profile can follow a plan written by a nutritionist instead of an AI plan.
 
 ## 9. Backlog
 
+> **Feature freeze (from 30 Nov 2026).** The app does what it set out to do, and more.
+> The owners are now using it day to day before adding anything. Until they lift this:
+> fix bugs and polish what's there, and push back on new features. Test for any request:
+> does it change what the plan tells you to do, or help the check-in judge progress? If
+> not, it waits. Prefer removing what goes unused over adding.
+
 - **More built-in dishes.** Grow `dishes.json` (and cuisines beyond Indian and
   Continental) so built-in weeks repeat less.
 
