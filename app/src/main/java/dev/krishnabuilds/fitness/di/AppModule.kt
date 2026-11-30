@@ -37,6 +37,8 @@ import dev.krishnabuilds.fitness.data.db.WaterDao
 import dev.krishnabuilds.fitness.data.db.WorkoutDao
 import dev.krishnabuilds.fitness.data.prefs.AiSettingsStore
 import dev.krishnabuilds.fitness.data.repo.ExerciseLibraryProvider
+import dev.krishnabuilds.fitness.data.health.HealthConnectSteps
+import dev.krishnabuilds.fitness.data.health.StepsSource
 import dev.krishnabuilds.fitness.data.prefs.KeystoreTokenCipher
 import dev.krishnabuilds.fitness.data.prefs.TokenCipher
 import kotlinx.coroutines.Dispatchers
@@ -109,6 +111,7 @@ object AppModule {
 abstract class BindingsModule {
     @Binds abstract fun tokenCipher(impl: KeystoreTokenCipher): TokenCipher
     @Binds abstract fun weeklyReview(impl: CheckInWeeklyReviewSource): WeeklyReviewSource
+    @Binds abstract fun steps(impl: HealthConnectSteps): StepsSource
 }
 
 private object SystemZoneClock : Clock() {

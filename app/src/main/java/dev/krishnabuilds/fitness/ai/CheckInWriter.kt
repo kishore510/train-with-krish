@@ -9,6 +9,7 @@ import dev.krishnabuilds.fitness.domain.checkin.FallbackAdvice
 import dev.krishnabuilds.fitness.domain.plan.PlanJson
 import dev.krishnabuilds.fitness.domain.plan.Validated
 import dev.krishnabuilds.fitness.domain.plan.Violation
+import dev.krishnabuilds.fitness.domain.steps.StepsAverage
 import java.util.Locale
 
 /** What the write-up may draw on besides the numbers. No name or age. */
@@ -17,6 +18,8 @@ data class CheckInContext(
     val healthNotes: String = "",
     /** The reviewed week's journal notes, oldest first. */
     val notes: List<String> = emptyList(),
+    /** Average daily steps over the reviewed week, from Health Connect; null when steps are off. */
+    val steps: StepsAverage? = null,
 )
 
 /**
@@ -97,6 +100,7 @@ object CheckInPrompts {
         f.avgMood?.let { appendLine("- Average mood: ${num(it, 1)} / 5.") }
         f.avgEnergy?.let { appendLine("- Average energy: ${num(it, 1)} / 5.") }
         f.avgSleepHours?.let { appendLine("- Average sleep: ${num(it, 1)} h.") }
+        c.steps?.let { appendLine("- Average daily steps: ${it.perDay} (from their phone or watch, on the ${it.days} days that counted steps). Use it as context only; never turn steps into calories.") }
         appendLine()
         appendLine("DECISION (already made; explain it, don't argue with it):")
         appendLine("- ${decisionLine(f)}")

@@ -44,6 +44,8 @@ data class Settings(
      * only what was gained or lost, for privacy when the phone is being looked at.
      */
     val showBodyNumbers: Boolean = false,
+    /** The one profile that shows this phone's steps from Health Connect; null when none does. */
+    val stepsProfileId: Long? = null,
 )
 
 @Singleton
@@ -64,6 +66,7 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
                 height = p[HEIGHT_UNIT]?.let { runCatching { HeightUnit.valueOf(it) }.getOrNull() } ?: HeightUnit.CM,
             ),
             showBodyNumbers = p[SHOW_BODY_NUMBERS] ?: false,
+            stepsProfileId = p[STEPS_PROFILE],
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -100,6 +103,10 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
 
     suspend fun setShowBodyNumbers(show: Boolean) {
         store.edit { it[SHOW_BODY_NUMBERS] = show }
+    }
+
+    suspend fun setStepsProfile(id: Long?) {
+        store.edit { if (id == null) it.remove(STEPS_PROFILE) else it[STEPS_PROFILE] = id }
     }
 
     suspend fun setVoiceCoach(enabled: Boolean) {
@@ -145,5 +152,6 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val LENGTH_UNIT = stringPreferencesKey("length_unit")
         val HEIGHT_UNIT = stringPreferencesKey("height_unit")
         val SHOW_BODY_NUMBERS = booleanPreferencesKey("show_body_numbers")
+        val STEPS_PROFILE = longPreferencesKey("steps_profile_id")
     }
 }

@@ -139,6 +139,23 @@ object Help {
             ),
         ),
         HelpTopic(
+            "steps", "👟", "Steps",
+            listOf(
+                HelpItem(
+                    "How do I see my steps?",
+                    "Settings → Steps, then turn it on for your profile and allow steps in Health Connect. The Steps card appears on Today. Phones without Health Connect don't show the setting.",
+                ),
+                HelpItem(
+                    "My Samsung Health steps don't show.",
+                    "In Samsung Health, open Settings → Health Connect and let it share steps. Fitbit, Google Fit and Garmin Connect have the same switch in their own settings.",
+                ),
+                HelpItem(
+                    "Why can only one profile show steps?",
+                    "Health Connect holds one person's steps: whoever carries this phone or wears the watch. Turning steps on for a profile moves them from the other one.",
+                ),
+            ),
+        ),
+        HelpTopic(
             "backup", "💾", "Backup & your data",
             listOf(
                 HelpItem("Where is my data kept?", "Only on this phone. Nothing is sent anywhere except plan requests to the AI, if you set it up."),
@@ -165,6 +182,13 @@ object Help {
 /** What's new, newest first. Add an entry when a release brings something people will notice. */
 object ChangeLog {
     val entries: List<ChangeLogEntry> = listOf(
+        ChangeLogEntry(
+            LocalDate.of(2026, 11, 30), "Steps from Health Connect",
+            listOf(
+                "Today shows your steps and last week's daily average, from Samsung Health, Fitbit, Google Fit or your watch.",
+                "Turn it on in Settings → Steps. Phones without Health Connect work as before.",
+            ),
+        ),
         ChangeLogEntry(
             LocalDate.of(2026, 11, 30), "Measurements, units and privacy",
             listOf(

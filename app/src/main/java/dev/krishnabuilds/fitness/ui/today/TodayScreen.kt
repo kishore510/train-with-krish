@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import dev.krishnabuilds.fitness.domain.steps.StepsSummary
 import androidx.compose.material3.Button
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.krishnabuilds.fitness.domain.updates.UpdateItem
@@ -113,6 +115,7 @@ fun TodayScreen(
     val updates by updatesViewModel.items.collectAsStateWithLifecycle()
     LifecycleResumeEffect(updatesViewModel) {
         updatesViewModel.refresh()
+        viewModel.refreshSteps()
         onPauseOrDispose { }
     }
     val snackbar = remember { SnackbarHostState() }
@@ -240,6 +243,7 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
             )
         }
         item { WaterCard(s.waterMl, s.targets.waterMl, onAdd = actions.addWater) }
+        s.steps?.let { st -> item(key = "steps") { StepsCard(st) } }
         item { WorkoutCard(s.profile, s.workout, actions.openWorkout, actions.startSession, s.roughDay) }
         item { YogaEntryCard(actions.openYoga, actions.breathe) }
         item { QuickJournalCard(s.todayEntries, onSave = actions.saveJournal) }
@@ -554,6 +558,33 @@ private fun WaterCard(waterMl: Int, targetMl: Int, onAdd: () -> Unit) {
         }
     }
 }
+
+/** Only on Today when this profile has Health Connect steps on and allowed. Read-only:
+ *  the count comes from the phone or watch, not from the app. */
+@Composable
+internal fun StepsCard(steps: StepsSummary) {
+    val colors = AppTheme.colors
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(colors.waterTrack),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.AutoMirrored.Outlined.DirectionsWalk, contentDescription = null, tint = colors.water) }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Steps today", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatCount(steps.today), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    steps.weekAverage?.let { "${formatCount(it)} a day on average last week" } ?: "From Health Connect",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun formatCount(n: Long): String = String.format(Locale.getDefault(), "%,d", n)
 
 private fun formatLitres(ml: Int): String =
     if (ml < 1000) "$ml ml" else String.format(Locale.getDefault(), "%.1f L", ml / 1000.0)

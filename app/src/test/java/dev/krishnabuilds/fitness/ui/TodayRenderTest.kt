@@ -86,6 +86,12 @@ class TodayRenderTest {
     @Test fun today_dark_coral() = render("today_dark_coral", dark = true, accent = 1)
     @Test fun today_light_violet() = render("today_light_violet", dark = false, accent = 3)
 
+    /** Without Health Connect steps (the default), Today has no steps card at all. */
+    @Test fun today_without_steps_has_no_card() {
+        render("today_light_volt_nosteps", dark = false, accent = 0)
+        assertThat(compose.onAllNodesWithText("Steps today").fetchSemanticsNodes()).isEmpty()
+    }
+
     /** A long dish name stays at two lines in the hero card, ending in "…". */
     @Test fun today_dark_meal() {
         val name = "Paneer beans poriyal with toor dal sambar, basmati rice and salad"
