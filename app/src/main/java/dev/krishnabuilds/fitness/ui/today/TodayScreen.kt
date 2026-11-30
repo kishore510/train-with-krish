@@ -269,17 +269,16 @@ internal fun TodayContent(s: TodayUiState.Ready, actions: TodayActions, updates:
 
 @Composable
 private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onTap: () -> Unit, onUpdates: () -> Unit, onSettings: () -> Unit, onHelp: () -> Unit) {
-    Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val switchLabel = if (single) "Open settings" else "Switch profile"
+    Column(Modifier.fillMaxWidth().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Avatar + name + chevron is the profile switcher: one tap to change person.
+            // Avatar + chevron is the profile switcher: one tap to change person.
             // With a single profile it's the way into settings instead.
             Row(
-                Modifier.weight(1f, fill = false).clip(MaterialTheme.shapes.small).clickable(onClickLabel = if (single) "Open settings" else "Switch profile", onClick = onTap).heightIn(min = TapTarget).padding(end = 8.dp),
+                Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = switchLabel, onClick = onTap).heightIn(min = TapTarget).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProfileAvatar(s.profile, dark = AppTheme.isDark)
-                Spacer(Modifier.width(12.dp))
-                Text(s.profile.name, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (!single) Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Switch profile")
             }
             Spacer(Modifier.weight(1f))
@@ -289,11 +288,20 @@ private fun Header(s: TodayUiState.Ready, updateCount: Int, single: Boolean, onT
             HelpButton(onHelp)
             SettingsButton(onSettings)
         }
+        // The name gets the full width on its own line, so it isn't squeezed to
+        // "A…" by the icons above. Long names wrap to a second line before truncating.
+        Text(
+            "${greeting(s.now)}, ${s.profile.name}",
+            style = MaterialTheme.typography.headlineMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = switchLabel, onClick = onTap),
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "${greeting(s.now)} · " + s.now.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.getDefault())),
+                s.now.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.getDefault())),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
