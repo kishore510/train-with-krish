@@ -25,7 +25,11 @@ object Help {
                 ),
                 HelpItem(
                     "Where are the settings?",
-                    "Tap your avatar at the top right of Today, Meals, Workout or Journal. Profiles, reminders, AI, backup, units and this help are all there.",
+                    "Tap the gear on Today, or your avatar at the top right of Meals, Workout or Journal. Profiles, reminders, AI, backup and units are all there.",
+                ),
+                HelpItem(
+                    "Where are help and the health guides?",
+                    "Tap the ? at the top right of any tab, next to settings. Health guides are at the top, then what's new and these answers. The guides are on the Journal too.",
                 ),
                 HelpItem(
                     "Can more than one person use it?",
@@ -167,7 +171,7 @@ object ChangeLog {
                 "Waist and chest on the Journal, with Measure right there.",
                 "Weight and measurements show only what you've gained or lost, until you tap the eye.",
                 "Units: kg or lb, cm or in, and height in feet and inches.",
-                "Help and this list of what's new, in Settings.",
+                "Help, health guides and what's new behind the ? at the top of every tab.",
             ),
         ),
         ChangeLogEntry(

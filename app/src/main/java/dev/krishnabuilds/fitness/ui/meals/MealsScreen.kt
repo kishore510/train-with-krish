@@ -74,6 +74,7 @@ import dev.krishnabuilds.fitness.data.db.MealEntity
 import dev.krishnabuilds.fitness.data.repo.NutriAiState
 import dev.krishnabuilds.fitness.data.repo.NutriProposal
 import dev.krishnabuilds.fitness.data.repo.SwapEvent
+import dev.krishnabuilds.fitness.ui.components.HelpButton
 import dev.krishnabuilds.fitness.ui.components.ChoiceChips
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.SectionCard
@@ -101,6 +102,7 @@ class MealsActions(
     val openMeal: (Long) -> Unit = {},
     val openGroceries: () -> Unit = {},
     val openSettings: () -> Unit = {},
+    val openHelp: () -> Unit = {},
     val openNutritionistPlan: () -> Unit = {},
     val choose: (MealEntity, Int, Int) -> Unit = { _, _, _ -> },
     val applyInstruction: (String, Boolean) -> Unit = { _, _ -> },
@@ -118,6 +120,7 @@ fun MealsScreen(
     onOpenMeal: (Long) -> Unit,
     onOpenGroceries: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit = {},
     onOpenNutritionistPlan: () -> Unit,
     viewModel: MealsViewModel = hiltViewModel(),
 ) {
@@ -175,6 +178,7 @@ fun MealsScreen(
                     openMeal = onOpenMeal,
                     openGroceries = onOpenGroceries,
                     openSettings = onOpenSettings,
+                    openHelp = onOpenHelp,
                     openNutritionistPlan = onOpenNutritionistPlan,
                     choose = viewModel::choose,
                     applyInstruction = { text, keep -> withNotifications { viewModel.applyInstruction(text, keep) } },
@@ -207,7 +211,7 @@ internal fun MealsContent(s: MealsUiState.Ready, actions: MealsActions) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { Header(s, actions.openSettings) }
+            item { Header(s, actions.openSettings, actions.openHelp) }
             if (s.followsNutritionist) {
                 nutritionistDay(s, actions, view = dayView, onView = { dayView = it }, onAskAi = { askNutriAi = true }, onSwap = { swapTarget = it })
                 return@LazyColumn
@@ -354,7 +358,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.nutritionistDay(
 }
 
 @Composable
-private fun Header(s: MealsUiState.Ready, onOpenSettings: () -> Unit) {
+private fun Header(s: MealsUiState.Ready, onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Meals", style = MaterialTheme.typography.headlineLarge)
@@ -364,6 +368,7 @@ private fun Header(s: MealsUiState.Ready, onOpenSettings: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        HelpButton(onOpenHelp)
         SettingsAvatar(s.profile, AppTheme.isDark, onOpenSettings)
     }
 }

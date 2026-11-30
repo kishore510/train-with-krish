@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.foundation.border
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.Settings
@@ -170,6 +171,14 @@ fun SettingsAvatar(profile: Profile?, dark: Boolean, onClick: () -> Unit, size: 
                 Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** A "?" button at the top of every tab: help, what's new and the health guides. */
+@Composable
+fun HelpButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(TapTarget)) {
+        Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = "Help and guides")
     }
 }
 

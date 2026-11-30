@@ -102,6 +102,8 @@ fun AppNavHost(
     val openGuide = { id: String -> navController.navigate(GuideRoute(id)) }
     val openYoga = { navController.navigate(YogaRoute) { launchSingleTop = true } }
     val openBreathe = { navController.navigate(BreathRoute) { launchSingleTop = true } }
+    // Help & guides: the "?" next to settings on every tab.
+    val openHelp = { navController.navigate(HelpRoute) { launchSingleTop = true } }
 
     // A tapped reminder: go to its tab, then to the meal or session when there is one.
     LaunchedEffect(link) {
@@ -156,6 +158,7 @@ fun AppNavHost(
             composable<TodayRoute> {
                 TodayScreen(
                     onOpenProfiles = openProfiles,
+                    onOpenHelp = openHelp,
                     onCreateProfile = { editProfile(0L) },
                     onOpenJournal = { goTopLevel(JournalRoute) },
                     onOpenWorkout = { goTopLevel(WorkoutRoute) },
@@ -181,13 +184,14 @@ fun AppNavHost(
                     onOpenMeal = openMeal,
                     onOpenGroceries = { navController.navigate(GroceryRoute) },
                     onOpenSettings = openProfiles,
+                    onOpenHelp = openHelp,
                     onOpenNutritionistPlan = { navController.navigate(NutritionistPlanRoute) },
                 )
             }
             composable<MealDetailRoute> { MealDetailScreen(onBack = { navController.popBackStack() }) }
             composable<NutritionistPlanRoute> { NutritionistPlanScreen(onBack = { navController.popBackStack() }) }
             composable<GroceryRoute> { GroceryScreen(onBack = { navController.popBackStack() }) }
-            composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles, onOpenYoga = openYoga, onBreathe = openBreathe) }
+            composable<WorkoutRoute> { WorkoutScreen(onStartSession = openSession, onOpenSettings = openProfiles, onOpenHelp = openHelp, onOpenYoga = openYoga, onBreathe = openBreathe) }
             composable<YogaRoute> {
                 YogaHubScreen(
                     onBack = { navController.popBackStack() },
@@ -208,6 +212,7 @@ fun AppNavHost(
                     onOpenCycle = { navController.navigate(CycleRoute) },
                     onOpenGuides = { navController.navigate(GuidesRoute) },
                     onOpenSettings = openProfiles,
+                    onOpenHelp = openHelp,
                 )
             }
             composable<CheckInRoute> {
@@ -244,10 +249,10 @@ fun AppNavHost(
                     onBack = { navController.popBackStack() },
                     onOpenReminders = { navController.navigate(RemindersRoute) },
                     onOpenTour = { navController.navigate(OnboardingRoute(replay = true)) },
-                    onOpenHelp = { navController.navigate(HelpRoute) },
+                    onOpenHelp = openHelp,
                 )
             }
-            composable<HelpRoute> { HelpScreen(onBack = { navController.popBackStack() }) }
+            composable<HelpRoute> { HelpScreen(onBack = { navController.popBackStack() }, onOpenGuides = { navController.navigate(GuidesRoute) }) }
             composable<OnboardingRoute> { entry ->
                 val replay = entry.toRoute<OnboardingRoute>().replay
                 OnboardingScreen(

@@ -70,6 +70,7 @@ import dev.krishnabuilds.fitness.domain.exercise.ExerciseKind
 import dev.krishnabuilds.fitness.domain.plan.ExerciseItem
 import dev.krishnabuilds.fitness.domain.workout.SessionCompressor
 import dev.krishnabuilds.fitness.domain.workout.SessionTiming
+import dev.krishnabuilds.fitness.ui.components.HelpButton
 import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
@@ -95,6 +96,7 @@ class WorkoutActions(
     val backToPlan: (WorkoutSessionEntity) -> Unit = {},
     val reopen: (WorkoutSessionEntity) -> Unit = {},
     val openSettings: () -> Unit = {},
+    val openHelp: () -> Unit = {},
     val openYoga: () -> Unit = {},
     val breathe: () -> Unit = {},
 )
@@ -103,6 +105,7 @@ class WorkoutActions(
 fun WorkoutScreen(
     onStartSession: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit = {},
     onOpenYoga: () -> Unit = {},
     onBreathe: () -> Unit = {},
     viewModel: WorkoutViewModel = hiltViewModel(),
@@ -153,6 +156,7 @@ fun WorkoutScreen(
                     backToPlan = viewModel::backToPlan,
                     reopen = viewModel::reopen,
                     openSettings = onOpenSettings,
+                    openHelp = onOpenHelp,
                     openYoga = onOpenYoga,
                     breathe = onBreathe,
                 ),
@@ -172,7 +176,7 @@ internal fun WorkoutContent(s: WorkoutUiState.Ready, actions: WorkoutActions) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header(s.profile, actions.openSettings) }
+        item { Header(s.profile, actions.openSettings, actions.openHelp) }
         if (s.profile.needsCaution) item { CautionCard() }
         item { YogaEntryCard(actions.openYoga, actions.breathe) }
         if (!s.aiReady && !s.hasPlan) item { SetupCard(actions.openSettings) }
@@ -255,7 +259,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.blockItems(title: Str
 }
 
 @Composable
-private fun Header(profile: Profile, onOpenSettings: () -> Unit) {
+private fun Header(profile: Profile, onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Workout", style = MaterialTheme.typography.headlineLarge)
@@ -268,6 +272,7 @@ private fun Header(profile: Profile, onOpenSettings: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        HelpButton(onOpenHelp)
         SettingsAvatar(profile, AppTheme.isDark, onOpenSettings)
     }
 }

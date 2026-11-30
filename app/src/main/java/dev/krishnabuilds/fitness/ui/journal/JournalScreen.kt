@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.krishnabuilds.fitness.ui.components.HelpButton
 import dev.krishnabuilds.fitness.ui.components.ProgressRing
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.Button
@@ -102,6 +103,7 @@ data class JournalActions(
     val openCycle: () -> Unit = {},
     val openGuides: () -> Unit = {},
     val openSettings: () -> Unit = {},
+    val openHelp: () -> Unit = {},
 )
 
 @Composable
@@ -114,6 +116,7 @@ fun JournalScreen(
     onOpenCycle: () -> Unit = {},
     onOpenGuides: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenHelp: () -> Unit = {},
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -141,6 +144,7 @@ fun JournalScreen(
                 openCycle = onOpenCycle,
                 openGuides = onOpenGuides,
                 openSettings = onOpenSettings,
+                openHelp = onOpenHelp,
             ),
         )
     }
@@ -200,7 +204,7 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
                     Spacer(Modifier.width(6.dp))
                     Text("New entry")
                 }
-                Spacer(Modifier.width(8.dp))
+                HelpButton(actions.openHelp)
                 SettingsAvatar(s.profile, AppTheme.isDark, actions.openSettings)
             }
         }
