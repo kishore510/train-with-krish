@@ -24,6 +24,9 @@ import dev.krishnabuilds.fitness.notify.ReminderNotifier
 import dev.krishnabuilds.fitness.ui.components.LaunchBrand
 import dev.krishnabuilds.fitness.ui.nav.AppNavHost
 import dev.krishnabuilds.fitness.ui.theme.FitnessTheme
+import dev.krishnabuilds.fitness.ui.components.BodyDisplay
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
+import androidx.compose.runtime.CompositionLocalProvider
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -54,14 +57,17 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(state.fullScreen) { applyFullScreen(state.fullScreen) }
 
+            val bodyDisplay = BodyDisplay(state.units, state.showBodyNumbers, viewModel::setShowBodyNumbers)
             FitnessTheme(darkTheme = dark, accentIndex = state.accentIndex) {
-                // Composed once the first read is in (the splash covers the wait), so the
-                // start screen is known: the welcome tour on a first run, Today otherwise.
-                if (state.ready) {
-                    val startOnboarding = rememberSaveable { state.onboarding }
-                    AppNavHost(link = link, onLinkHandled = viewModel::linkHandled, startOnboarding = startOnboarding)
+                CompositionLocalProvider(LocalBodyDisplay provides bodyDisplay) {
+                    // Composed once the first read is in (the splash covers the wait), so the
+                    // start screen is known: the welcome tour on a first run, Today otherwise.
+                    if (state.ready) {
+                        val startOnboarding = rememberSaveable { state.onboarding }
+                        AppNavHost(link = link, onLinkHandled = viewModel::linkHandled, startOnboarding = startOnboarding)
+                    }
+                    if (coldStart) LaunchBrand()
                 }
-                if (coldStart) LaunchBrand()
             }
         }
     }

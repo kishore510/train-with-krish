@@ -55,10 +55,17 @@ import dev.krishnabuilds.fitness.ui.guides.GuideLinks
 import androidx.compose.material3.TextButton
 import dev.krishnabuilds.fitness.ui.theme.AppTheme
 import dev.krishnabuilds.fitness.ui.journal.axisNumber
+import dev.krishnabuilds.fitness.ui.journal.signedAxis
+import dev.krishnabuilds.fitness.ui.journal.ChartPoint
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.ui.components.BodyDisplay
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
+import dev.krishnabuilds.fitness.ui.components.NumbersToggle
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** What the Body screen can ask for; defaults do nothing, for previews and tests. */
 data class BodyActions(
@@ -125,15 +132,21 @@ fun BodyContent(state: BodyUiState, actions: BodyActions) {
 
 @Composable
 private fun Ready(s: BodyUiState.Ready, actions: BodyActions, padding: PaddingValues) {
+    val display = LocalBodyDisplay.current
     val fmt = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Summary(s) }
         item { LogRow(s, actions) }
+        if (s.series.isNotEmpty()) item { Trends(s, actions) }
         item { Text("For you", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
         items(s.report.insights, key = { it.id }) { InsightCard(it, actions.openGuide) }
-        if (s.series.isNotEmpty()) item { Trends(s, actions) }
         if (s.entries.isNotEmpty()) {
-            item { Text("Logged", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Logged", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    NumbersToggle()
+                }
+            }
             items(s.entries, key = { it.id }) { e ->
                 Surface(
                     onClick = { actions.edit(e) },
@@ -145,7 +158,9 @@ private fun Ready(s: BodyUiState.Ready, actions: BodyActions, padding: PaddingVa
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(e.day.format(fmt), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            Measure.entries.mapNotNull { m -> m.of(e)?.let { "${m.label} ${num(it)} ${m.unit}" } }.joinToString(" · "),
+                            Measure.entries.mapNotNull { m ->
+                                m.of(e)?.let { if (display.showNumbers) "${m.label} ${display.value(m, it)}" else m.label }
+                            }.joinToString(" · "),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -166,6 +181,7 @@ private fun Ready(s: BodyUiState.Ready, actions: BodyActions, padding: PaddingVa
 @Composable
 private fun Summary(s: BodyUiState.Ready) {
     val r = s.report
+    val u = LocalBodyDisplay.current.units
     SectionCard {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile("BMI", num(r.bmi.bmi), r.bmi.category.label, r.bmi.category.level, Modifier.weight(1f))
@@ -199,9 +215,9 @@ private fun Summary(s: BodyUiState.Ready) {
             )
         }
         Text(
-            "Healthy weight for ${num(s.profile.heightCm)} cm: ${r.bmi.healthyKg.start}–${r.bmi.healthyKg.endInclusive} kg" +
+            "Healthy weight for ${u.height(s.profile.heightCm)}: ${u.weightOf(r.bmi.healthyKg.start.toDouble()).roundToInt()}–${u.weightOf(r.bmi.healthyKg.endInclusive.toDouble()).roundToInt()} ${u.weight.label}" +
                 (if (r.bmi.lowerBands) ", using the bands for your background." else ".") +
-                " Keep your waist under ${r.waistTargetCm} cm.",
+                " Keep your waist under ${u.length(r.waistTargetCm.toDouble())}.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -285,29 +301,56 @@ private fun InsightCard(i: Insight, openGuide: (String) -> Unit) {
 @Composable
 private fun Trends(s: BodyUiState.Ready, actions: BodyActions) {
     val fmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
+    val shortFmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+    val display = LocalBodyDisplay.current
     val series = s.series.firstOrNull { it.measure == s.selected } ?: return
-    SectionCard(title = "Trends") {
+    val m = series.measure
+    val since = series.points.first().day
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Trends", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            NumbersToggle()
+        }
         ChoiceChips(s.series.map { it.measure }, s.selected, { it.label }, actions.select)
+        val c = series.change
+        val arrow = c?.let { if (abs(it) < 0.05) "→" else if (it < 0) "↓" else "↑" }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${num(series.latest)} ${series.measure.unit}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            series.change?.let { c ->
-                val arrow = if (abs(c) < 0.05) "→" else if (c < 0) "↓" else "↑"
-                Text(
-                    "$arrow ${signed(c)} ${series.measure.unit} since ${series.points.first().day.format(fmt)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                when {
+                    display.showNumbers -> display.value(m, series.latest)
+                    c != null -> "$arrow ${display.change(m, c)}"
+                    else -> "Logged"
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                when {
+                    c == null -> "First reading ${since.format(shortFmt)}"
+                    display.showNumbers -> "$arrow ${display.change(m, c)} since ${since.format(fmt)}"
+                    else -> "${gainedOrLost(c, m)} since ${since.format(fmt)}"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (series.points.size >= 2) {
+            // Hidden numbers: the chart shows the change since the first reading.
+            val base = if (display.showNumbers) 0.0 else series.points.first().value
             TrendChart(
-                line = series.points,
-                from = series.points.first().day,
+                line = series.points.map { ChartPoint(it.day, display.shown(m, it.value - base)) },
+                from = since,
                 to = s.today,
                 color = MaterialTheme.colorScheme.primary,
-                format = ::axisNumber,
-                describe = { idx -> series.points[idx].let { "${it.day.format(fmt)} · ${num(it.value)} ${series.measure.unit}" } },
-                summary = "${series.measure.label}: ${num(series.latest)} ${series.measure.unit} now",
+                format = if (display.showNumbers) ::axisNumber else ::signedAxis,
+                describe = { idx ->
+                    series.points[idx].let {
+                        if (display.showNumbers) "${it.day.format(fmt)} · ${display.value(m, it.value)}"
+                        else "${it.day.format(fmt)} · ${display.change(m, it.value - base)} since ${since.format(shortFmt)}"
+                    }
+                },
+                summary = if (display.showNumbers) "${m.label}: ${display.value(m, series.latest)} now"
+                else "${m.label}: ${c?.let { display.change(m, it) } ?: "no change yet"} since ${since.format(shortFmt)}",
                 height = 160.dp,
             )
         } else {
@@ -316,5 +359,17 @@ private fun Trends(s: BodyUiState.Ready, actions: BodyActions) {
     }
 }
 
+/** "Lost", "Gained" or "Steady"; for body fat, "Down" and "Up" read better. */
+private fun gainedOrLost(change: Double, m: Measure): String = when {
+    abs(change) < 0.05 -> "Steady"
+    m == Measure.BODY_FAT -> if (change < 0) "Down" else "Up"
+    change < 0 -> "Lost"
+    else -> "Gained"
+}
+
+/** A measure in the chosen units: tape in cm or in, body fat in %. */
+internal fun BodyDisplay.shown(m: Measure, v: Double): Double = if (m.isTape) units.lengthOf(v) else v
+internal fun BodyDisplay.value(m: Measure, v: Double): String = if (m.isTape) units.length(v) else "${num(v)} ${m.unit}"
+internal fun BodyDisplay.change(m: Measure, v: Double): String = if (m.isTape) units.lengthChange(v) else "${BodyUnits.signed(v, trimmed = true)} ${m.unit}"
+
 internal fun num(v: Double): String = if (abs(v - Math.round(v)) < 0.05) "${Math.round(v)}" else "%.1f".format(v)
-private fun signed(v: Double): String = (if (v > 0) "+" else if (v < 0) "−" else "") + num(abs(v))

@@ -185,3 +185,10 @@ private fun niceStep(raw: Double): Double {
 
 /** The number to show on an axis: whole numbers without a decimal point. */
 internal fun axisNumber(v: Double): String = if (abs(v - Math.round(v)) < 1e-6) "%d".format(Math.round(v)) else "%.1f".format(min(v, 9999.0))
+
+/** An axis number as a change: "+2", "−1.5", "0". */
+internal fun signedAxis(v: Double): String = when {
+    abs(v) < 1e-6 -> "0"
+    v > 0 -> "+" + axisNumber(v)
+    else -> "−" + axisNumber(-v)
+}

@@ -8,11 +8,23 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.HeightUnit
+import dev.krishnabuilds.fitness.domain.units.LengthUnit
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
+import dev.krishnabuilds.fitness.ui.components.BodyDisplay
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import dev.krishnabuilds.fitness.data.db.CheckInStatus
 import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.db.Measure
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.StreakInfo
+import dev.krishnabuilds.fitness.data.repo.TapeReading
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.Goal
@@ -23,6 +35,7 @@ import dev.krishnabuilds.fitness.domain.progress.Reading
 import dev.krishnabuilds.fitness.domain.progress.WeightPoint
 import dev.krishnabuilds.fitness.domain.progress.WeightTrend
 import dev.krishnabuilds.fitness.ui.journal.ChartRange
+import dev.krishnabuilds.fitness.ui.journal.BodyBanner
 import dev.krishnabuilds.fitness.ui.journal.CheckInBanner
 import dev.krishnabuilds.fitness.ui.journal.JournalActions
 import dev.krishnabuilds.fitness.ui.journal.JournalContent
@@ -88,10 +101,20 @@ class JournalRenderTest {
         )
     }
 
-    private fun render(name: String, dark: Boolean, state: JournalUiState) {
+    private val body = BodyBanner(
+        bmi = 24.6, bmiLabel = "Healthy", waistToHeight = 0.49, insightCount = 2, daysUntilDue = 3,
+        tape = listOf(
+            TapeReading(Measure.WAIST, today.minusDays(11), 86.5, -3.0, today.minusDays(53)),
+            TapeReading(Measure.CHEST, today.minusDays(11), 101.0, 1.5, today.minusDays(53)),
+        ),
+    )
+
+    private fun render(name: String, dark: Boolean, state: JournalUiState, display: BodyDisplay = BodyDisplay()) {
         compose.setContent {
             FitnessTheme(darkTheme = dark, accentIndex = 2) {
-                Surface(color = MaterialTheme.colorScheme.background) { JournalContent(state, JournalActions()) }
+                CompositionLocalProvider(LocalBodyDisplay provides display) {
+                    Surface(color = MaterialTheme.colorScheme.background) { JournalContent(state, JournalActions()) }
+                }
             }
         }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -102,17 +125,26 @@ class JournalRenderTest {
     }
 
     @Test fun journal_light() {
-        render("journal_light", dark = false, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), null, 0)))
+        render("journal_light", dark = false, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), null, 0), body = body))
         compose.onNodeWithText("Your weekly check-in is ready").assertIsDisplayed()
         compose.onNodeWithText("This week").assertIsDisplayed()
         compose.onNodeWithText("12 days in a row").assertIsDisplayed()
         compose.onNodeWithText("Log weight").assertIsDisplayed()
+        // Numbers are hidden by default: only what was gained or lost shows.
+        compose.onNodeWithText("Weight trend").assertIsDisplayed()
+        compose.onNodeWithText("↓ −3 cm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("↑ +1.5 cm").assertIsDisplayed()
+        compose.onAllNodesWithText("86.5 cm").assertCountEquals(0)
+        compose.onNodeWithText("Measure").assertIsDisplayed()
     }
 
     @Test fun journal_dark() {
-        render("journal_dark", dark = true, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), CheckInStatus.APPLIED, -100)))
+        val imperial = BodyDisplay(BodyUnits(WeightUnit.LB, LengthUnit.IN, HeightUnit.FT_IN), showNumbers = true)
+        render("journal_dark", dark = true, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), CheckInStatus.APPLIED, -100), body = body), display = imperial)
         compose.onNodeWithText("Weekly check-in done").assertIsDisplayed()
-        compose.onNodeWithText("How you've felt").assertIsDisplayed()
+        compose.onNodeWithText("34.1 in").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("↓ −1.2 in since 10 Oct").assertIsDisplayed()
+        compose.onNodeWithText("How you've felt").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun journal_empty_profile() {

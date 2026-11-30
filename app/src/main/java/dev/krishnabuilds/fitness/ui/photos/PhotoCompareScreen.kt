@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.photos
 
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -179,10 +180,11 @@ private fun Tag(text: String, modifier: Modifier) {
 private fun Summary(before: ProgressPhoto, after: ProgressPhoto) {
     val days = abs(ChronoUnit.DAYS.between(before.day, after.day))
     val weight = if (before.weightKg != null && after.weightKg != null) after.weightKg - before.weightKg else null
+    val units = LocalBodyDisplay.current.units
     Text(
         listOfNotNull(
             "$days ${if (days == 1L) "day" else "days"} apart",
-            weight?.let { (if (it > 0) "+" else if (it < 0) "−" else "") + "%.1f kg".format(abs(it)) },
+            weight?.let { units.weightChange(it) },
         ).joinToString(" · "),
         style = MaterialTheme.typography.titleMedium,
     )

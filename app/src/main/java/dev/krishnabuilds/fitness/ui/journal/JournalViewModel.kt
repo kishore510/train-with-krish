@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.krishnabuilds.fitness.data.db.BodyMeasurement
 import dev.krishnabuilds.fitness.data.db.JournalEntry
+import dev.krishnabuilds.fitness.data.db.Measure
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.db.ProgressPhoto
 import dev.krishnabuilds.fitness.data.db.CheckInStatus
@@ -19,6 +21,7 @@ import dev.krishnabuilds.fitness.data.repo.MealRepository
 import dev.krishnabuilds.fitness.data.repo.NutritionistPlanRepository
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.data.repo.StreakInfo
+import dev.krishnabuilds.fitness.data.repo.TapeReading
 import dev.krishnabuilds.fitness.data.repo.WaterRepository
 import dev.krishnabuilds.fitness.data.repo.WorkoutRepository
 import dev.krishnabuilds.fitness.domain.progress.Adherence
@@ -82,6 +85,12 @@ data class BodyBanner(
     val insightCount: Int,
     /** Null when nothing was ever measured; 0 or less means due now. */
     val daysUntilDue: Long?,
+    /** Waist and chest, when logged, for the card's headline numbers. */
+    val tape: List<TapeReading> = emptyList(),
+    /** Today's row, so Measure edits it rather than starting a second one. */
+    val todayEntry: BodyMeasurement? = null,
+    /** Newest value of every measure, for the sheet's "Last:" hints. */
+    val latest: Map<Measure, Pair<LocalDate, Double>> = emptyMap(),
 )
 
 /** The Journal's link to cycle tracking, for profiles that track. */
@@ -168,6 +177,9 @@ class JournalViewModel @Inject constructor(
                 waistToHeight = report.waistToHeight?.value,
                 insightCount = report.insights.count { it.kind != InsightKind.INFO },
                 daysUntilDue = PhotoSchedule.daysUntilDue(measured.firstOrNull()?.day, today),
+                tape = BodyRepository.tape(measured, HEADLINE_MEASURES),
+                todayEntry = measured.firstOrNull { it.day == today },
+                latest = BodyRepository.latest(measured),
             )
             val cycleBanner = logs?.let { l ->
                 val st = Cycles.status(l.map { it.toDay() }, today)
@@ -223,9 +235,15 @@ class JournalViewModel @Inject constructor(
 
     fun delete(entry: JournalEntry) = viewModelScope.launch { journal.delete(entry) }
 
+    fun saveMeasurement(m: BodyMeasurement) = viewModelScope.launch { body.save(m) }
+
+    fun deleteMeasurement(m: BodyMeasurement) = viewModelScope.launch { body.delete(m) }
+
     suspend fun loadPhoto(fileName: String, maxPx: Int): ImageBitmap? = photos.load(fileName, maxPx)
 
-    private companion object {
-        const val RECENT_DAYS = 30L
+    companion object {
+        private const val RECENT_DAYS = 30L
+        /** The tape measures the Journal shows up front. */
+        val HEADLINE_MEASURES = listOf(Measure.WAIST, Measure.CHEST)
     }
 }

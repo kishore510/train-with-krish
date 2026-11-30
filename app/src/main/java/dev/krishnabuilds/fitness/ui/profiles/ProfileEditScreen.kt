@@ -46,6 +46,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import java.util.Locale
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.HeightUnit
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.ImeAction
@@ -189,10 +194,41 @@ private fun AboutYou(vm: ProfileEditViewModel) {
         ChoiceChips(Sex.entries, d.sex, { it.label }, { s -> vm.update { it.copy(sex = s) } })
         FieldLabel("Ethnicity (optional)", hint = "For some backgrounds, health risks start at a lower BMI and waist size, so this picks the right cut-offs. Stays on this phone.")
         ChoiceChips(listOf<Ethnicity?>(null) + Ethnicity.entries, d.ethnicity, { it?.label ?: "Prefer not to say" }, { e -> vm.update { it.copy(ethnicity = e) } })
+        val units = LocalBodyDisplay.current.units
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumberField(n.birthYear, { v -> vm.updateNumbers { it.copy(birthYear = v) } }, "Birth year", vm.errors["birthYear"], Modifier.weight(1f), decimal = false)
-            NumberField(n.heightCm, { v -> vm.updateNumbers { it.copy(heightCm = v) } }, "Height cm", vm.errors["heightCm"], Modifier.weight(1f))
-            NumberField(n.weightKg, { v -> vm.updateNumbers { it.copy(weightKg = v) } }, "Weight kg", vm.errors["weightKg"], Modifier.weight(1f))
+            if (units.height == HeightUnit.CM) {
+                NumberField(n.heightCm, { v -> vm.updateNumbers { it.copy(heightCm = v) } }, "Height cm", vm.errors["heightCm"], Modifier.weight(1f))
+            }
+            if (units.weight == WeightUnit.KG) {
+                NumberField(n.weightKg, { v -> vm.updateNumbers { it.copy(weightKg = v) } }, "Weight kg", vm.errors["weightKg"], Modifier.weight(1f))
+            } else {
+                // Typed in pounds, kept in kg for the profile.
+                var lb by rememberSaveable { mutableStateOf(n.weightKg.toDoubleOrNull()?.let { BodyUnits.trim(units.weightOf(it)) } ?: "") }
+                NumberField(
+                    lb,
+                    { v -> lb = v; vm.updateNumbers { it.copy(weightKg = v.toDoubleOrNull()?.let { p -> "%.1f".format(Locale.US, units.kgOf(p)) } ?: "") } },
+                    "Weight lb",
+                    vm.errors["weightKg"]?.let { "66–551 lb" },
+                    Modifier.weight(1f),
+                )
+            }
+        }
+        if (units.height == HeightUnit.FT_IN) {
+            // Typed in feet and inches, kept in cm for the profile.
+            val start = n.heightCm.toDoubleOrNull()?.let { BodyUnits.feetInches(it) }
+            var ft by rememberSaveable { mutableStateOf(start?.first?.toString() ?: "") }
+            var inch by rememberSaveable { mutableStateOf(start?.second?.toString() ?: "") }
+            fun push() {
+                val f = ft.toIntOrNull()
+                val cm = f?.let { BodyUnits.cmOfFeetInches(it, inch.toDoubleOrNull() ?: 0.0) }
+                vm.updateNumbers { it.copy(heightCm = cm?.let { c -> "%.1f".format(Locale.US, c) } ?: "") }
+            }
+            val err = vm.errors["heightCm"]?.let { "3 ft 11 in – 7 ft 6 in" }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumberField(ft, { v -> ft = v.take(1); push() }, "Height ft", err, Modifier.weight(1f), decimal = false)
+                NumberField(inch, { v -> inch = v.take(4); push() }, "in", null, Modifier.weight(1f))
+            }
         }
     }
 }

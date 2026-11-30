@@ -5,6 +5,11 @@ import dev.krishnabuilds.fitness.data.photos.PhotoStore
 import dev.krishnabuilds.fitness.domain.today.Streaks
 import dev.krishnabuilds.fitness.ui.journal.ChartPoint
 import dev.krishnabuilds.fitness.ui.journal.parseWeight
+import dev.krishnabuilds.fitness.ui.body.parseMeasure
+import dev.krishnabuilds.fitness.data.db.Measure
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.LengthUnit
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
 import dev.krishnabuilds.fitness.ui.journal.ticksFor
 import org.junit.Test
 import java.time.LocalDate
@@ -101,6 +106,13 @@ class ProgressTest {
         assertThat(parseWeight(" 80 ")).isEqualTo(80.0)
         assertThat(parseWeight("7.2")).isNull()
         assertThat(parseWeight("")).isNull()
+        val lb = BodyUnits(weight = WeightUnit.LB)
+        assertThat(parseWeight("168.4", lb)).isEqualTo(76.38)
+        assertThat(parseWeight("40", lb)).isNull() // 18 kg
+        val inches = BodyUnits(length = LengthUnit.IN)
+        assertThat(parseMeasure("34", Measure.WAIST, inches)).isEqualTo(86.36)
+        assertThat(parseMeasure("18", Measure.BODY_FAT, inches)).isEqualTo(18.0) // % is never converted
+        assertThat(parseMeasure("90", Measure.WAIST, inches)).isNull() // 229 cm: cm typed by mistake
     }
 
     @Test fun `axis ticks are round and cover the data`() {

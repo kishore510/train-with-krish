@@ -39,6 +39,7 @@ import dev.krishnabuilds.fitness.domain.reminders.ReminderType
 import dev.krishnabuilds.fitness.ui.checkin.CheckInScreen
 import dev.krishnabuilds.fitness.ui.journal.JournalScreen
 import dev.krishnabuilds.fitness.ui.body.BodyScreen
+import dev.krishnabuilds.fitness.ui.help.HelpScreen
 import dev.krishnabuilds.fitness.ui.cycle.CycleScreen
 import dev.krishnabuilds.fitness.ui.guides.GuideScreen
 import dev.krishnabuilds.fitness.ui.guides.GuidesScreen
@@ -243,8 +244,10 @@ fun AppNavHost(
                     onBack = { navController.popBackStack() },
                     onOpenReminders = { navController.navigate(RemindersRoute) },
                     onOpenTour = { navController.navigate(OnboardingRoute(replay = true)) },
+                    onOpenHelp = { navController.navigate(HelpRoute) },
                 )
             }
+            composable<HelpRoute> { HelpScreen(onBack = { navController.popBackStack() }) }
             composable<OnboardingRoute> { entry ->
                 val replay = entry.toRoute<OnboardingRoute>().replay
                 OnboardingScreen(

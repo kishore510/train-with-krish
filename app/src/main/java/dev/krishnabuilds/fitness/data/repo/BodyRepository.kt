@@ -48,6 +48,17 @@ class BodyRepository @Inject constructor(
         fun latest(all: List<BodyMeasurement>): Map<Measure, Pair<LocalDate, Double>> =
             Measure.entries.mapNotNull { m -> all.firstNotNullOfOrNull { e -> m.of(e)?.let { e.day to it } }?.let { m to it } }.toMap()
 
+        /**
+         * For each of [measures] that was ever logged: the newest value and its change since
+         * the first reading (null with only one reading). [all] is newest first.
+         */
+        fun tape(all: List<BodyMeasurement>, measures: List<Measure>): List<TapeReading> = measures.mapNotNull { m ->
+            val readings = all.mapNotNull { e -> m.of(e)?.let { e.day to it } }
+            val (day, value) = readings.firstOrNull() ?: return@mapNotNull null
+            val first = readings.last()
+            TapeReading(m, day, value, if (readings.size > 1) Math.round((value - first.second) * 10) / 10.0 else null, first.first)
+        }
+
         /** The body report for [profile], from its weight and the fresh tape readings. */
         fun report(profile: Profile, all: List<BodyMeasurement>, today: LocalDate): BodyReport {
             val fresh = latest(all).filterValues { (day, _) -> !day.isBefore(today.minusDays(FRESH_DAYS)) }.mapValues { it.value.second }
@@ -69,3 +80,6 @@ class BodyRepository @Inject constructor(
         }
     }
 }
+
+/** One measure's newest reading, and its change since [sinceDay] (its first reading). */
+data class TapeReading(val measure: Measure, val day: LocalDate, val value: Double, val change: Double?, val sinceDay: LocalDate)
