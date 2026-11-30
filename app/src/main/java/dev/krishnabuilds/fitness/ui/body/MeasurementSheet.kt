@@ -33,11 +33,27 @@ import androidx.compose.ui.unit.dp
 import dev.krishnabuilds.fitness.data.db.BodyMeasurement
 import dev.krishnabuilds.fitness.data.db.Measure
 import dev.krishnabuilds.fitness.ui.components.TapTarget
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.LengthUnit
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import java.time.LocalDate
 
-/** Parses "81,5" or "81.5" to one decimal; null when empty or outside [Measure.range]. */
-internal fun parseMeasure(text: String, m: Measure): Double? =
-    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in m.range }?.let { Math.round(it * 10) / 10.0 }
+/**
+ * Parses "81,5" or "81.5" typed in [units], to cm (body fat stays %); null when empty
+ * or outside [Measure.range]. Inches keep two decimals of cm, so they show back the same.
+ */
+internal fun parseMeasure(text: String, m: Measure, units: BodyUnits = BodyUnits()): Double? {
+    val typed = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    val inches = m.isTape && units.length == LengthUnit.IN
+    val v = if (m.isTape) units.cmOf(typed) else typed
+    if (v !in m.range) return null
+    return if (inches) Math.round(v * 100) / 100.0 else Math.round(v * 10) / 10.0
+}
+
+/** The value as typed in the sheet: tape in the chosen length unit. */
+internal fun shownMeasure(v: Double, m: Measure, units: BodyUnits): Double = if (m.isTape) units.lengthOf(v) else v
+
+internal fun unitOf(m: Measure, units: BodyUnits): String = if (m.isTape) units.length.label else m.unit
 
 /** Every measurement for one day. Fields left empty aren't saved. New when id is 0. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,9 +69,11 @@ fun MeasurementSheet(
     val isNew = entry.id == 0L
     var day by rememberSaveable { mutableStateOf(entry.day.toEpochDay()) }
     var showHow by rememberSaveable { mutableStateOf(isNew && last.isEmpty()) }
-    val text = remember { mutableStateMapOf<Measure, String>().apply { Measure.entries.forEach { m -> m.of(entry)?.let { put(m, num(it)) } } } }
-    val invalid = Measure.entries.filter { m -> text[m].orEmpty().isNotBlank() && parseMeasure(text[m]!!, m) == null }
-    val result = Measure.entries.fold(entry.copy(day = LocalDate.ofEpochDay(day))) { acc, m -> m.set(acc, text[m]?.let { parseMeasure(it, m) }) }
+    val display = LocalBodyDisplay.current
+    val units = display.units
+    val text = remember { mutableStateMapOf<Measure, String>().apply { Measure.entries.forEach { m -> m.of(entry)?.let { put(m, num(shownMeasure(it, m, units))) } } } }
+    val invalid = Measure.entries.filter { m -> text[m].orEmpty().isNotBlank() && parseMeasure(text[m]!!, m, units) == null }
+    val result = Measure.entries.fold(entry.copy(day = LocalDate.ofEpochDay(day))) { acc, m -> m.set(acc, text[m]?.let { parseMeasure(it, m, units) }) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -84,11 +102,11 @@ fun MeasurementSheet(
                     value = text[m].orEmpty(),
                     onValueChange = { v -> text[m] = v.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) },
                     label = { Text(m.label) },
-                    placeholder = { last[m]?.let { (_, v) -> Text("Last: ${num(v)}") } },
-                    suffix = { Text(m.unit) },
+                    placeholder = { last[m]?.takeIf { display.showNumbers }?.let { (_, v) -> Text("Last: ${num(shownMeasure(v, m, units))}") } },
+                    suffix = { Text(unitOf(m, units)) },
                     isError = bad,
                     supportingText = when {
-                        bad -> ({ Text("Between ${num(m.range.start)} and ${num(m.range.endInclusive)} ${m.unit}") })
+                        bad -> ({ Text("Between ${num(shownMeasure(m.range.start, m, units))} and ${num(shownMeasure(m.range.endInclusive, m, units))} ${unitOf(m, units)}") })
                         showHow -> ({ Text(m.how) })
                         else -> null
                     },

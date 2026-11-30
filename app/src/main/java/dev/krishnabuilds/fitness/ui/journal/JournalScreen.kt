@@ -73,6 +73,8 @@ import dev.krishnabuilds.fitness.ui.components.EmptyState
 import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.SectionCard
 import dev.krishnabuilds.fitness.ui.components.SettingsAvatar
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
+import dev.krishnabuilds.fitness.ui.components.NumbersToggle
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import dev.krishnabuilds.fitness.ui.photos.LocalPhotoLoader
 import dev.krishnabuilds.fitness.ui.photos.PhotoThumb
@@ -265,19 +267,32 @@ private fun CheckInCard(c: CheckInBanner, actions: JournalActions) {
 @Composable
 private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
     val w = s.weight
+    val d = LocalBodyDisplay.current
+    val u = d.units
     val accent = MaterialTheme.colorScheme.primary
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Weight trend", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(w.latest?.let { "${kg(it.trendKg)} kg" } ?: "No weight yet", style = MaterialTheme.typography.headlineMedium)
-                w.change?.let { c ->
-                    val arrow = when {
-                        abs(c.kg) < 0.05 -> "→"
-                        c.kg < 0 -> "↓"
-                        else -> "↑"
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Weight trend", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (w.latest != null) NumbersToggle()
+                }
+                val c = w.change
+                val arrow = c?.let { if (abs(it.kg) < 0.05) "→" else if (it.kg < 0) "↓" else "↑" }
+                when {
+                    w.latest == null -> Text("No weight yet", style = MaterialTheme.typography.headlineMedium)
+                    d.showNumbers -> {
+                        Text(u.weight(w.latest.trendKg), style = MaterialTheme.typography.headlineMedium)
+                        if (c != null) Text("$arrow ${u.weightChange(c.kg)} in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("$arrow ${signedKg(c.kg)} kg in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    c != null -> {
+                        Text("$arrow ${u.weightChange(c.kg)}", style = MaterialTheme.typography.headlineMedium)
+                        Text("${gainedOrLost(c.kg)} in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    else -> {
+                        Text("Trend building", style = MaterialTheme.typography.headlineMedium)
+                        Text("A few more weigh-ins and the change shows here", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             Button(onClick = { actions.newEntry(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Log weight") }
@@ -290,24 +305,41 @@ private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
             )
         } else {
             val fmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
+            val shortFmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+            // Hidden numbers: everything is plotted as the change since the range's first trend point.
+            val first = w.points.first()
+            val base = if (d.showNumbers) 0.0 else first.trendKg
             TrendChart(
-                line = w.points.map { ChartPoint(it.day, it.trendKg) },
-                scatter = w.points.map { ChartPoint(it.day, it.kg) },
+                line = w.points.map { ChartPoint(it.day, u.weightOf(it.trendKg - base)) },
+                scatter = w.points.map { ChartPoint(it.day, u.weightOf(it.kg - base)) },
                 from = s.today.minusDays(s.range.days),
                 to = s.today,
                 color = accent,
-                format = ::axisNumber,
-                describe = { i -> w.points[i].let { "${it.day.format(fmt)} · trend ${kg(it.trendKg)} · logged ${kg(it.kg)}" } },
-                summary = "Weight trend over ${s.range.label}: ${w.latest?.let { kg(it.trendKg) }} kg now",
+                format = if (d.showNumbers) ::axisNumber else ::signedAxis,
+                describe = { i ->
+                    w.points[i].let {
+                        if (d.showNumbers) "${it.day.format(fmt)} · trend ${u.weight(it.trendKg)} · logged ${u.weight(it.kg)}"
+                        else "${it.day.format(fmt)} · ${u.weightChange(it.trendKg - base)} since ${first.day.format(shortFmt)}"
+                    }
+                },
+                summary = if (d.showNumbers) "Weight trend over ${s.range.label}: ${w.latest?.let { u.weight(it.trendKg) }} now"
+                else "Weight trend over ${s.range.label}: ${w.latest?.let { u.weightChange(it.trendKg - base) }} since ${first.day.format(shortFmt)}",
                 showMarkers = false,
                 height = 180.dp,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendKey(accent.copy(alpha = 0.35f), dot = true, label = "Logged")
                 LegendKey(accent, dot = false, label = "Trend")
+                if (!d.showNumbers) Text("Change since ${first.day.format(shortFmt)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
+}
+
+internal fun gainedOrLost(change: Double): String = when {
+    abs(change) < 0.05 -> "Steady"
+    change < 0 -> "Lost"
+    else -> "Gained"
 }
 
 @Composable
@@ -331,7 +363,9 @@ private fun BodyCard(b: BodyBanner, actions: JournalActions) {
     val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Measurements", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text("Measurements", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+            if (b.tape.isNotEmpty()) NumbersToggle()
+            Spacer(Modifier.weight(1f))
             val due = b.daysUntilDue
             when {
                 due == null -> null
@@ -376,19 +410,28 @@ private fun BodyCard(b: BodyBanner, actions: JournalActions) {
 @Composable
 private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
+    val d = LocalBodyDisplay.current
+    val u = d.units
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = cs.surfaceVariant) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
-            Text(t?.let { "${cm(it.value)} cm" } ?: "–", style = MaterialTheme.typography.headlineSmall)
+            val c = t?.change
+            val arrow = c?.let { if (abs(it) < 0.05) "→" else if (it < 0) "↓" else "↑" }
+            Text(
+                when {
+                    t == null -> "–"
+                    d.showNumbers -> u.length(t.value)
+                    c != null -> "$arrow ${u.lengthChange(c)}"
+                    else -> "Logged"
+                },
+                style = MaterialTheme.typography.headlineSmall,
+            )
             Text(
                 when {
                     t == null -> "Not logged yet"
-                    t.change == null -> "Logged ${t.day.format(fmt)}"
-                    else -> {
-                        val c = t.change
-                        val arrow = if (abs(c) < 0.05) "→" else if (c < 0) "↓" else "↑"
-                        "$arrow ${if (c > 0) "+" else if (c < 0) "−" else ""}${cm(abs(c))} since ${t.sinceDay.format(fmt)}"
-                    }
+                    c == null -> "First reading ${t.day.format(fmt)}"
+                    d.showNumbers -> "$arrow ${u.lengthChange(c)} since ${t.sinceDay.format(fmt)}"
+                    else -> "since ${t.sinceDay.format(fmt)}"
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = cs.onSurfaceVariant,
@@ -397,7 +440,6 @@ private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, mod
     }
 }
 
-private fun cm(v: Double): String = if (abs(v - Math.round(v)) < 0.05) "${Math.round(v)}" else "%.1f".format(v)
 
 // ── Cycle ───────────────────────────────────────────────────────────────────────
 
@@ -726,6 +768,7 @@ private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
     val dayFmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
     val timeFmt = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()) }
     val loggedDay = e.loggedAt.atZone(ZoneId.systemDefault())
+    val display = LocalBodyDisplay.current
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -743,7 +786,7 @@ private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
                 e.mood?.let { "Mood ${Moods[it - 1]}" },
                 e.energy?.let { "Energy $it/5" },
                 e.sleepHours?.let { "Sleep ${hours(it)} h" },
-                e.weightKg?.let { "${kg(it)} kg" },
+                e.weightKg?.let { if (display.showNumbers) display.units.weight(it) else "Weight logged" },
             ).joinToString("   ")
             if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.titleMedium)
             if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodyLarge)
@@ -752,5 +795,4 @@ private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
 }
 
 internal fun kg(v: Double): String = "%.1f".format(v)
-private fun signedKg(v: Double): String = (if (v > 0) "+" else if (v < 0) "−" else "") + "%.1f".format(abs(v))
 internal fun hours(v: Double): String = if (abs(v - v.roundToInt()) < 0.01) "${v.roundToInt()}" else "%.1f".format(v)

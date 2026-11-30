@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.photos
 
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -159,7 +160,8 @@ private fun PhotoSetRow(day: LocalDate, photos: List<ProgressPhoto>, onOpen: (Pr
     val fmt = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault())
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val weight = photos.firstNotNullOfOrNull { it.weightKg }
-        Text(day.format(fmt) + (weight?.let { " · %.1f kg".format(it) } ?: ""), style = MaterialTheme.typography.titleMedium)
+        val display = LocalBodyDisplay.current
+        Text(day.format(fmt) + (weight?.takeIf { display.showNumbers }?.let { " · ${display.units.weight(it)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pose.entries.forEach { pose ->
                 val photo = photos.firstOrNull { it.pose == pose }

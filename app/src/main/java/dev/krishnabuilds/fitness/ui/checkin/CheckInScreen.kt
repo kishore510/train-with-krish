@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.checkin
 
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,9 +184,10 @@ private fun DecisionCard(s: CheckInUiState.Ready, actions: CheckInActions) {
 
 @Composable
 private fun FactsCard(f: CheckInFacts) {
+    val units = LocalBodyDisplay.current.units
     SectionCard(title = "What the week showed") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile("Trend", f.kgPerWeek?.let { "${FallbackAdvice.signed(it)} kg" } ?: "–", if (f.kgPerWeek != null) "a week" else "${f.weighIns} weigh-ins", Modifier.weight(1f))
+            Tile("Trend", f.kgPerWeek?.let { units.weightChange(it) } ?: "–", if (f.kgPerWeek != null) "a week" else "${f.weighIns} weigh-ins", Modifier.weight(1f))
             Tile("Plan followed", f.adherencePct?.let { "$it %" } ?: "–", "meals and workouts", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,7 +204,7 @@ private fun FactsCard(f: CheckInFacts) {
         }
         f.waistChangeCm?.let { w ->
             Text(
-                "Waist ${if (w < 0) "down" else if (w > 0) "up" else "unchanged"}${if (w != 0.0) " ${"%.1f".format(abs(w))} cm" else ""} over ${f.waistChangeDays} days." +
+                "Waist ${if (w < 0) "down" else if (w > 0) "up" else "unchanged"}${if (w != 0.0) " ${units.length(abs(w))}" else ""} over ${f.waistChangeDays} days." +
                     if (f.recomposition) " With your weight flat, that's fat lost and muscle kept." else "",
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -311,7 +313,7 @@ private fun HistoryRow(c: CheckIn, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f)) {
                 Text(weekLabel(f), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    f.kgPerWeek?.let { "Trend ${FallbackAdvice.signed(it)} kg a week" } ?: "Not enough weigh-ins",
+                    f.kgPerWeek?.let { "Trend ${LocalBodyDisplay.current.units.weightChange(it)} a week" } ?: "Not enough weigh-ins",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

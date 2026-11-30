@@ -9,6 +9,10 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.krishnabuilds.fitness.domain.reminders.QuietHours
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.HeightUnit
+import dev.krishnabuilds.fitness.domain.units.LengthUnit
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
 import dev.krishnabuilds.fitness.domain.reminders.minuteOfDay
 import dev.krishnabuilds.fitness.domain.reminders.minuteToTime
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +37,13 @@ data class Settings(
     val readGuides: Set<String> = emptySet(),
     /** The first-run welcome tour was finished or skipped on this phone. */
     val onboardingDone: Boolean = false,
+    /** Units for weight, tape measurements and height. Stored values stay metric. */
+    val units: BodyUnits = BodyUnits(),
+    /**
+     * Show actual weight and tape numbers. Off by default: cards and charts then show
+     * only what was gained or lost, for privacy when the phone is being looked at.
+     */
+    val showBodyNumbers: Boolean = false,
 )
 
 @Singleton
@@ -47,6 +58,12 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
             dismissedUpdates = p[DISMISSED_UPDATES] ?: emptySet(),
             readGuides = p[READ_GUIDES] ?: emptySet(),
             onboardingDone = p[ONBOARDING_DONE] ?: false,
+            units = BodyUnits(
+                weight = p[WEIGHT_UNIT]?.let { runCatching { WeightUnit.valueOf(it) }.getOrNull() } ?: WeightUnit.KG,
+                length = p[LENGTH_UNIT]?.let { runCatching { LengthUnit.valueOf(it) }.getOrNull() } ?: LengthUnit.CM,
+                height = p[HEIGHT_UNIT]?.let { runCatching { HeightUnit.valueOf(it) }.getOrNull() } ?: HeightUnit.CM,
+            ),
+            showBodyNumbers = p[SHOW_BODY_NUMBERS] ?: false,
             quietHours = QuietHours().let { d ->
                 QuietHours(
                     enabled = p[QUIET_ON] ?: d.enabled,
@@ -71,6 +88,18 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
 
     suspend fun setOnboardingDone(done: Boolean) {
         store.edit { it[ONBOARDING_DONE] = done }
+    }
+
+    suspend fun setUnits(units: BodyUnits) {
+        store.edit {
+            it[WEIGHT_UNIT] = units.weight.name
+            it[LENGTH_UNIT] = units.length.name
+            it[HEIGHT_UNIT] = units.height.name
+        }
+    }
+
+    suspend fun setShowBodyNumbers(show: Boolean) {
+        store.edit { it[SHOW_BODY_NUMBERS] = show }
     }
 
     suspend fun setVoiceCoach(enabled: Boolean) {
@@ -112,5 +141,9 @@ class SettingsStore @Inject constructor(private val store: DataStore<Preferences
         val DISMISSED_UPDATES = stringSetPreferencesKey("dismissed_updates")
         val READ_GUIDES = stringSetPreferencesKey("read_guides")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val WEIGHT_UNIT = stringPreferencesKey("weight_unit")
+        val LENGTH_UNIT = stringPreferencesKey("length_unit")
+        val HEIGHT_UNIT = stringPreferencesKey("height_unit")
+        val SHOW_BODY_NUMBERS = booleanPreferencesKey("show_body_numbers")
     }
 }

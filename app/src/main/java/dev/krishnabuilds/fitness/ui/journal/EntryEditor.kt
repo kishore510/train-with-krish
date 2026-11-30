@@ -52,6 +52,9 @@ import dev.krishnabuilds.fitness.ui.components.Moods
 import dev.krishnabuilds.fitness.ui.components.ScalePill
 import dev.krishnabuilds.fitness.ui.components.TapTarget
 import java.time.Instant
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
+import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -60,9 +63,16 @@ import java.util.Locale
 /** Weights outside this range are typos, not readings. */
 internal val WEIGHT_RANGE_KG = 25.0..300.0
 
-/** Parses "72,4" or "72.4"; null when empty or out of range. */
-internal fun parseWeight(text: String): Double? =
-    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in WEIGHT_RANGE_KG }?.let { Math.round(it * 10) / 10.0 }
+/**
+ * Parses "72,4" or "72.4" typed in [units], to kg; null when empty or out of range.
+ * Pounds keep two decimals of kg, so a reading shows back as the same pounds.
+ */
+internal fun parseWeight(text: String, units: BodyUnits = BodyUnits()): Double? {
+    val typed = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    val kg = units.kgOf(typed)
+    if (kg !in WEIGHT_RANGE_KG) return null
+    return if (units.weight == WeightUnit.LB) Math.round(kg * 100) / 100.0 else Math.round(kg * 10) / 10.0
+}
 
 /** A whole journal entry: day, mood, energy, sleep, weight and a note. New when id is 0. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,12 +91,14 @@ fun EntryEditorSheet(
     var mood by rememberSaveable { mutableStateOf(entry.mood) }
     var energy by rememberSaveable { mutableStateOf(entry.energy) }
     var sleep by rememberSaveable { mutableStateOf(entry.sleepHours) }
-    var weightText by rememberSaveable { mutableStateOf(entry.weightKg?.let(::kg) ?: "") }
+    val display = LocalBodyDisplay.current
+    val units = display.units
+    var weightText by rememberSaveable { mutableStateOf(entry.weightKg?.let { BodyUnits.one(units.weightOf(it)) } ?: "") }
     var note by rememberSaveable { mutableStateOf(entry.note) }
     var pickDate by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val weightFocus = remember { FocusRequester() }
-    val weight = parseWeight(weightText)
+    val weight = parseWeight(weightText, units)
     val weightInvalid = weightText.isNotBlank() && weight == null
     val hasAnything = mood != null || energy != null || sleep != null || weight != null || note.isNotBlank()
     val fmt = remember { DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()) }
@@ -111,10 +123,10 @@ fun EntryEditorSheet(
             OutlinedTextField(
                 value = weightText,
                 onValueChange = { weightText = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) },
-                placeholder = { Text(lastWeightKg?.let { "Last: ${kg(it)}" } ?: "e.g. 72.4") },
-                suffix = { Text("kg") },
+                placeholder = { Text(lastWeightKg?.takeIf { display.showNumbers }?.let { "Last: ${BodyUnits.one(units.weightOf(it))}" } ?: if (units.weight == WeightUnit.LB) "e.g. 159.6" else "e.g. 72.4") },
+                suffix = { Text(units.weight.label) },
                 isError = weightInvalid,
-                supportingText = if (weightInvalid) ({ Text("Between ${WEIGHT_RANGE_KG.start.toInt()} and ${WEIGHT_RANGE_KG.endInclusive.toInt()} kg") }) else null,
+                supportingText = if (weightInvalid) ({ Text("Between ${units.weightOf(WEIGHT_RANGE_KG.start).toInt()} and ${units.weightOf(WEIGHT_RANGE_KG.endInclusive).toInt()} ${units.weight.label}") }) else null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().focusRequester(weightFocus),

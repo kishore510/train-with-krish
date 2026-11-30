@@ -47,6 +47,10 @@ import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.prefs.Settings
 import dev.krishnabuilds.fitness.data.prefs.SettingsStore
 import dev.krishnabuilds.fitness.data.prefs.ThemeMode
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
+import dev.krishnabuilds.fitness.domain.units.HeightUnit
+import dev.krishnabuilds.fitness.domain.units.LengthUnit
+import dev.krishnabuilds.fitness.domain.units.WeightUnit
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.ui.components.ProfileAvatar
 import dev.krishnabuilds.fitness.ui.components.SectionCard
@@ -70,6 +74,8 @@ class ProfilesViewModel @Inject constructor(private val repo: ProfileRepository,
     fun setActive(id: Long) = viewModelScope.launch { repo.setActive(id) }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
     fun setFullScreen(enabled: Boolean) = viewModelScope.launch { settings.setFullScreen(enabled) }
+    fun setUnits(units: BodyUnits) = viewModelScope.launch { settings.setUnits(units) }
+    fun setShowBodyNumbers(show: Boolean) = viewModelScope.launch { settings.setShowBodyNumbers(show) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,6 +168,7 @@ fun ProfilesScreen(
                     }
                 }
             }
+            item { UnitsCard(state.settings, viewModel::setUnits, viewModel::setShowBodyNumbers) }
             item {
                 SectionCard(title = "About") {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
@@ -176,6 +183,51 @@ fun ProfilesScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UnitsCard(s: Settings, setUnits: (BodyUnits) -> Unit, setShowNumbers: (Boolean) -> Unit) {
+    val u = s.units
+    SectionCard(title = "Units & privacy") {
+        UnitRow("Weight", WeightUnit.entries, u.weight, { it.label }) { setUnits(u.copy(weight = it)) }
+        UnitRow("Measurements", LengthUnit.entries, u.length, { it.label }) { setUnits(u.copy(length = it)) }
+        UnitRow("Height", HeightUnit.entries, u.height, { it.label }) { setUnits(u.copy(height = it)) }
+        Text(
+            "Everything is stored the same way underneath, so switching never changes what you logged.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth().heightIn(min = TapTarget), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Show actual numbers", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Off: weight and measurements show only what you've gained or lost, so nobody glancing at your phone sees the numbers. The eye on each chart switches it too.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = s.showBodyNumbers, onCheckedChange = setShowNumbers)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> UnitRow(label: String, options: List<T>, selected: T, name: (T) -> String, onPick: (T) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        SingleChoiceSegmentedButtonRow {
+            options.forEachIndexed { i, o ->
+                SegmentedButton(
+                    selected = o == selected,
+                    onClick = { onPick(o) },
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(name(o)) }
             }
         }
     }

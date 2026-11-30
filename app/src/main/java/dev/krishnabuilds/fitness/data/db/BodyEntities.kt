@@ -54,7 +54,10 @@ enum class Measure(val label: String, val unit: String, val how: String, val of:
     BODY_FAT("Body fat", "%", "From a smart scale or a professional test, if you have one. Leave empty otherwise.", { it.bodyFatPct }),
     ;
 
-    /** Sensible values, so a typo (or inches) is caught on save. */
+    /** A tape measurement in cm (everything but body fat), so it follows the length unit. */
+    val isTape: Boolean get() = this != BODY_FAT
+
+    /** Sensible values in cm (or %), so a typo is caught on save. */
     val range: ClosedFloatingPointRange<Double> get() = when (this) {
         WAIST, HIP, CHEST -> 40.0..220.0
         NECK -> 20.0..70.0

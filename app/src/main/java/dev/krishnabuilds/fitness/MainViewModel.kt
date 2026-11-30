@@ -8,6 +8,7 @@ import dev.krishnabuilds.fitness.data.prefs.SettingsStore
 import dev.krishnabuilds.fitness.data.prefs.ThemeMode
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
 import dev.krishnabuilds.fitness.domain.reminders.ReminderType
+import dev.krishnabuilds.fitness.domain.units.BodyUnits
 import dev.krishnabuilds.fitness.notify.ReminderScheduler
 import dev.krishnabuilds.fitness.work.ReminderRearmWorker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,8 @@ data class AppUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentIndex: Int = 0,
     val fullScreen: Boolean = true,
+    val units: BodyUnits = BodyUnits(),
+    val showBodyNumbers: Boolean = false,
     /** First run: no profile yet and the welcome tour not done. Read once at launch. */
     val onboarding: Boolean = false,
 )
@@ -44,6 +47,8 @@ class MainViewModel @Inject constructor(
             themeMode = s.themeMode,
             accentIndex = p?.colorIndex ?: 0,
             fullScreen = s.fullScreen,
+            units = s.units,
+            showBodyNumbers = s.showBodyNumbers,
             onboarding = !s.onboardingDone && p == null,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
@@ -67,6 +72,8 @@ class MainViewModel @Inject constructor(
         if (profiles.get(profileId) != null) profiles.setActive(profileId)
         _link.value = link
     }
+
+    fun setShowBodyNumbers(show: Boolean) = viewModelScope.launch { settings.setShowBodyNumbers(show) }
 
     fun linkHandled() {
         _link.value = null
