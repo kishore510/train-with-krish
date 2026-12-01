@@ -1,5 +1,7 @@
 package dev.krishnabuilds.fitness.ui.workout
 
+import androidx.compose.ui.text.style.TextOverflow
+import dev.krishnabuilds.fitness.ui.components.TextWithAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,14 +187,11 @@ internal fun PlayerContent(s: PlayerUiState.Ready, actions: PlayerActions) {
 @Composable
 private fun TopBar(s: PlayerUiState.Ready, actions: PlayerActions) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        // Title gets the row's width; progress and the clock share a line under it,
+        // so neither is squeezed on narrow phones or with large text.
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = actions.back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
-            Column(Modifier.weight(1f)) {
-                Text(s.session.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                val done = s.doneKeys.size
-                Text("$done of ${s.steps.size} sets done", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (!s.session.done && !s.finishedAll) SessionClock(s, actions)
+            Text(s.session.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { actions.setVoice(!actions.voiceOn) }) {
                 Icon(
                     if (actions.voiceOn) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
@@ -201,6 +200,10 @@ private fun TopBar(s: PlayerUiState.Ready, actions: PlayerActions) {
                 )
             }
             if (!s.session.done && !s.finishedAll) TextButton(onClick = { actions.skipToSummary(s) }) { Text("End") }
+        }
+        Row(Modifier.padding(start = 48.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${s.doneKeys.size} of ${s.steps.size} sets done", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            if (!s.session.done && !s.finishedAll) SessionClock(s, actions)
         }
         LinearProgressIndicator(
             progress = { if (s.steps.isEmpty()) 1f else s.doneKeys.size / s.steps.size.toFloat() },
@@ -221,9 +224,12 @@ private fun SessionClock(s: PlayerUiState.Ready, actions: PlayerActions) {
     }
     val elapsed = if (actions.openedAtMillis > 0) ((now - actions.openedAtMillis) / 1000).toInt().coerceAtLeast(0) else null
     val leftMin = (SessionTiming.remainingSeconds(s.steps, s.doneKeys) + 59) / 60
-    Column(horizontalAlignment = Alignment.End, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        if (elapsed != null) Text(clock(elapsed), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
-        Text("~$leftMin min left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        if (elapsed != null) {
+            Text(clock(elapsed), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text("~$leftMin\u00A0min left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -313,15 +319,20 @@ private val RPE_CHOICES = listOf(6, 7, 8, 9, 10)
 @Composable
 private fun NumberRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        FilledTonalIconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onMinus() }, modifier = Modifier.size(52.dp)) {
-            Icon(Icons.Outlined.Remove, contentDescription = "Less $label")
+    // The label moves above the controls when there's too little room beside them,
+    // rather than breaking mid-word ("Weigh / t").
+    TextWithAction(minTextWidth = 80.dp, action = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalIconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onMinus() }, modifier = Modifier.size(52.dp)) {
+                Icon(Icons.Outlined.Remove, contentDescription = "Less $label")
+            }
+            Text(value, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(110.dp))
+            FilledTonalIconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPlus() }, modifier = Modifier.size(52.dp)) {
+                Icon(Icons.Outlined.Add, contentDescription = "More $label")
+            }
         }
-        Text(value, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.width(110.dp))
-        FilledTonalIconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPlus() }, modifier = Modifier.size(52.dp)) {
-            Icon(Icons.Outlined.Add, contentDescription = "More $label")
-        }
+    }) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -472,9 +483,9 @@ private fun LoggedRow(log: SetLog, onUndo: () -> Unit) {
 }
 
 internal fun setText(log: SetLog): String = listOfNotNull(
-    log.reps?.let { "$it" + (log.weightKg?.let { kg -> " × ${Progress.fmt(kg)} kg" } ?: " reps") },
-    log.durationSec?.let { "$it s" },
-    log.rpe?.let { "RPE $it" },
+    log.reps?.let { "$it" + (log.weightKg?.let { kg -> "\u00A0×\u00A0${Progress.fmt(kg)}\u00A0kg" } ?: "\u00A0reps") },
+    log.durationSec?.let { "$it\u00A0s" },
+    log.rpe?.let { "RPE\u00A0$it" },
 ).joinToString(" · ")
 
 /** Why the move is in the plan, one line, under its dose. */

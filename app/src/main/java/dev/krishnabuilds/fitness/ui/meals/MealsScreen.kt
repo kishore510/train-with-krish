@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.meals
 
+import dev.krishnabuilds.fitness.ui.components.ButtonRow
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -538,7 +539,7 @@ private fun MealCard(
                     )
                     Text(meal.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${meal.kcal} kcal · P ${meal.proteinG.roundToInt()} · C ${meal.carbsG.roundToInt()} · F ${meal.fatG.roundToInt()}",
+                        "${meal.kcal}\u00A0kcal · P\u00A0${meal.proteinG.roundToInt()} · C\u00A0${meal.carbsG.roundToInt()} · F\u00A0${meal.fatG.roundToInt()}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -548,7 +549,7 @@ private fun MealCard(
                 Text("Finding a swap that fits your rules…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ButtonRow {
                     val eatenColors = if (meal.eaten) ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -559,13 +560,13 @@ private fun MealCard(
                             onToggleEaten()
                         },
                         colors = eatenColors,
-                        modifier = Modifier.weight(1f).heightIn(min = TapTarget),
+                        modifier = Modifier.heightIn(min = TapTarget),
                     ) {
                         Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.labelLarge)
                     }
-                    OutlinedButton(onClick = onSwap, enabled = canSwap, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                    OutlinedButton(onClick = onSwap, enabled = canSwap, modifier = Modifier.heightIn(min = TapTarget)) {
                         Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Swap", style = MaterialTheme.typography.labelLarge)

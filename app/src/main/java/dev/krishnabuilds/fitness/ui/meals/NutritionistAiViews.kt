@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.meals
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -241,8 +242,9 @@ internal fun ProposalContent(proposal: NutriProposal, onSave: (everyDay: Boolean
 @Composable
 private fun ChangeCard(c: SectionChange) {
     SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(c.section.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        // Stacked, so a long budget change can't squeeze the section name ("Evenin / g").
+        Column {
+            Text(c.section.label, style = MaterialTheme.typography.titleLarge)
             Text(delta(c.beforeBudget, c.afterBudget), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text("NOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -282,7 +284,7 @@ private fun TotalsLine(changes: List<SectionChange>) {
 private fun delta(before: Budget, after: Budget): String {
     val k = (after.kcal - before.kcal).roundToInt()
     val p = after.proteinG - before.proteinG
-    return "${after.kcal.roundToInt()} kcal (${if (k >= 0) "+" else ""}$k) · P ${oneDecimal(after.proteinG)} g (${if (p >= 0) "+" else ""}${oneDecimal(p)})"
+    return "${after.kcal.roundToInt()} kcal (${if (k >= 0) "+" else ""}$k) · P ${oneDecimal(after.proteinG)} g (${if (p >= 0) "+" else ""}${oneDecimal(p)})".keepUnits()
 }
 
 private fun dayLabel(day: LocalDate?): String = when (day) {
@@ -387,7 +389,7 @@ internal fun ImportReviewContent(proposal: NutriProposal.Import, hasItems: Boole
                             val it = line.item
                             Text(if (it.options.size > 1) "${it.name}: ${it.options.joinToString(" / ")}" else it.name, style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "${formatQuantity(it.quantity, it.unit)} · ${it.kcal.roundToInt()} kcal · P ${oneDecimal(it.proteinG)} · C ${oneDecimal(it.carbsG)} · F ${oneDecimal(it.fatG)}",
+                                "${formatQuantity(it.quantity, it.unit)} · ${it.kcal.roundToInt()} kcal · P ${oneDecimal(it.proteinG)} · C ${oneDecimal(it.carbsG)} · F ${oneDecimal(it.fatG)}".keepUnits(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

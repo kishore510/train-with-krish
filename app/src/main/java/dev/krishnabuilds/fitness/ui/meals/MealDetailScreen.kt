@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.meals
 
+import dev.krishnabuilds.fitness.ui.components.ButtonRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -230,17 +231,17 @@ internal fun MealDetailContent(
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ButtonRow {
                     Button(
                         onClick = onToggleEaten,
-                        modifier = Modifier.weight(1f).heightIn(min = TapTarget),
+                        modifier = Modifier.heightIn(min = TapTarget),
                         colors = if (meal.eaten) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
                     ) {
                         Icon(Icons.Outlined.Check, null)
                         Spacer(Modifier.width(8.dp))
                         Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.titleMedium)
                     }
-                    OutlinedButton(onClick = onSwap, enabled = (aiReady || !meal.fromNutritionist) && !(meal.fromNutritionist && meal.eaten), modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                    OutlinedButton(onClick = onSwap, enabled = (aiReady || !meal.fromNutritionist) && !(meal.fromNutritionist && meal.eaten), modifier = Modifier.heightIn(min = TapTarget)) {
                         Icon(Icons.Outlined.SwapHoriz, null)
                         Spacer(Modifier.width(8.dp))
                         Text("Swap", style = MaterialTheme.typography.titleMedium)

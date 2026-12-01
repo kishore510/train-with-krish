@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.yoga
 
+import dev.krishnabuilds.fitness.ui.components.ButtonRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -330,13 +331,13 @@ fun YogaEntryCard(onOpenYoga: () -> Unit, onBreathe: () -> Unit) {
                 Text("Anytime sessions and a breathing timer, apart from your plan.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onBreathe, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+        ButtonRow {
+            OutlinedButton(onClick = onBreathe, modifier = Modifier.heightIn(min = TapTarget)) {
                 Icon(Icons.Outlined.Air, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Take a breath")
             }
-            Button(onClick = onOpenYoga, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Yoga") }
+            Button(onClick = onOpenYoga, modifier = Modifier.heightIn(min = TapTarget)) { Text("Yoga") }
         }
     }
 }

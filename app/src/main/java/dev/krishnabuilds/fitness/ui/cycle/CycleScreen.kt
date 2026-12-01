@@ -1,5 +1,7 @@
 package dev.krishnabuilds.fitness.ui.cycle
 
+import dev.krishnabuilds.fitness.ui.components.WrapRow
+import dev.krishnabuilds.fitness.ui.components.ButtonRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -192,13 +194,13 @@ private fun Summary(s: CycleUiState.Ready, onLogToday: () -> Unit, onAddPast: ()
                 color = on,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonRow(spacing = 8.dp) {
             if (!st.onPeriod) {
-                Button(onClick = { actions.set(s.today, Flow.MEDIUM, s.logs[s.today]?.symptoms ?: emptySet()) }, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+                Button(onClick = { actions.set(s.today, Flow.MEDIUM, s.logs[s.today]?.symptoms ?: emptySet()) }, modifier = Modifier.heightIn(min = TapTarget)) {
                     Text("Period started today")
                 }
             }
-            OutlinedButton(onClick = onLogToday, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("Log today") }
+            OutlinedButton(onClick = onLogToday, modifier = Modifier.heightIn(min = TapTarget)) { Text("Log today") }
         }
         androidx.compose.material3.TextButton(onClick = onAddPast, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("Add a past period", color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -291,7 +293,7 @@ private fun Calendar(s: CycleUiState.Ready, actions: CycleActions, onDay: (Local
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        WrapRow(spacing = 16.dp) {
             Legend(filled = true, "Period")
             Legend(filled = false, "Predicted")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -385,7 +387,7 @@ private fun History(s: CycleUiState.Ready) {
         periods.zipWithNext().takeLast(6).reversed().forEach { (a, b) ->
             val len = ChronoUnit.DAYS.between(a.start, b.start)
             Row {
-                Text("From ${a.start.format(fmt)}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text("From ${a.start.format(fmt)}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
                 Text("$len days · period ${a.days}", style = MaterialTheme.typography.bodyLarge, color = if (len < 21 || len > 35) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             }
         }

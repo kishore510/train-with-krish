@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.reminders
 
+import dev.krishnabuilds.fitness.ui.components.WrapRow
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -224,7 +225,7 @@ private fun WaterCard(row: ReminderRow, quiet: QuietHours, now: LocalDateTime, s
     SectionCard {
         ReminderHeader("Water", row, now) { save(cfg.copy(enabled = it)) }
         if (cfg.enabled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WrapRow(spacing = 8.dp) {
                 Text("From", style = MaterialTheme.typography.bodyLarge)
                 TimeButton(cfg.at) { save(cfg.copy(atMinute = it.minuteOfDay())) }
                 Text("to", style = MaterialTheme.typography.bodyLarge)
@@ -294,7 +295,7 @@ private fun QuietCard(quiet: QuietHours, setQuiet: (QuietHours) -> Unit) {
             Switch(checked = quiet.enabled, onCheckedChange = { setQuiet(quiet.copy(enabled = it)) })
         }
         if (quiet.enabled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WrapRow(spacing = 8.dp) {
                 Text("From", style = MaterialTheme.typography.bodyLarge)
                 TimeButton(quiet.start) { setQuiet(quiet.copy(start = it)) }
                 Text("to", style = MaterialTheme.typography.bodyLarge)
@@ -325,7 +326,7 @@ private fun QuietNote(text: String) {
 @Composable
 private fun TimeButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(time.format(HM), style = MaterialTheme.typography.titleMedium) }
+    OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(time.format(HM), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false) }
     if (open) {
         val picker = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
         AlertDialog(

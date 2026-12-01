@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.meals
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -242,7 +243,7 @@ internal fun NutritionistPlanContent(
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Text(
-                                "${formatQuantity(item.quantity, item.unit)} · ${item.kcal.roundToInt()} kcal · P ${oneDecimal(item.proteinG)} · C ${oneDecimal(item.carbsG)} · F ${oneDecimal(item.fatG)}",
+                                "${formatQuantity(item.quantity, item.unit)} · ${item.kcal.roundToInt()} kcal · P ${oneDecimal(item.proteinG)} · C ${oneDecimal(item.carbsG)} · F ${oneDecimal(item.fatG)}".keepUnits(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -318,8 +319,8 @@ private fun GoalsCard(s: PlanEditorState, onGoals: (Int?, Int?, Int?, Int?) -> U
         }
         if (items.isNotEmpty()) {
             Text(
-                "The plan adds up to ${items.sumOf { it.kcal }.roundToInt()} kcal · P ${items.sumOf { it.proteinG }.roundToInt()} g · " +
-                    "C ${items.sumOf { it.carbsG }.roundToInt()} g · F ${items.sumOf { it.fatG }.roundToInt()} g a day.",
+                ("The plan adds up to ${items.sumOf { it.kcal }.roundToInt()} kcal · P ${items.sumOf { it.proteinG }.roundToInt()} g · " +
+                    "C ${items.sumOf { it.carbsG }.roundToInt()} g · F ${items.sumOf { it.fatG }.roundToInt()} g a day.").keepUnits(),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

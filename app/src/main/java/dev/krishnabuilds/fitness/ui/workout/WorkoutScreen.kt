@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.workout
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -502,7 +503,7 @@ internal fun dose(item: ExerciseItem): String = listOfNotNull(
     item.durationSec?.let { "$it s" },
     item.restSec.takeIf { it > 0 }?.let { "$it s rest" },
     item.targetRpe?.let { "RPE $it" },
-).joinToString(" · ")
+).joinToString(" · ").keepUnits()
 
 @Composable
 private fun ExerciseCard(item: ExerciseItem, exercise: Exercise?) {

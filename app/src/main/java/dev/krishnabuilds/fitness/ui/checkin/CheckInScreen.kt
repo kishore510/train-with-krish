@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui.checkin
 
+import dev.krishnabuilds.fitness.ui.components.WrapRow
 import dev.krishnabuilds.fitness.ui.components.LocalBodyDisplay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -192,7 +193,7 @@ private fun FactsCard(f: CheckInFacts) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile("Workouts", if (f.workoutsDue == 0) "–" else "${f.workoutsDone}/${f.workoutsDue}", "done", Modifier.weight(1f))
-            Tile("Calories", if (f.planDays == 0) "–" else "${f.kcalOnTargetDays}/${f.planDays}", "days within 10 %", Modifier.weight(1f))
+            Tile("Calories", if (f.planDays == 0) "–" else "${f.kcalOnTargetDays}/${f.planDays}", "days within 10\u00A0%", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile("Protein", if (f.proteinPlanDays == 0) "–" else "${f.proteinOnTargetDays}/${f.proteinPlanDays}", if (f.proteinTargetG > 0) "days at ${f.proteinTargetG} g" else "days on target", Modifier.weight(1f))
@@ -231,7 +232,7 @@ private fun FocusCard(items: List<Focus>, actions: CheckInActions) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}. ${item.title}", style = MaterialTheme.typography.titleMedium)
                     Text(item.text, style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WrapRow(spacing = 8.dp) {
                         item.action?.let { a ->
                             OutlinedButton(onClick = { actions.focus(a) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(a.label) }
                         }

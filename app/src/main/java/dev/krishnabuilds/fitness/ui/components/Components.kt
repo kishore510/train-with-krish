@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.krishnabuilds.fitness.R
@@ -187,6 +189,90 @@ fun HelpButton(onClick: () -> Unit) {
 fun SettingsButton(onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(TapTarget)) {
         Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+    }
+}
+
+/**
+ * Buttons side by side (equal widths where the labels allow) when every label fits on
+ * one line; otherwise stacked full-width, one under another, so narrow phones and large
+ * text never break a label mid-word ("Take / a / breat / h"). Children need no width modifier.
+ */
+@Composable
+fun ButtonRow(modifier: Modifier = Modifier, spacing: Dp = 12.dp, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, c ->
+        if (measurables.isEmpty()) return@Layout layout(c.minWidth, 0) {}
+        val gap = spacing.roundToPx()
+        val n = measurables.size
+        val room = c.maxWidth - gap * (n - 1)
+        val share = room / n
+        val natural = measurables.map { it.maxIntrinsicWidth(c.maxHeight) }
+        if (natural.sum() <= room) {
+            // Equal widths when every label fits in an equal share; otherwise each keeps
+            // its natural width plus an even part of what's left over.
+            val extra = (room - natural.sum()) / n
+            val widths = if (natural.all { it <= share }) List(n) { share } else natural.map { it + extra }
+            val ps = measurables.mapIndexed { i, m -> m.measure(c.copy(minWidth = widths[i], maxWidth = widths[i], minHeight = 0)) }
+            val h = ps.maxOf { it.height }
+            layout(c.maxWidth, h) {
+                var x = 0
+                ps.forEach { p -> p.place(x, (h - p.height) / 2); x += p.width + gap }
+            }
+        } else {
+            val ps = measurables.map { it.measure(c.copy(minWidth = c.maxWidth, minHeight = 0)) }
+            val gapV = 8.dp.roundToPx()
+            layout(c.maxWidth, ps.sumOf { it.height } + gapV * (n - 1)) {
+                var y = 0
+                ps.forEach { p -> p.place(0, y); y += p.height + gapV }
+            }
+        }
+    }
+}
+
+/** Items on a line at their natural widths, wrapping to the next line when they don't fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WrapRow(modifier: Modifier = Modifier, spacing: Dp = 12.dp, content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/**
+ * Text with one action beside it, like "Weight trend … [Log weight]". The action stays on
+ * the right while the text keeps at least [minTextWidth]; on narrow phones or with large
+ * text it moves under the text instead, so the text isn't squeezed into a sliver.
+ */
+@Composable
+fun TextWithAction(
+    action: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    minTextWidth: Dp = 176.dp,
+    gap: Dp = 12.dp,
+    text: @Composable () -> Unit,
+) {
+    Layout(contents = listOf({ Box { text() } }, { Box { action() } }), modifier = modifier.fillMaxWidth()) { (textM, actionM), c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val actionP = actionM.first().measure(loose)
+        val gapPx = gap.roundToPx()
+        val besideWidth = c.maxWidth - actionP.width - gapPx
+        if (besideWidth >= minTextWidth.roundToPx()) {
+            val textP = textM.first().measure(loose.copy(maxWidth = besideWidth))
+            val h = maxOf(textP.height, actionP.height)
+            layout(c.maxWidth, h) {
+                textP.place(0, (h - textP.height) / 2)
+                actionP.place(c.maxWidth - actionP.width, (h - actionP.height) / 2)
+            }
+        } else {
+            val textP = textM.first().measure(loose)
+            layout(c.maxWidth, textP.height + gapPx + actionP.height) {
+                textP.place(0, 0)
+                actionP.place(0, textP.height + gapPx)
+            }
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.krishnabuilds.fitness.ui
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -132,8 +133,8 @@ class JournalRenderTest {
         compose.onNodeWithText("Log weight").assertIsDisplayed()
         // Numbers are hidden by default: only what was gained or lost shows.
         compose.onNodeWithText("Weight trend").assertIsDisplayed()
-        compose.onNodeWithText("↓ −3 cm").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("↑ +1.5 cm").assertIsDisplayed()
+        compose.onNodeWithText("↓ −3 cm".keepUnits()).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("↑ +1.5 cm".keepUnits()).assertIsDisplayed()
         compose.onAllNodesWithText("86.5 cm").assertCountEquals(0)
         compose.onNodeWithText("Measure").assertIsDisplayed()
     }
@@ -143,7 +144,7 @@ class JournalRenderTest {
         render("journal_dark", dark = true, state = state().copy(checkIn = CheckInBanner(monday.minusWeeks(1), CheckInStatus.APPLIED, -100), body = body), display = imperial)
         compose.onNodeWithText("Weekly check-in done").assertIsDisplayed()
         compose.onNodeWithText("34.1 in").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("↓ −1.2 in since 10 Oct").assertIsDisplayed()
+        compose.onNodeWithText("↓ −1.2 in since 10 Oct".keepUnits()).assertIsDisplayed()
         compose.onNodeWithText("How you've felt").performScrollTo().assertIsDisplayed()
     }
 

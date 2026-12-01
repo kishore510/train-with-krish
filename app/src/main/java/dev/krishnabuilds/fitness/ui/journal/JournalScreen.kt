@@ -1,5 +1,8 @@
 package dev.krishnabuilds.fitness.ui.journal
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
+import dev.krishnabuilds.fitness.ui.components.ButtonRow
+import dev.krishnabuilds.fitness.ui.components.TextWithAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,10 +244,17 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
 @Composable
 private fun CheckInCard(c: CheckInBanner, actions: JournalActions) {
     val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
-    val week = "${c.weekStart.format(fmt)} – ${c.weekStart.plusDays(6).format(fmt)}"
+    // Non-breaking spaces keep "23 Nov" together when the line wraps.
+    val week = "${c.weekStart.format(fmt).replace(' ', '\u00A0')} – ${c.weekStart.plusDays(6).format(fmt).replace(' ', '\u00A0')}"
     SectionCard(container = if (c.pending) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        TextWithAction(action = {
+            if (c.pending) {
+                Button(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+            } else {
+                OutlinedButton(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("View") }
+            }
+        }) {
+            Column {
                 Text(
                     if (c.pending) "Your weekly check-in is ready" else "Weekly check-in done",
                     style = MaterialTheme.typography.titleMedium,
@@ -260,12 +270,6 @@ private fun CheckInCard(c: CheckInBanner, actions: JournalActions) {
                     color = if (c.pending) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            if (c.pending) {
-                Button(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
-            } else {
-                OutlinedButton(onClick = actions.openCheckIn, modifier = Modifier.heightIn(min = 48.dp)) { Text("View") }
-            }
         }
     }
 }
@@ -279,8 +283,10 @@ private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
     val u = d.units
     val accent = MaterialTheme.colorScheme.primary
     SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        TextWithAction(action = {
+            Button(onClick = { actions.newEntry(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Log weight") }
+        }) {
+            Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Weight trend", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (w.latest != null) NumbersToggle()
@@ -291,10 +297,10 @@ private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
                     w.latest == null -> Text("No weight yet", style = MaterialTheme.typography.headlineMedium)
                     d.showNumbers -> {
                         Text(u.weight(w.latest.trendKg), style = MaterialTheme.typography.headlineMedium)
-                        if (c != null) Text("$arrow ${u.weightChange(c.kg)} in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (c != null) Text("$arrow ${u.weightChange(c.kg)} in ${c.overDays} days".keepUnits(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     c != null -> {
-                        Text("$arrow ${u.weightChange(c.kg)}", style = MaterialTheme.typography.headlineMedium)
+                        Text("$arrow ${u.weightChange(c.kg)}".keepUnits(), style = MaterialTheme.typography.headlineMedium)
                         Text("${gainedOrLost(c.kg)} in ${c.overDays} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     else -> {
@@ -303,7 +309,6 @@ private fun WeightCard(s: JournalUiState.Ready, actions: JournalActions) {
                     }
                 }
             }
-            Button(onClick = { actions.newEntry(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Log weight") }
         }
         if (w.points.isEmpty()) {
             Text(
@@ -404,13 +409,13 @@ private fun BodyCard(b: BodyBanner, actions: JournalActions) {
             style = MaterialTheme.typography.bodyMedium,
             color = cs.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = actions.measure, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) {
+        ButtonRow(spacing = 8.dp) {
+            FilledTonalButton(onClick = actions.measure, modifier = Modifier.heightIn(min = TapTarget)) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Measure")
             }
-            OutlinedButton(onClick = actions.openBody, modifier = Modifier.weight(1f).heightIn(min = TapTarget)) { Text("All & trends") }
+            OutlinedButton(onClick = actions.openBody, modifier = Modifier.heightIn(min = TapTarget)) { Text("All & trends") }
         }
     }
 }
@@ -429,7 +434,7 @@ private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, mod
                 when {
                     t == null -> "–"
                     d.showNumbers -> u.length(t.value)
-                    c != null -> "$arrow ${u.lengthChange(c)}"
+                    c != null -> "$arrow ${u.lengthChange(c)}".keepUnits()
                     else -> "Logged"
                 },
                 style = MaterialTheme.typography.headlineSmall,
@@ -438,7 +443,7 @@ private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, mod
                 when {
                     t == null -> "Not logged yet"
                     c == null -> "First reading ${t.day.format(fmt)}"
-                    d.showNumbers -> "$arrow ${u.lengthChange(c)} since ${t.sinceDay.format(fmt)}"
+                    d.showNumbers -> "$arrow ${u.lengthChange(c)} since ${t.sinceDay.format(fmt)}".keepUnits()
                     else -> "since ${t.sinceDay.format(fmt)}"
                 },
                 style = MaterialTheme.typography.labelSmall,
@@ -455,8 +460,10 @@ private fun TapeTile(label: String, t: TapeReading?, fmt: DateTimeFormatter, mod
 private fun CycleCard(c: CycleBanner, actions: JournalActions) {
     val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
     SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        TextWithAction(action = {
+            OutlinedButton(onClick = actions.openCycle, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
+        }) {
+            Column {
                 Text("Cycle", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(c.cycleDay?.let { "Day $it" + (c.phase?.let { p -> " · ${p.lowercase()}" } ?: "") } ?: "Log your next period", style = MaterialTheme.typography.titleLarge)
                 val next = c.nextStart
@@ -468,8 +475,6 @@ private fun CycleCard(c: CycleBanner, actions: JournalActions) {
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = actions.openCycle, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
         }
     }
 }
@@ -552,7 +557,7 @@ private fun StatTiles(sum: Summary) {
             StatTile("Water", "${sum.waterDaysMet}/${sum.days}", "days on target", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Calories", if (sum.planDays == 0) "–" else "${sum.kcalOnTargetDays}/${sum.planDays}", "days within 10 %", Modifier.weight(1f))
+            StatTile("Calories", if (sum.planDays == 0) "–" else "${sum.kcalOnTargetDays}/${sum.planDays}", "days within 10\u00A0%", Modifier.weight(1f))
             StatTile("Sleep", sum.avgSleepHours?.let { "%.1f h".format(it) } ?: "–", "average", Modifier.weight(1f))
         }
     }

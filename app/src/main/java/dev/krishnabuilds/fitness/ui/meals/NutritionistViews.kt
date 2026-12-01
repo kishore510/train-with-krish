@@ -1,5 +1,7 @@
 package dev.krishnabuilds.fitness.ui.meals
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
+import dev.krishnabuilds.fitness.ui.components.TextWithAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -149,16 +151,7 @@ fun SectionMealCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(meal.title, style = MaterialTheme.typography.titleLarge)
-                    meal.dishName?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
-                    Text(
-                        listOfNotNull(time, "${meal.kcal} kcal", "P ${oneDecimal(meal.proteinG)} g").joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            TextWithAction(action = {
                 FilledTonalButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -173,6 +166,16 @@ fun SectionMealCard(
                     Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(if (meal.eaten) "Eaten" else "Mark eaten", style = MaterialTheme.typography.labelLarge)
+                }
+            }) {
+                Column {
+                    Text(meal.title, style = MaterialTheme.typography.titleLarge)
+                    meal.dishName?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    Text(
+                        listOfNotNull(time?.replace(' ', '\u00A0'), "${meal.kcal}\u00A0kcal", "P\u00A0${oneDecimal(meal.proteinG)}\u00A0g").joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             meal.aiChange?.let { AiChangeBadge(it, onBackToPlan) }
@@ -245,13 +248,13 @@ fun PlanItemRow(item: Ingredient, onChoose: ((Int) -> Unit)? = null) {
                 }
             }
             Text(
-                formatQuantity(item.quantity, item.unit) + (item.kcal?.let { " · ${it.roundToInt()} kcal" } ?: ""),
+                (formatQuantity(item.quantity, item.unit) + (item.kcal?.let { " · ${it.roundToInt()} kcal" } ?: "")).keepUnits(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (item.proteinG != null) {
                 Text(
-                    "P ${oneDecimal(item.proteinG)} g · C ${oneDecimal(item.carbsG ?: 0.0)} g · F ${oneDecimal(item.fatG ?: 0.0)} g",
+                    "P ${oneDecimal(item.proteinG)} g · C ${oneDecimal(item.carbsG ?: 0.0)} g · F ${oneDecimal(item.fatG ?: 0.0)} g".keepUnits(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

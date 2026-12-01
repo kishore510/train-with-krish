@@ -1,5 +1,7 @@
 package dev.krishnabuilds.fitness.ui.body
 
+import dev.krishnabuilds.fitness.ui.components.keepUnits
+import dev.krishnabuilds.fitness.ui.components.TextWithAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -255,7 +257,13 @@ private fun Tile(label: String, value: String, caption: String, level: Level?, m
 
 @Composable
 private fun LogRow(s: BodyUiState.Ready, actions: BodyActions) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    TextWithAction(action = {
+        Button(onClick = actions.log, modifier = Modifier.heightIn(min = TapTarget)) {
+            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Measure")
+        }
+    }) {
         val due = s.daysUntilDue
         Text(
             when {
@@ -266,14 +274,7 @@ private fun LogRow(s: BodyUiState.Ready, actions: BodyActions) {
             },
             style = MaterialTheme.typography.bodyMedium,
             color = if (due != null && due <= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(12.dp))
-        Button(onClick = actions.log, modifier = Modifier.heightIn(min = TapTarget)) {
-            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Measure")
-        }
     }
 }
 
@@ -370,6 +371,6 @@ private fun gainedOrLost(change: Double, m: Measure): String = when {
 /** A measure in the chosen units: tape in cm or in, body fat in %. */
 internal fun BodyDisplay.shown(m: Measure, v: Double): Double = if (m.isTape) units.lengthOf(v) else v
 internal fun BodyDisplay.value(m: Measure, v: Double): String = if (m.isTape) units.length(v) else "${num(v)} ${m.unit}"
-internal fun BodyDisplay.change(m: Measure, v: Double): String = if (m.isTape) units.lengthChange(v) else "${BodyUnits.signed(v, trimmed = true)} ${m.unit}"
+internal fun BodyDisplay.change(m: Measure, v: Double): String = (if (m.isTape) units.lengthChange(v) else "${BodyUnits.signed(v, trimmed = true)} ${m.unit}").keepUnits()
 
 internal fun num(v: Double): String = if (abs(v - Math.round(v)) < 0.05) "${Math.round(v)}" else "%.1f".format(v)
