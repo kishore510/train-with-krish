@@ -118,7 +118,7 @@ fun ProfilesScreen(
                     Column {
                         state.profiles.forEach { p ->
                             ListItem(
-                                headlineContent = { Text(p.name + if (p.id == state.activeId) "  · active" else "", style = MaterialTheme.typography.titleMedium) },
+                                headlineContent = { Text(p.name + if (p.id == state.activeId) "  ·\u00A0active" else "", style = MaterialTheme.typography.titleMedium) },
                                 supportingContent = { Text(p.summary()) },
                                 leadingContent = { ProfileAvatar(p, AppTheme.isDark) },
                                 trailingContent = { IconButton(onClick = { onEdit(p.id) }) { Icon(Icons.Outlined.Edit, "Edit ${p.name}") } },
