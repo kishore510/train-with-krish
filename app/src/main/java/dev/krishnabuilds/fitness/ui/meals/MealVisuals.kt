@@ -66,7 +66,7 @@ fun DishBadge(name: String, slot: MealSlot, modifier: Modifier = Modifier, size:
 
 /** A labelled horizontal bar: value against target. */
 @Composable
-fun MacroBar(label: String, value: Int, target: Int, unit: String, color: Color, modifier: Modifier = Modifier) {
+fun MacroBar(label: String, value: Int, target: Int, unit: String, color: Color, modifier: Modifier = Modifier, note: String? = null) {
     val fraction by animateFloatAsState(if (target > 0) (value / target.toFloat()).coerceIn(0f, 1f) else 0f, label = "bar")
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -76,6 +76,7 @@ fun MacroBar(label: String, value: Int, target: Int, unit: String, color: Color,
         Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(color.copy(alpha = 0.18f))) {
             Box(Modifier.fillMaxWidth(fraction).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
         }
+        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

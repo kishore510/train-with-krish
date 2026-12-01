@@ -500,10 +500,11 @@ private fun DayTotalsCard(s: MealsUiState.Ready) {
             )
         }
         MacroBar("Calories eaten", eaten.kcal, planned.kcal.coerceAtLeast(1), "kcal", AppTheme.accent.accent)
-        // Eaten so far against the day's plan, the same as the calories bar above.
-        MacroBar("Protein", eaten.proteinG, planned.proteinG, "g", protein)
-        MacroBar("Carbs", eaten.carbsG, planned.carbsG, "g", carbs)
-        MacroBar("Fat", eaten.fatG, planned.fatG, "g", fat)
+        // Eaten so far against the day's plan, the same as the calories bar above;
+        // the note keeps the daily target in view.
+        MacroBar("Protein", eaten.proteinG, planned.proteinG, "g", protein, note = "Target ${s.targets.proteinG} g")
+        MacroBar("Carbs", eaten.carbsG, planned.carbsG, "g", carbs, note = "Target ${s.targets.carbsG} g")
+        MacroBar("Fat", eaten.fatG, planned.fatG, "g", fat, note = "Target ${s.targets.fatG} g")
     }
 }
 
