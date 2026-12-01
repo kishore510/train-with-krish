@@ -197,15 +197,19 @@ private fun Ready(s: JournalUiState.Ready, actions: JournalActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Journal", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { actions.newEntry(false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            // Title and icons on one row, like the other tabs; "New entry" gets its own
+            // row so it never squeezes the title into wrapping ("Journa / l").
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Journal", style = MaterialTheme.typography.headlineLarge, maxLines = 1, modifier = Modifier.weight(1f))
+                    HelpButton(actions.openHelp)
+                    SettingsAvatar(s.profile, AppTheme.isDark, actions.openSettings)
+                }
+                FilledTonalButton(onClick = { actions.newEntry(false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("New entry")
                 }
-                HelpButton(actions.openHelp)
-                SettingsAvatar(s.profile, AppTheme.isDark, actions.openSettings)
             }
         }
         s.checkIn?.let { c -> item { CheckInCard(c, actions) } }
