@@ -2,6 +2,7 @@ package dev.krishnabuilds.fitness.ai
 
 import com.google.common.truth.Truth.assertThat
 import dev.krishnabuilds.fitness.domain.diet.Allergen
+import dev.krishnabuilds.fitness.domain.diet.Cuisine
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.diet.DietType
 import dev.krishnabuilds.fitness.domain.diet.FoodGroup
@@ -29,6 +30,16 @@ class MealPromptsTest {
         assertThat(p).contains("Allergies (serious")
         assertThat(p).contains("Peanut")
         assertThat(p).contains("Mild acidity")
+    }
+
+    @Test fun `prompts follow the profile's cuisines, not one country`() {
+        assertThat(MealPrompts.SYSTEM).doesNotContain("India")
+        assertThat(MealPrompts.weekPrompt(input, dates)).doesNotContain("No Indian dishes")
+        val british = diet.copy(cuisines = setOf(Cuisine.BRITISH, Cuisine.MEDITERRANEAN))
+        val p = MealPrompts.weekPrompt(input.copy(diet = british), dates)
+        assertThat(p).contains("British & Irish, Mediterranean")
+        assertThat(p).contains("No Indian dishes")
+        assertThat(p).doesNotContain("moong dal")
     }
 
     @Test fun `swap prompt asks for what keeps the day on target`() {

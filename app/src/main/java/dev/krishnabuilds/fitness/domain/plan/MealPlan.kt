@@ -71,17 +71,17 @@ enum class QuantityUnit {
     @SerialName("cup") CUP,
 }
 
-/** Grocery list grouping, roughly how an Indian kirana or supermarket is laid out. */
+/** Grocery list grouping, roughly how a supermarket (or an Indian kirana) is laid out. */
 @Serializable
 enum class Aisle(val label: String) {
     VEGETABLES("Vegetables"),
     FRUITS("Fruits"),
-    PULSES("Dals & pulses"),
-    GRAINS("Rice, atta & grains"),
+    PULSES("Dals, pulses & beans"),
+    GRAINS("Rice, flour & grains"),
     DAIRY("Dairy"),
     SOY_TOFU("Soy & tofu"),
-    SPICES("Spices & masala"),
-    OILS("Oils & ghee"),
+    SPICES("Spices & seasonings"),
+    OILS("Oils, butter & ghee"),
     NUTS_SEEDS("Nuts & seeds"),
     BAKERY("Bakery"),
     FROZEN("Frozen"),

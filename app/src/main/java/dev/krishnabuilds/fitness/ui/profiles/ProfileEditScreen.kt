@@ -192,8 +192,12 @@ private fun AboutYou(vm: ProfileEditViewModel) {
         }
         FieldLabel("Sex", hint = "Used for calorie estimates")
         ChoiceChips(Sex.entries, d.sex, { it.label }, { s -> vm.update { it.copy(sex = s) } })
-        FieldLabel("Ethnicity (optional)", hint = "For some backgrounds, health risks start at a lower BMI and waist size, so this picks the right cut-offs. Stays on this phone.")
-        ChoiceChips(listOf<Ethnicity?>(null) + Ethnicity.entries, d.ethnicity, { it?.label ?: "Prefer not to say" }, { e -> vm.update { it.copy(ethnicity = e) } })
+        FieldLabel(
+            "Ethnicity (optional)",
+            hint = "For some backgrounds, health risks start at a lower BMI and waist size, so this picks the right cut-offs. " +
+                (if (vm.isNew) "It also suggests cuisines under Food, which you can change. " else "") + "Stays on this phone.",
+        )
+        ChoiceChips(listOf<Ethnicity?>(null) + Ethnicity.entries, d.ethnicity, { it?.label ?: "Prefer not to say" }, vm::setEthnicity)
         val units = LocalBodyDisplay.current.units
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumberField(n.birthYear, { v -> vm.updateNumbers { it.copy(birthYear = v) } }, "Birth year", vm.errors["birthYear"], Modifier.weight(1f), decimal = false)
@@ -280,7 +284,7 @@ private fun DietSection(vm: ProfileEditViewModel) {
 
     SectionCard(title = "Food") {
         FieldLabel("Diet")
-        ChoiceChips(DietType.entries, diet.dietType, { it.label }, { t -> vm.updateDiet { it.copy(dietType = t, exclusions = it.exclusions - t.implied) } })
+        ChoiceChips(DietType.entries, diet.dietType, { it.label }, vm::setDietType)
         Text(diet.dietType.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         FieldLabel("Never include", hint = "Locked ones come with your diet. Every plan is checked against these, including synonyms (egg → omelette, mayo…).")
@@ -311,8 +315,8 @@ private fun DietSection(vm: ProfileEditViewModel) {
         FieldLabel("Allergies", hint = "Treated as strictly as your diet")
         MultiChips(Allergen.entries, diet.allergies, { it.label }, { a -> vm.updateDiet { it.copy(allergies = it.allergies.toggle(a)) } })
 
-        FieldLabel("Cuisines you enjoy")
-        MultiChips(Cuisine.entries, diet.cuisines, { it.label }, { c -> vm.updateDiet { it.copy(cuisines = it.cuisines.toggle(c)) } })
+        FieldLabel("Cuisines you enjoy", hint = "Plans are built from these, and the foods under Likes & dislikes follow them")
+        MultiChips(Cuisine.entries, diet.cuisines, { it.label }, vm::toggleCuisine)
 
         FieldLabel("Max cooking time per meal")
         ChoiceChips(DietRules.COOK_MINUTE_CHOICES, diet.maxCookMinutes, { "$it min" }, { m -> vm.updateDiet { it.copy(maxCookMinutes = m) } })

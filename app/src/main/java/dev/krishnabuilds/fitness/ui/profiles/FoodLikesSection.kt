@@ -36,8 +36,9 @@ import dev.krishnabuilds.fitness.domain.diet.FoodCategory
 import dev.krishnabuilds.fitness.domain.diet.FoodItem
 import dev.krishnabuilds.fitness.domain.diet.Liking
 import dev.krishnabuilds.fitness.domain.diet.NARROW_VEGETABLE_LIST
-import dev.krishnabuilds.fitness.domain.diet.allows
+import dev.krishnabuilds.fitness.domain.diet.labelOf
 import dev.krishnabuilds.fitness.domain.diet.liking
+import dev.krishnabuilds.fitness.domain.diet.offers
 import dev.krishnabuilds.fitness.domain.diet.onlyTheseMeats
 import dev.krishnabuilds.fitness.domain.diet.vegetablesLeft
 import dev.krishnabuilds.fitness.domain.diet.withLiking
@@ -52,7 +53,7 @@ internal fun Liking.next(): Liking = when (this) {
     Liking.AVOID -> Liking.FINE
 }
 
-/** Love / Fine / Avoid per food. Only foods the diet allows are shown. */
+/** Love / Fine / Avoid per food. Only foods the diet allows, from the cuisines picked above, are shown. */
 @Composable
 internal fun FoodLikesSection(diet: DietRules, onChange: ((DietRules) -> DietRules) -> Unit) {
     SectionCard(title = "Likes & dislikes") {
@@ -63,7 +64,7 @@ internal fun FoodLikesSection(diet: DietRules, onChange: ((DietRules) -> DietRul
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FoodCategory.entries.forEach { category ->
-            val items = FoodItem.inCategory(category).filter { diet.allows(it) }
+            val items = FoodItem.inCategory(category).filter { diet.offers(it) }
             if (items.isNotEmpty()) CategoryBlock(category, items, diet, onChange)
         }
         if (diet.vegetablesLeft() < NARROW_VEGETABLE_LIST) {
@@ -88,7 +89,7 @@ private fun CategoryBlock(category: FoodCategory, items: List<FoodItem>, diet: D
         TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth().heightIn(min = TapTarget)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    FieldLabel(category.label)
+                    FieldLabel(diet.labelOf(category))
                     if (loved + avoided > 0) {
                         Text(
                             listOfNotNull(loved.takeIf { it > 0 }?.let { "$it loved" }, avoided.takeIf { it > 0 }?.let { "$it avoided" }).joinToString(" · "),
@@ -102,7 +103,7 @@ private fun CategoryBlock(category: FoodCategory, items: List<FoodItem>, diet: D
         }
         if (!open) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.forEach { item -> LikingChip(item, diet.liking(item)) { onChange { d -> d.withLiking(item, d.liking(item).next()) } } }
+            items.forEach { item -> LikingChip(diet.labelOf(item), diet.liking(item)) { onChange { d -> d.withLiking(item, d.liking(item).next()) } } }
         }
         if (category == FoodCategory.MEAT_FISH && items.any { it.isMeatOrFish && diet.liking(it) == Liking.LOVE }) {
             TextButton(
@@ -119,7 +120,7 @@ private fun CategoryBlock(category: FoodCategory, items: List<FoodItem>, diet: D
 }
 
 @Composable
-private fun LikingChip(item: FoodItem, liking: Liking, onTap: () -> Unit) {
+private fun LikingChip(label: String, liking: Liking, onTap: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     // Love is a filled chip; Avoid is an outlined chip in the error colour, so the two
     // can't be mistaken for each other whatever the profile's accent is.
@@ -136,7 +137,7 @@ private fun LikingChip(item: FoodItem, liking: Liking, onTap: () -> Unit) {
             onTap()
         },
         border = if (avoid) FilterChipDefaults.filterChipBorder(enabled = true, selected = false, borderColor = MaterialTheme.colorScheme.error) else FilterChipDefaults.filterChipBorder(enabled = true, selected = liking == Liking.LOVE),
-        label = { Text(item.label, style = MaterialTheme.typography.labelLarge) },
+        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
         leadingIcon = when (liking) {
             Liking.LOVE -> ({ Icon(Icons.Filled.Favorite, null, Modifier.size(18.dp)) })
             Liking.AVOID -> ({ Icon(Icons.Filled.Block, null, Modifier.size(18.dp)) })

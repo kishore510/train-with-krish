@@ -50,6 +50,32 @@ class StarterMealsTest {
         }
     }
 
+    private val british = setOf(Cuisine.BRITISH, Cuisine.CONTINENTAL, Cuisine.MEDITERRANEAN)
+
+    @Test fun `a British profile gets full weeks without Indian dishes`() {
+        val indianNames = dishes.all.filter { it.cuisine.indian }.map { it.name }.toSet()
+        for (type in DietType.entries - DietType.JAIN) for (meals in 3..5) {
+            val diet = DietRules(dietType = type, mealsPerDay = meals, maxCookMinutes = 30, cuisines = british)
+            val r = rules(diet, 2000, 110)
+            val days = StarterMeals.days(dishes, r, diet.cuisines, week)
+            assertThat(days.keys).containsExactlyElementsIn(week)
+            val served = days.values.flatMap { d -> d.meals.map { it.name } }
+            assertThat(served.filter { it in indianNames }).isEmpty()
+            assertThat(days.values.map { d -> d.meals.first { it.slot == MealSlot.LUNCH }.name }.toSet().size).isAtLeast(3)
+        }
+    }
+
+    @Test fun `non-Indian cuisines still get a full week at hard targets, borrowing dishes only if they must`() {
+        for (cuisines in listOf(british, setOf(Cuisine.EAST_ASIAN), setOf(Cuisine.LATIN_AMERICAN), setOf(Cuisine.AFRICAN_CARIBBEAN), setOf(Cuisine.MIDDLE_EASTERN)))
+            for (type in DietType.entries) for ((kcal, protein) in listOf(1300 to 85, 3000 to 140)) {
+                val diet = DietRules(dietType = type, mealsPerDay = 4, maxCookMinutes = 30, cuisines = cuisines)
+                val r = rules(diet, kcal, protein)
+                val days = StarterMeals.days(dishes, r, diet.cuisines, week)
+                assertThat(days.keys).containsExactlyElementsIn(week)
+                days.forEach { (date, day) -> assertThat(MealPlanValidator.validateDay(day, date, r)).isInstanceOf(Validated.Valid::class.java) }
+            }
+    }
+
     @Test fun `common allergies still leave a full week`() {
         for (allergy in listOf(Allergen.GLUTEN, Allergen.DAIRY, Allergen.PEANUT, Allergen.TREE_NUT, Allergen.SOY)) {
             val diet = DietRules(dietType = DietType.VEGETARIAN, allergies = setOf(allergy), mealsPerDay = 4, maxCookMinutes = 30)

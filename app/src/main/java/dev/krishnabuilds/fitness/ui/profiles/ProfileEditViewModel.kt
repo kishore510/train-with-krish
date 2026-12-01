@@ -10,11 +10,15 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.krishnabuilds.fitness.data.db.Profile
 import dev.krishnabuilds.fitness.data.repo.ProfileRepository
+import dev.krishnabuilds.fitness.domain.diet.Cuisine
+import dev.krishnabuilds.fitness.domain.diet.CuisineSuggestions
 import dev.krishnabuilds.fitness.domain.diet.DietRules
+import dev.krishnabuilds.fitness.domain.diet.DietType
 import dev.krishnabuilds.fitness.domain.nutrition.NutritionTargets
 import dev.krishnabuilds.fitness.domain.nutrition.Targets
 import dev.krishnabuilds.fitness.domain.profile.ActivityLevel
 import dev.krishnabuilds.fitness.domain.profile.Equipment
+import dev.krishnabuilds.fitness.domain.profile.Ethnicity
 import dev.krishnabuilds.fitness.domain.profile.Goal
 import dev.krishnabuilds.fitness.domain.profile.Sex
 import dev.krishnabuilds.fitness.ui.nav.ProfileEditRoute
@@ -83,6 +87,35 @@ class ProfileEditViewModel @Inject constructor(
     fun updateDiet(change: (DietRules) -> DietRules) {
         draft = draft.copy(diet = change(draft.diet))
     }
+
+    /** Set once the person picks a diet or cuisine themselves; from then on a change of
+     *  background no longer touches them. Existing profiles never get suggestions. */
+    private var dietChosen by mutableStateOf(!isNew)
+    private var cuisinesChosen by mutableStateOf(!isNew)
+
+    /** Background sets the BMI cut-offs and, on a new profile, suggests the food below
+     *  ([CuisineSuggestions]) until the person makes those choices themselves. */
+    fun setEthnicity(ethnicity: Ethnicity?) {
+        draft = draft.copy(ethnicity = ethnicity)
+        updateDiet { d ->
+            var next = d
+            if (!cuisinesChosen) next = next.copy(cuisines = CuisineSuggestions.cuisinesFor(ethnicity))
+            if (!dietChosen) next = next.withDietType(CuisineSuggestions.dietFor(ethnicity))
+            next
+        }
+    }
+
+    fun setDietType(type: DietType) {
+        dietChosen = true
+        updateDiet { it.withDietType(type) }
+    }
+
+    fun toggleCuisine(cuisine: Cuisine) {
+        cuisinesChosen = true
+        updateDiet { it.copy(cuisines = if (cuisine in it.cuisines) it.cuisines - cuisine else it.cuisines + cuisine) }
+    }
+
+    private fun DietRules.withDietType(type: DietType) = copy(dietType = type, exclusions = exclusions - type.implied)
 
     fun updateNumbers(change: (NumberFields) -> NumberFields) {
         numbers = change(numbers)

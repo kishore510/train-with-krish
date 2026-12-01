@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import dev.krishnabuilds.fitness.domain.diet.Cuisine
 import dev.krishnabuilds.fitness.domain.diet.DietRules
 import dev.krishnabuilds.fitness.domain.diet.DietType
 import dev.krishnabuilds.fitness.domain.diet.FoodItem
@@ -82,6 +83,21 @@ class FoodLikesRenderTest {
         render("likes-veg-light", dark = false, DietRules(dietType = DietType.VEGETARIAN).withLiking(FoodItem.PANEER, Liking.LOVE))
         assertThat(compose.onAllNodesWithTextCount("Chicken")).isEqualTo(0)
         compose.onNodeWithText("Paneer").assertIsDisplayed()
+    }
+
+    @Test fun britishCuisinesShowBritishFoods() {
+        val british = DietRules(dietType = DietType.NON_VEGETARIAN, cuisines = setOf(Cuisine.BRITISH, Cuisine.MEDITERRANEAN))
+        render("likes-british-light", dark = false, british)
+        compose.onNodeWithText("Vegetables").performClick()
+        compose.onNodeWithText("Tofu, beans & lentils").assertIsDisplayed()
+        compose.onNodeWithText("Parsnip").assertIsDisplayed()
+        compose.onNodeWithText("Spinach").assertIsDisplayed()
+        assertThat(compose.onAllNodesWithTextCount("Paneer")).isEqualTo(0)
+        assertThat(compose.onAllNodesWithTextCount("Bottle gourd (lauki)")).isEqualTo(0)
+        if (System.getProperty("screenshots") == "true") {
+            val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+            File("build/screenshots/likes-british-open.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     @Test fun tapsCycleFineLoveAvoid() {

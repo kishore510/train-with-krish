@@ -70,15 +70,30 @@ enum class Allergen(val label: String, val groups: Set<FoodGroup>) {
     SHELLFISH("Shellfish", setOf(FoodGroup.SHELLFISH)),
 }
 
+/**
+ * Cuisines a profile enjoys. They steer the AI prompt and the built-in dishes, and
+ * [indian] decides which food names the likes list shows (see [eatsIndian]).
+ * Stored by name, so new entries can be added but none renamed or removed.
+ */
 @Serializable
-enum class Cuisine(val label: String) {
-    NORTH_INDIAN("North Indian"),
-    SOUTH_INDIAN("South Indian"),
-    WEST_INDIAN("Gujarati / Maharashtrian"),
-    EAST_INDIAN("Bengali / East"),
-    INDO_CHINESE("Indo-Chinese"),
+enum class Cuisine(val label: String, val indian: Boolean = false) {
+    NORTH_INDIAN("North Indian", indian = true),
+    SOUTH_INDIAN("South Indian", indian = true),
+    WEST_INDIAN("Gujarati / Maharashtrian", indian = true),
+    EAST_INDIAN("Bengali / East", indian = true),
+    INDO_CHINESE("Indo-Chinese", indian = true),
+    BRITISH("British & Irish"),
     CONTINENTAL("Continental"),
     MEDITERRANEAN("Mediterranean"),
+    EAST_ASIAN("Chinese & East Asian"),
+    MIDDLE_EASTERN("Middle Eastern"),
+    AFRICAN_CARIBBEAN("African & Caribbean"),
+    LATIN_AMERICAN("Mexican & Latin American"),
+    ;
+
+    companion object {
+        val DEFAULT: Set<Cuisine> = setOf(NORTH_INDIAN, SOUTH_INDIAN)
+    }
 }
 
 /** Food groups a profile can choose to exclude on top of its diet type. Allergens
@@ -97,7 +112,7 @@ data class DietRules(
     val exclusions: Set<FoodGroup> = emptySet(),
     val customExclusions: List<String> = emptyList(),
     val allergies: Set<Allergen> = emptySet(),
-    val cuisines: Set<Cuisine> = setOf(Cuisine.NORTH_INDIAN, Cuisine.SOUTH_INDIAN),
+    val cuisines: Set<Cuisine> = Cuisine.DEFAULT,
     val maxCookMinutes: Int = 30,
     /** Null means "work it out from my weight and goal". */
     val proteinTargetG: Int? = null,
@@ -106,6 +121,12 @@ data class DietRules(
      *  but kept apart from [exclusions] and [allergies], which never relax. */
     val likings: Map<FoodItem, Liking> = emptyMap(),
 ) {
+    /** Indian food names make sense to this person: an Indian cuisine is picked, or none is. */
+    val eatsIndian: Boolean get() = cuisines.isEmpty() || cuisines.any { it.indian }
+
+    /** Some non-Indian cuisine is picked, so everyday Western foods belong in the likes list. */
+    val eatsOther: Boolean get() = cuisines.any { !it.indian }
+
     /** Everything this profile must never be served: diet type, explicit
      *  exclusions and allergies combined. */
     val effectiveGroups: Set<FoodGroup>

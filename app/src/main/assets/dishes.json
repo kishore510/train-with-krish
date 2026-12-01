@@ -2613,5 +2613,1751 @@
    "Steam the sprouts for 5 minutes.",
    "Toss with the tofu, cucumber, salt and lemon juice."
   ]
+ },
+ {
+  "id": "greek_yoghurt_berries_oats",
+  "name": "Greek yoghurt with berries and oats",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 5,
+  "proteinG": 29,
+  "carbsG": 41,
+  "fatG": 9,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "0% fat Greek yoghurt",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "rolled oats",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "mixed berries (fresh or frozen)",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "pumpkin seeds",
+    "quantity": 10,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   }
+  ],
+  "steps": [
+   "Spoon the yoghurt into a bowl.",
+   "Top with the oats, berries and pumpkin seeds."
+  ]
+ },
+ {
+  "id": "porridge_banana_peanut_butter",
+  "name": "Porridge with banana and peanut butter",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 8,
+  "proteinG": 20,
+  "carbsG": 64,
+  "fatG": 16,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "rolled oats",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "semi-skimmed milk",
+    "quantity": 250,
+    "unit": "ml",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "banana",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "peanut butter",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "cinnamon",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Simmer the oats in the milk for 4-5 minutes, stirring, until creamy.",
+   "Top with sliced banana, the peanut butter and a pinch of cinnamon."
+  ]
+ },
+ {
+  "id": "scrambled_eggs_smoked_salmon",
+  "name": "Scrambled eggs and smoked salmon on wholemeal toast",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 10,
+  "proteinG": 30,
+  "carbsG": 30,
+  "fatG": 19,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "smoked salmon",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "wholemeal bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Toast the bread.",
+   "Scramble the beaten eggs gently in the oil over a low heat.",
+   "Pile the eggs on the toast, lay the salmon alongside and grind over pepper."
+  ]
+ },
+ {
+  "id": "beans_on_toast",
+  "name": "Beans on wholemeal toast with grilled tomato",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 8,
+  "proteinG": 16,
+  "carbsG": 55,
+  "fatG": 3,
+  "fiberG": 12,
+  "ingredients": [
+   {
+    "name": "reduced-sugar baked beans",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "wholemeal bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "tomato",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Halve the tomato and grill it for 5 minutes.",
+   "Warm the beans and toast the bread.",
+   "Spoon the beans over the toast and serve with the tomato."
+  ]
+ },
+ {
+  "id": "cottage_cheese_rye",
+  "name": "Cottage cheese on rye crispbread with tomato and cucumber",
+  "slots": [
+   "BREAKFAST",
+   "SNACK"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 5,
+  "proteinG": 19,
+  "carbsG": 23,
+  "fatG": 7,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "cottage cheese",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "rye crispbread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "tomato",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Slice the tomato and cucumber.",
+   "Spread the cottage cheese on the crispbreads, top with the vegetables and season."
+  ]
+ },
+ {
+  "id": "shakshuka_pitta",
+  "name": "Shakshuka with wholemeal pitta",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "MIDDLE_EASTERN",
+  "cookMinutes": 20,
+  "proteinG": 21,
+  "carbsG": 46,
+  "fatG": 16,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "chopped tomatoes (tin)",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "red pepper, sliced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, sliced",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ground cumin",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "wholemeal pitta bread",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   }
+  ],
+  "steps": [
+   "Soften the onion, pepper and garlic in the oil for 5 minutes, then add the cumin.",
+   "Add the tomatoes and simmer 6 minutes until thick.",
+   "Make two hollows, crack in the eggs, cover and cook 5-6 minutes until the whites set.",
+   "Serve with the warm pitta."
+  ]
+ },
+ {
+  "id": "egg_black_bean_burrito",
+  "name": "Egg and black bean breakfast burrito",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "LATIN_AMERICAN",
+  "cookMinutes": 15,
+  "proteinG": 28,
+  "carbsG": 46,
+  "fatG": 22,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "black beans, cooked",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "wholewheat tortilla wrap",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "cheddar, grated",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "tomato salsa",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "smoked paprika",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Warm the beans with the paprika.",
+   "Scramble the eggs.",
+   "Fill the warmed wrap with eggs, beans, cheese and salsa, and roll it up."
+  ]
+ },
+ {
+  "id": "tofu_scramble_toast",
+  "name": "Tofu scramble with spinach on wholemeal toast",
+  "slots": [
+   "BREAKFAST"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 12,
+  "proteinG": 26,
+  "carbsG": 33,
+  "fatG": 17,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "firm tofu",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "spinach",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "wholemeal bread",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "turmeric",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "black pepper",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Crumble the tofu into the hot oil with the turmeric and pepper and fry 5 minutes.",
+   "Stir in the spinach until it wilts.",
+   "Serve on the toast."
+  ]
+ },
+ {
+  "id": "chicken_traybake_potatoes",
+  "name": "Chicken and vegetable traybake with new potatoes",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 30,
+  "proteinG": 39,
+  "carbsG": 39,
+  "fatG": 12,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "chicken breast, chunks",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "new potatoes, halved",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "carrot, chunks",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "courgette, chunks",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "red onion, wedges",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "dried mixed herbs",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Heat the oven to 220 °C.",
+   "Toss the potatoes and carrot with half the oil and roast 10 minutes.",
+   "Add the chicken, courgette, onion, herbs and the rest of the oil and roast 18-20 minutes until the chicken is cooked through."
+  ]
+ },
+ {
+  "id": "salmon_potatoes_green_beans",
+  "name": "Baked salmon with new potatoes and green beans",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 25,
+  "proteinG": 30,
+  "carbsG": 31,
+  "fatG": 22,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "salmon fillet",
+    "quantity": 130,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "new potatoes",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "green beans",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Boil the potatoes 15 minutes, adding the green beans for the last 4.",
+   "Meanwhile bake the salmon at 200 °C for 12-15 minutes with a squeeze of lemon.",
+   "Toss the potatoes and beans in the oil and serve with the salmon."
+  ]
+ },
+ {
+  "id": "beef_bean_chilli_rice",
+  "name": "Beef and bean chilli with rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "LATIN_AMERICAN",
+  "cookMinutes": 30,
+  "proteinG": 34,
+  "carbsG": 78,
+  "fatG": 10,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "lean beef mince (5% fat)",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "kidney beans, cooked",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "chopped tomatoes (tin)",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "red pepper, chopped",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "chilli powder",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "ground cumin",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice.",
+   "Brown the beef with the onion and pepper in the oil, then stir in the spices.",
+   "Add the tomatoes and beans and simmer 15 minutes until thick; serve over the rice."
+  ]
+ },
+ {
+  "id": "turkey_bolognese_spaghetti",
+  "name": "Turkey bolognese with wholewheat spaghetti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 25,
+  "proteinG": 39,
+  "carbsG": 66,
+  "fatG": 9,
+  "fiberG": 10,
+  "ingredients": [
+   {
+    "name": "lean turkey mince",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "wholewheat spaghetti",
+    "quantity": 75,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "chopped tomatoes (tin)",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "carrot, grated",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "dried oregano",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Cook the spaghetti.",
+   "Soften the onion, carrot and garlic in the oil, then brown the turkey.",
+   "Add the tomatoes and oregano and simmer 12 minutes; toss with the spaghetti."
+  ]
+ },
+ {
+  "id": "soya_mince_bolognese",
+  "name": "Soya mince bolognese with wholewheat spaghetti",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 25,
+  "proteinG": 32,
+  "carbsG": 72,
+  "fatG": 11,
+  "fiberG": 15,
+  "ingredients": [
+   {
+    "name": "dried soya mince",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "wholewheat spaghetti",
+    "quantity": 75,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "chopped tomatoes (tin)",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, chopped",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "carrot, grated",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "dried oregano",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Soak the soya mince in hot water for 5 minutes and drain.",
+   "Cook the spaghetti; soften the onion, carrot and garlic in the oil.",
+   "Add the soya mince, tomatoes and oregano, simmer 10 minutes and toss with the spaghetti."
+  ]
+ },
+ {
+  "id": "chicken_stir_fry_noodles",
+  "name": "Chicken and vegetable stir-fry with noodles",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "EAST_ASIAN",
+  "cookMinutes": 20,
+  "proteinG": 44,
+  "carbsG": 50,
+  "fatG": 13,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "chicken breast, strips",
+    "quantity": 140,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "wholewheat noodles",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "stir-fry vegetables (pepper, cabbage, beansprouts)",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "garlic",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger",
+    "quantity": 5,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the noodles and drain.",
+   "Stir-fry the chicken in the hot oil for 5 minutes, then add the garlic, ginger and vegetables for 3 minutes.",
+   "Toss in the noodles and soy sauce until hot."
+  ]
+ },
+ {
+  "id": "teriyaki_tofu_broccoli_rice",
+  "name": "Teriyaki tofu with broccoli and rice",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "EAST_ASIAN",
+  "cookMinutes": 25,
+  "proteinG": 32,
+  "carbsG": 61,
+  "fatG": 19,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 200,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "broccoli florets",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "maple syrup",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "garlic",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "ginger",
+    "quantity": 5,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "sesame oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Cook the rice and steam the broccoli.",
+   "Fry the tofu in the sesame oil until golden on all sides.",
+   "Add the garlic, ginger, soy sauce and maple syrup and toss until sticky; serve with the rice and broccoli."
+  ]
+ },
+ {
+  "id": "falafel_wrap_hummus",
+  "name": "Falafel wrap with hummus and salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "MIDDLE_EASTERN",
+  "cookMinutes": 15,
+  "proteinG": 16,
+  "carbsG": 63,
+  "fatG": 23,
+  "fiberG": 12,
+  "ingredients": [
+   {
+    "name": "baked falafel (may contain wheat)",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "FROZEN"
+   },
+   {
+    "name": "wholewheat tortilla wrap",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "hummus (contains tahini)",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "salad leaves",
+    "quantity": 30,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "tomato",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Heat the falafel in the oven as the pack says.",
+   "Spread the wrap with hummus, add the salad and falafel, and roll it up."
+  ]
+ },
+ {
+  "id": "chicken_shawarma_wrap",
+  "name": "Chicken shawarma wrap with yoghurt sauce",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "MIDDLE_EASTERN",
+  "cookMinutes": 20,
+  "proteinG": 44,
+  "carbsG": 35,
+  "fatG": 12,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "chicken breast, strips",
+    "quantity": 140,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "wholewheat tortilla wrap",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "0% fat Greek yoghurt",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "salad leaves and tomato",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "ground cumin",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "smoked paprika",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Toss the chicken with the oil, spices and a squeeze of lemon.",
+   "Fry 6-8 minutes until cooked through.",
+   "Fill the warmed wrap with the salad, chicken and yoghurt, and roll it up."
+  ]
+ },
+ {
+  "id": "jerk_chicken_rice_peas",
+  "name": "Jerk chicken with rice and peas",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "AFRICAN_CARIBBEAN",
+  "cookMinutes": 30,
+  "proteinG": 39,
+  "carbsG": 60,
+  "fatG": 18,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "boneless chicken thigh, skinless",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "rice",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "kidney beans, cooked",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "light coconut milk",
+    "quantity": 50,
+    "unit": "ml",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "jerk seasoning",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "spring onion",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   }
+  ],
+  "steps": [
+   "Rub the chicken with the jerk seasoning and oil and grill or pan-fry 12-15 minutes until cooked through.",
+   "Simmer the rice with the coconut milk, beans, spring onion and 150 ml water, covered, for 15 minutes.",
+   "Serve the chicken on the rice and peas."
+  ]
+ },
+ {
+  "id": "tuna_nicoise_salad",
+  "name": "Tuna nicoise salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "CONTINENTAL",
+  "cookMinutes": 20,
+  "proteinG": 38,
+  "carbsG": 33,
+  "fatG": 18,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "tuna in spring water, drained",
+    "quantity": 110,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "egg",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "new potatoes",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "green beans",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "salad leaves",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cherry tomatoes",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "black olives",
+    "quantity": 20,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 2,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "red wine vinegar",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OTHER"
+   }
+  ],
+  "steps": [
+   "Boil the potatoes 15 minutes, adding the egg for the last 9 and the beans for the last 4; cool under the tap.",
+   "Halve the potatoes, tomatoes and peeled egg.",
+   "Arrange everything over the leaves with the tuna and olives, and dress with the oil and vinegar."
+  ]
+ },
+ {
+  "id": "red_lentil_vegetable_soup",
+  "name": "Red lentil and vegetable soup with wholemeal bread",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 30,
+  "proteinG": 22,
+  "carbsG": 64,
+  "fatG": 6,
+  "fiberG": 14,
+  "ingredients": [
+   {
+    "name": "red lentils",
+    "quantity": 70,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "carrot, diced",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "celery, diced",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "onion, diced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "vegetable stock",
+    "quantity": 400,
+    "unit": "ml",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "wholemeal bread",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   }
+  ],
+  "steps": [
+   "Soften the onion, carrot and celery in the oil for 5 minutes.",
+   "Add the lentils and stock and simmer 20 minutes until soft.",
+   "Blend roughly if you like and serve with the bread."
+  ]
+ },
+ {
+  "id": "black_bean_sweet_potato_tacos",
+  "name": "Black bean and sweet potato tacos",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "LATIN_AMERICAN",
+  "cookMinutes": 25,
+  "proteinG": 17,
+  "carbsG": 78,
+  "fatG": 11,
+  "fiberG": 17,
+  "ingredients": [
+   {
+    "name": "black beans, cooked",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "sweet potato, diced",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "corn tortillas",
+    "quantity": 2,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "avocado",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "tomato salsa",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lime",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "ground cumin",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Roast or microwave the sweet potato with the cumin until soft, about 10 minutes.",
+   "Warm the beans and tortillas.",
+   "Fill the tortillas with beans, sweet potato, sliced avocado and salsa, and squeeze over the lime."
+  ]
+ },
+ {
+  "id": "cod_crushed_peas_potatoes",
+  "name": "Baked cod with crushed peas and new potatoes",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 25,
+  "proteinG": 35,
+  "carbsG": 36,
+  "fatG": 6,
+  "fiberG": 8,
+  "ingredients": [
+   {
+    "name": "cod fillet",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "frozen peas",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "FROZEN"
+   },
+   {
+    "name": "new potatoes",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "fresh mint",
+    "quantity": 5,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Boil the potatoes 15 minutes; bake the cod at 200 °C for 12 minutes with a squeeze of lemon.",
+   "Cook the peas 3 minutes, then crush with the oil and chopped mint.",
+   "Serve the cod on the peas with the potatoes."
+  ]
+ },
+ {
+  "id": "halloumi_chickpea_salad",
+  "name": "Halloumi and chickpea salad",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "MEDITERRANEAN",
+  "cookMinutes": 15,
+  "proteinG": 22,
+  "carbsG": 25,
+  "fatG": 22,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "halloumi cheese, sliced",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "chickpeas, cooked",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "salad leaves",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cherry tomatoes",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Dry-fry the halloumi 2 minutes a side until golden.",
+   "Toss the chickpeas, leaves, cucumber and tomatoes with the oil and lemon juice.",
+   "Top with the halloumi."
+  ]
+ },
+ {
+  "id": "mushroom_spinach_omelette",
+  "name": "Mushroom and spinach omelette with salad and bread",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 15,
+  "proteinG": 25,
+  "carbsG": 21,
+  "fatG": 21,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "eggs",
+    "quantity": 3,
+    "unit": "piece",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "mushrooms, sliced",
+    "quantity": 50,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "spinach",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "wholemeal bread",
+    "quantity": 1,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "salad leaves and tomato",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Fry the mushrooms in the oil for 3 minutes, then wilt in the spinach.",
+   "Pour in the beaten eggs and cook until just set, then fold.",
+   "Serve with the salad and bread."
+  ]
+ },
+ {
+  "id": "tofu_miso_noodle_soup",
+  "name": "Tofu and vegetable miso noodle soup",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "EAST_ASIAN",
+  "cookMinutes": 20,
+  "proteinG": 27,
+  "carbsG": 59,
+  "fatG": 12,
+  "fiberG": 4,
+  "ingredients": [
+   {
+    "name": "firm tofu, cubed",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "rice noodles",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "GRAINS"
+   },
+   {
+    "name": "pak choi and mushrooms",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "miso paste",
+    "quantity": 1,
+    "unit": "tbsp",
+    "aisle": "SOY_TOFU"
+   },
+   {
+    "name": "ginger",
+    "quantity": 5,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "spring onion",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "soy sauce",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OTHER"
+   }
+  ],
+  "steps": [
+   "Simmer 500 ml water with the ginger, then stir in the miso and soy sauce.",
+   "Add the tofu, vegetables and noodles and cook 4-5 minutes.",
+   "Scatter over the spring onion."
+  ]
+ },
+ {
+  "id": "jacket_potato_beans_cottage",
+  "name": "Jacket potato with baked beans and cottage cheese",
+  "slots": [
+   "LUNCH",
+   "DINNER"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 20,
+  "proteinG": 23,
+  "carbsG": 65,
+  "fatG": 5,
+  "fiberG": 11,
+  "ingredients": [
+   {
+    "name": "baking potato",
+    "quantity": 250,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "reduced-sugar baked beans",
+    "quantity": 150,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "cottage cheese",
+    "quantity": 100,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "salad leaves",
+    "quantity": 40,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   }
+  ],
+  "steps": [
+   "Prick the potato and microwave 8-10 minutes, turning once, until soft (crisp it in a hot oven if you have time).",
+   "Warm the beans.",
+   "Split the potato and top with the beans and cottage cheese; serve with the leaves."
+  ]
+ },
+ {
+  "id": "hummus_veg_sticks_pitta",
+  "name": "Hummus with vegetable sticks and pitta",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "MIDDLE_EASTERN",
+  "cookMinutes": 5,
+  "proteinG": 8,
+  "carbsG": 31,
+  "fatG": 10,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "hummus (contains tahini)",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "carrot sticks",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "cucumber sticks",
+    "quantity": 80,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "wholemeal pitta bread",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   }
+  ],
+  "steps": [
+   "Cut the vegetables and toast the pitta.",
+   "Serve with the hummus for dipping."
+  ]
+ },
+ {
+  "id": "greek_yoghurt_walnuts_honey",
+  "name": "Greek yoghurt with walnuts and honey",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 2,
+  "proteinG": 19,
+  "carbsG": 14,
+  "fatG": 10,
+  "fiberG": 1,
+  "ingredients": [
+   {
+    "name": "0% fat Greek yoghurt",
+    "quantity": 170,
+    "unit": "g",
+    "aisle": "DAIRY"
+   },
+   {
+    "name": "walnuts",
+    "quantity": 15,
+    "unit": "g",
+    "aisle": "NUTS_SEEDS"
+   },
+   {
+    "name": "honey",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OTHER"
+   }
+  ],
+  "steps": [
+   "Top the yoghurt with the chopped walnuts and a drizzle of honey."
+  ]
+ },
+ {
+  "id": "chilli_edamame",
+  "name": "Edamame with chilli and lime",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "EAST_ASIAN",
+  "cookMinutes": 5,
+  "proteinG": 13,
+  "carbsG": 10,
+  "fatG": 6,
+  "fiberG": 6,
+  "ingredients": [
+   {
+    "name": "frozen edamame beans",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "FROZEN"
+   },
+   {
+    "name": "chilli flakes",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   },
+   {
+    "name": "lime",
+    "quantity": 0.5,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   },
+   {
+    "name": "sea salt",
+    "quantity": 0.25,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Boil the edamame 3-4 minutes and drain.",
+   "Toss with the chilli, lime juice and salt."
+  ]
+ },
+ {
+  "id": "tuna_rye_crispbread",
+  "name": "Tuna on rye crispbread with cucumber",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "BRITISH",
+  "cookMinutes": 5,
+  "proteinG": 18,
+  "carbsG": 22,
+  "fatG": 1,
+  "fiberG": 5,
+  "ingredients": [
+   {
+    "name": "tuna in spring water, drained",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "OTHER"
+   },
+   {
+    "name": "rye crispbread",
+    "quantity": 3,
+    "unit": "piece",
+    "aisle": "BAKERY"
+   },
+   {
+    "name": "cucumber",
+    "quantity": 60,
+    "unit": "g",
+    "aisle": "VEGETABLES"
+   },
+   {
+    "name": "lemon",
+    "quantity": 0.25,
+    "unit": "piece",
+    "aisle": "FRUITS"
+   }
+  ],
+  "steps": [
+   "Flake the tuna with a squeeze of lemon and black pepper.",
+   "Pile onto the crispbreads with sliced cucumber."
+  ]
+ },
+ {
+  "id": "paprika_roasted_chickpeas",
+  "name": "Paprika roasted chickpeas",
+  "slots": [
+   "SNACK"
+  ],
+  "cuisine": "MEDITERRANEAN",
+  "cookMinutes": 25,
+  "proteinG": 9,
+  "carbsG": 20,
+  "fatG": 7,
+  "fiberG": 7,
+  "ingredients": [
+   {
+    "name": "chickpeas, cooked and dried",
+    "quantity": 120,
+    "unit": "g",
+    "aisle": "PULSES"
+   },
+   {
+    "name": "olive oil",
+    "quantity": 1,
+    "unit": "tsp",
+    "aisle": "OILS"
+   },
+   {
+    "name": "smoked paprika",
+    "quantity": 0.5,
+    "unit": "tsp",
+    "aisle": "SPICES"
+   }
+  ],
+  "steps": [
+   "Heat the oven to 200 °C.",
+   "Toss the chickpeas with the oil, paprika and salt and roast 20 minutes until crisp, shaking once."
+  ]
  }
 ]

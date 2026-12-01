@@ -40,8 +40,8 @@ object MealPrompts {
 
     /** Stable across requests (so it caches well); the per-profile details go in the user turn. */
     val SYSTEM = """
-        You are a dietitian and home cook who plans everyday meals for people cooking at home in India.
-        You plan realistic, tasty dishes a home cook can make with ingredients from a normal Indian grocery shop.
+        You are a dietitian and home cook who plans everyday meals for people cooking at home.
+        You plan realistic, tasty dishes from the cuisines each person enjoys, with ingredients from an ordinary local grocery shop or supermarket.
         Your answer is checked by a program before anyone sees it. Any meal that breaks a hard rule is thrown away,
         so follow every hard rule exactly, including the forbidden-ingredient list and its synonyms.
         Answer with JSON that matches the schema and nothing else.
@@ -64,7 +64,7 @@ object MealPrompts {
         appendLine("List them in eating order (breakfast first, dinner last; an evening snack may come after dinner).")
         appendHardRules(input)
         appendLine()
-        appendLine("Variety: no dish more than twice in the plan; rotate grains, dals and vegetables; leftovers can reappear as the next day's lunch.")
+        appendLine("Variety: no dish more than twice in the plan; rotate grains, pulses and vegetables; leftovers can reappear as the next day's lunch.")
         appendInstructions(input, overridesVariety = true)
         val shown = dates.filter { !current[it].isNullOrEmpty() }
         if (shown.isNotEmpty()) {
@@ -82,7 +82,7 @@ object MealPrompts {
         appendLine("Aim for about ${target.kcal} kcal and at least ${target.proteinG} g protein, so the day stays on target.")
         appendLine("Set slot to ${current.slot.name}.")
         hint?.let { appendLine(it.instruction) }
-        if (fridge.isNotBlank()) appendLine("Use mainly what's already in the kitchen: ${fridge.trim()}. Staples like spices, oil and atta are fine to add.")
+        if (fridge.isNotBlank()) appendLine("Use mainly what's already in the kitchen: ${fridge.trim()}. Staples like spices, oil and flour are fine to add.")
         appendHardRules(input)
         appendInstructions(input, overridesVariety = false)
     }
@@ -140,9 +140,10 @@ object MealPrompts {
         }
         appendLine("- Cooking time (cookMinutes, prep included) at most ${r.maxCookMinutes} minutes per meal.")
         appendLine("- kcal per meal ${MealPlanValidator.KCAL_PER_MEAL.first}–${MealPlanValidator.KCAL_PER_MEAL.last}, and it must match the macros: 4 × proteinG + 4 × carbsG + 9 × fatG within 15 %.")
-        appendLine("- ${MealPlanValidator.INGREDIENT_COUNT.first}–${MealPlanValidator.INGREDIENT_COUNT.last} ingredients, each with a quantity above 0, a unit (g, ml, piece, tbsp, tsp or cup) and an aisle. Name ingredients plainly, e.g. \"moong dal\", \"paneer\", \"tomato\".")
+        appendLine("- ${MealPlanValidator.INGREDIENT_COUNT.first}–${MealPlanValidator.INGREDIENT_COUNT.last} ingredients, each with a quantity above 0, a unit (g, ml, piece, tbsp, tsp or cup) and an aisle. Name ingredients plainly, e.g. " + (if (d.eatsIndian) "\"moong dal\", \"paneer\", \"tomato\"." else "\"red lentils\", \"chicken breast\", \"tomato\"."))
         appendLine("- ${MealPlanValidator.STEP_COUNT.first}–${MealPlanValidator.STEP_COUNT.last} short steps. servings is 1 unless the recipe is meant to be batch-cooked.")
         if (d.cuisines.isNotEmpty()) appendLine("- Cuisines to draw from: ${d.cuisines.joinToString { it.label }}. Set cuisine to one of these names.")
+        if (!d.eatsIndian) appendLine("- No Indian dishes or Indian-only ingredients (no dal, paneer, atta or masala blends) unless the person's instructions ask for them; use ingredients a supermarket in the UK, Europe or US stocks, named in plain English.")
         MealPreferenceRules.promptLines(r.preferences).takeIf { it.isNotEmpty() }?.let { lines ->
             appendLine()
             lines.forEach { appendLine(it) }

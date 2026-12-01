@@ -57,8 +57,45 @@ class FoodPreferencesTest {
         assertThat(json.decodeFromString<DietRules>(old).likings).isEmpty()
     }
 
+    @Test fun `the likes list follows the cuisines`() {
+        val indian = DietRules(dietType = DietType.VEGETARIAN)
+        val british = DietRules(dietType = DietType.VEGETARIAN, cuisines = setOf(Cuisine.BRITISH, Cuisine.MEDITERRANEAN))
+        assertThat(indian.offers(FoodItem.BOTTLE_GOURD)).isTrue()
+        assertThat(indian.offers(FoodItem.PARSNIP)).isFalse()
+        assertThat(british.offers(FoodItem.BOTTLE_GOURD)).isFalse()
+        assertThat(british.offers(FoodItem.PANEER)).isFalse()
+        assertThat(british.offers(FoodItem.PARSNIP)).isTrue()
+        assertThat(british.offers(FoodItem.SPINACH)).isTrue()
+        assertThat(indian.labelOf(FoodItem.SPINACH)).isEqualTo("Spinach (palak)")
+        assertThat(british.labelOf(FoodItem.SPINACH)).isEqualTo("Spinach")
+        assertThat(british.labelOf(FoodItem.RAJMA)).isEqualTo("Kidney beans")
+        assertThat(british.labelOf(FoodCategory.VEG_PROTEIN)).isEqualTo("Tofu, beans & lentils")
+        // Both kinds of cuisine: both kinds of food.
+        val both = british.copy(cuisines = british.cuisines + Cuisine.SOUTH_INDIAN)
+        assertThat(both.offers(FoodItem.DRUMSTICK) && both.offers(FoodItem.KALE)).isTrue()
+    }
+
+    @Test fun `a hidden food keeps its mark and stays enforced`() {
+        val diet = DietRules(dietType = DietType.NON_VEGETARIAN).withLiking(FoodItem.BITTER_GOURD, Liking.AVOID)
+            .copy(cuisines = setOf(Cuisine.BRITISH))
+        assertThat(diet.recognises(FoodItem.BITTER_GOURD)).isFalse()
+        assertThat(diet.offers(FoodItem.BITTER_GOURD)).isTrue() // so the mark can be taken off
+        assertThat(diet.checker().check("Stuffed karela", "dish")).isNotEmpty()
+    }
+
+    @Test fun `new foods keep look-alikes apart`() {
+        val diet = nonVeg.copy(cuisines = setOf(Cuisine.BRITISH))
+            .withLiking(FoodItem.PLUM, Liking.AVOID).withLiking(FoodItem.CHERRIES, Liking.AVOID).withLiking(FoodItem.BEANS, Liking.AVOID)
+        val c = diet.checker()
+        assertThat(c.check("Plum tomato salad", "dish")).isEmpty()
+        assertThat(c.check("Cherry tomatoes", "ingredient")).isEmpty()
+        assertThat(c.check("Green beans", "ingredient")).isEmpty()
+        assertThat(c.check("Beans on toast with baked beans", "dish").single().item).isEqualTo(FoodItem.BEANS)
+        assertThat(c.check("Cherries", "ingredient")).isNotEmpty()
+    }
+
     @Test fun `the variety warning counts vegetables left`() {
-        val all = FoodItem.inCategory(FoodCategory.VEGETABLE)
+        val all = FoodItem.inCategory(FoodCategory.VEGETABLE).filter { nonVeg.recognises(it) }
         assertThat(nonVeg.vegetablesLeft()).isEqualTo(all.size)
         val narrow = all.drop(5).fold(nonVeg) { d, item -> d.withLiking(item, Liking.AVOID) }
         assertThat(narrow.vegetablesLeft()).isEqualTo(5)

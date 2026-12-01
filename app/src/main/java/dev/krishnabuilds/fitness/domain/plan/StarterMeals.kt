@@ -68,10 +68,14 @@ object StarterMeals {
     /** Days that passed, by date. A date is missing when no mix of dishes could pass. */
     fun days(dishes: StarterDishes, rules: MealRules, cuisines: Set<Cuisine>, dates: List<LocalDate>): Map<LocalDate, MealDay> {
         val allowed = allowedBySlot(dishes, rules, cuisines)
+        // Every dish the rules allow, for a day the person's own cuisines can't fill.
+        val anything by lazy { allowedBySlot(dishes, rules, cuisines = emptySet()) }
         return dates.mapIndexedNotNull { i, date ->
             // If a day's mix can't pass, try the next few rotations before giving up on it.
             val base = date.toEpochDay().toInt() + i
-            (0 until ROTATIONS).firstNotNullOfOrNull { day(allowed, rules, date, offset = base + it) }?.let { date to it }
+            val day = (0 until ROTATIONS).firstNotNullOfOrNull { day(allowed, rules, date, offset = base + it) }
+                ?: (0 until ROTATIONS).firstNotNullOfOrNull { day(anything, rules, date, offset = base + it) }
+            day?.let { date to it }
         }.toMap()
     }
 
@@ -85,16 +89,25 @@ object StarterMeals {
         }
     }
 
-    /** Per slot: dishes this profile can have, its cuisines first. */
+    /**
+     * Per slot: dishes this profile can have, its cuisines first. Someone who picked no
+     * Indian cuisine is topped up from the other non-Indian dishes before any Indian
+     * one, so a British profile gets a traybake rather than dal. Empty [cuisines] means
+     * no preference: everything, in list order.
+     */
     private fun allowedBySlot(dishes: StarterDishes, rules: MealRules, cuisines: Set<Cuisine>): Map<MealSlot, List<StarterDish>> =
         MealSlot.entries.associateWith { slot ->
             val ok = dishes.all.filter { d ->
                 slot in d.slots &&
                     MealPlanValidator.validateMeal(d.toMeal(slot), rules) is Validated.Valid
             }
+            if (cuisines.isEmpty()) return@associateWith ok
             val (preferred, others) = ok.partition { it.cuisine in cuisines }
-            // Two or more in their cuisines is enough variety; otherwise use everything.
-            if (preferred.size >= 2) preferred + others.takeIf { preferred.size < 4 }.orEmpty() else ok
+            val familiar = if (cuisines.any { it.indian }) others else others.filter { !it.cuisine.indian }
+            // Four or more in their cuisines is enough variety; otherwise top up from
+            // familiar food, and only use everything when even that is too few.
+            val pool = if (preferred.size >= 4) preferred else preferred + familiar
+            if (pool.size >= 2) pool else ok
         }
 
     private fun slotsFor(rules: MealRules): List<MealSlot> =

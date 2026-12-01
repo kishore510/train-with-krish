@@ -16,9 +16,9 @@ import kotlin.math.roundToInt
 object NutritionistPrompts {
 
     val SYSTEM = """
-        You help someone in India follow a diet plan written by their nutritionist.
+        You help someone follow a diet plan written by their nutritionist.
         The nutritionist's calories and protein are the budget: keep to them exactly as asked.
-        Use everyday foods from a normal Indian grocery shop, in realistic home portions, and give honest calories and macros
+        Use everyday foods from an ordinary local grocery shop or supermarket, in realistic home portions, and give honest calories and macros
         for the amount stated (raw weight unless the name says cooked).
         Your answer is checked by a program before anyone sees it. Anything that breaks a hard rule is thrown away,
         so follow every hard rule exactly, including the forbidden-food list and its synonyms.
